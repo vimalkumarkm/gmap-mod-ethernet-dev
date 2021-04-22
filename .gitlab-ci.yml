@@ -1,0 +1,8 @@
+variables:
+  BUILD_DEPS: libamxc libamxd libamxp libamxb libamxo libmnl-dev libgmap-client sah-lib-sahtrace-dev
+  TEST_DEPS: libamxj libyajl-dev
+  BUILD_TARGET: gmap-mod-ethernet-dev
+  PC_DOC_GEN: "off"
+
+include:
+  - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/master/ambiorix-default-pipeline.yml'

@@ -1,0 +1,28 @@
+gmap-mod-ethernet-dev (0.0.4) unstable; urgency=medium
+
+  * Update gitlab-ci test deps
+  * Update changelog
+  * Update gitlab-ci file
+  * [GMAP] add unit tests to gmap-mod-ethernet-device
+  * [GMAP] prepare gmap-mod-ethernet-dev for opensourcing
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 21 Apr 2021 09:53:02 +0000
+
+gmap-mod-ethernet-dev (0.0.3) unstable; urgency=medium
+
+* Modules and plugins should not have a version extension in their names
+
+ -- Frank Vanbever <frank.vanbever_ext@softathome.com>  Thu, 13 Apr 2021 11:35:06 +0200
+
+gmap-mod-ethernet-dev (0.0.2) unstable; urgency=medium
+
+* Added a 15 second delay to fix the race condition with gmap-mod-self startup.
+* Switch to -std=gnu99 fixes uclibc build on CI
+
+ -- Frank Vanbever <frank.vanbever_ext@softathome.com>  Thu, 12 Apr 2021 09:40:06 +0200
+
+gmap-mod-ethernet-dev (0.0.1) unstable; urgency=medium
+
+  * Initial version
+
+ -- Frank Vanbever <frank.vanbever_ext@softathome.com>  Thu, 08 Apr 2021 11:09:06 +0200

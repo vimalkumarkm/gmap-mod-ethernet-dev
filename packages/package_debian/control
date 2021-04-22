@@ -1,0 +1,10 @@
+Source: gmap-mod-ethernet-dev
+Section: devel
+Priority: optional
+Maintainer: Frank Vanbever <frank.vanbever_ext@softathome.com>
+
+Package: gmap-mod-ethernet-dev
+Architecture: amd64
+Depends: ${shlibs:Depends}
+Description: Application for filling in the device's and it's interfaces information
+ 

@@ -1,0 +1,32 @@
+#!/usr/bin/amxrt
+
+%config {
+    // Application name
+    name = "gmap-mod-ethernet-dev";
+
+    // amxo parser config-options
+    import-dbg = true;
+
+    // Application specific settings
+    // persistent storage location
+    rw_data_path = "${prefix}/etc/config";
+
+    // main files
+    definition_file = "${name}-definitions.odl";
+    save_file = "${rw_data_path}/${name}/${name}.odl";
+    defaults_file = "${name}-defaults.odl";
+
+    import-dirs = [
+                ".",
+                "${prefix}${plugin-dir}/${name}",
+                "${prefix}${plugin-dir}/modules",
+                "${prefix}/usr/local/lib/amx/${name}",
+                "${prefix}/usr/local/lib/amx/modules"
+    ];
+}
+
+import "${name}.so" as "${name}";
+
+%define {
+    entry-point gmap-mod-ethernet-dev.gmap_eth_dev_main;
+}

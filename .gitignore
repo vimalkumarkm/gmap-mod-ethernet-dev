@@ -1,0 +1,8 @@
+output/
+compile_commands.json
+.clangd/
+components.config*
+components.h
+vgcore.*
+run_test
+*.tar.gz

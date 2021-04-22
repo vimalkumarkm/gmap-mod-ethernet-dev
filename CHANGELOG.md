@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+
+## Release v0.0.4 - 2021-04-21(09:53:02 +0000)
+
+### Fixes
+
+- Update gitlab-ci test deps
+
+### Changes
+
+- Update changelog
+- Update gitlab-ci file
+
+### Other
+
+- [GMAP] add unit tests to gmap-mod-ethernet-device
+- [GMAP] prepare gmap-mod-ethernet-dev for opensourcing
+
+## Release 0.0.3 - 2021-04-13(11:35:22 +0200)
+
+### Changes
+
+- Modules and plugins should not have a version extension in their names
+
+## Release 0.0.2 - 2021-04-12(09:27:22 +0200)
+
+### Fixes
+
+- Added a 15 second delay to fix the race condition with gmap-mod-self startup.
+- Switch to -std=gnu99 fixes uclibc build on CI
+
+## Release 0.0.1 - 2021-04-08(11:06:48 +0200)
+
+### New
+
+- Initial release
