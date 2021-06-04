@@ -1,5 +1,6 @@
 #include <amxc/amxc.h>
 
+#include <amxp/amxp.h>
 #include <amxp/amxp_signal.h>
 #include <amxd/amxd_types.h>
 

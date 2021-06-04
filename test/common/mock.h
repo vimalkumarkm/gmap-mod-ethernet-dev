@@ -65,7 +65,7 @@ extern "C" {
 #endif
 
 #include <amxc/amxc.h>
-#include <amxp/amxp_signal.h>
+#include <amxp/amxp.h>
 #include <amxd/amxd_types.h>
 #include <amxb/amxb_types.h>
 #include <amxb/amxb_be.h>
