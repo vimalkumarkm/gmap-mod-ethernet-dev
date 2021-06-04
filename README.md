@@ -119,3 +119,5 @@ You can install your own compiled version easily in the container by running the
 cd ~/amx/gmap/applications/gmap-mod-ethernet-dev
 sudo -E make install
 ```
+## Startup script
+gmap-mod-ethernet-dev will be started by the startup script of gmap-server
