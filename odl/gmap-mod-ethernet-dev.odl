@@ -2,7 +2,10 @@
 
 %config {
     // Application name
-    name = "gmap-mod-ethernet-dev";
+    // "name" not used, this odl will be started from gmap-server. And only the name of the main odl file is needed, other added names like this one will change the pid of the procces.
+    // use name_follower instead
+    //name = "gmap-mod-ethernet-dev";
+    name_follower = "gmap-mod-ethernet-dev";
 
     // amxo parser config-options
     import-dbg = true;
@@ -12,20 +15,20 @@
     rw_data_path = "${prefix}/etc/config";
 
     // main files
-    definition_file = "${name}-definitions.odl";
-    save_file = "${rw_data_path}/${name}/${name}.odl";
-    defaults_file = "${name}-defaults.odl";
+    definition_file = "${name_follower}-definitions.odl";
+    save_file = "${rw_data_path}/${name_follower}/${name_follower}.odl";
+    defaults_file = "${name_follower}-defaults.odl";
 
     import-dirs = [
                 ".",
-                "${prefix}${plugin-dir}/${name}",
+                "${prefix}${plugin-dir}/${name_follower}",
                 "${prefix}${plugin-dir}/modules",
-                "${prefix}/usr/local/lib/amx/${name}",
+                "${prefix}/usr/local/lib/amx/${name_follower}",
                 "${prefix}/usr/local/lib/amx/modules"
     ];
 }
 
-import "${name}.so" as "${name}";
+import "${name_follower}.so" as "${name_follower}";
 
 %define {
     entry-point gmap-mod-ethernet-dev.gmap_eth_dev_main;
