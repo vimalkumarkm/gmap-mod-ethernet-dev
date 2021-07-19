@@ -7,7 +7,7 @@ PKGDIR = ./output/$(MACHINE)/pkg/
 
 # helper functions - used in multiple targets
 define install_to
-	$(INSTALL) -D -p -m 0755 odl/gmap-mod-ethernet-dev.odl $(1)/etc/amx/gmap-server/modules/gmap-mod-ethernet-dev.odl
+	$(INSTALL) -D -p -m 0644 odl/gmap-mod-ethernet-dev.odl $(1)/etc/amx/gmap-server/modules/gmap-mod-ethernet-dev.odl
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(1)$(LIBDIR)/amx/gmap-server/modules/$(COMPONENT).so
 endef
