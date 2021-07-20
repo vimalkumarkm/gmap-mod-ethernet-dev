@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.6 - 2021-07-20(09:59:55 +0000)
+
+### Fixes
+
+- relative path in odl to .so file fails
+
 ## Release v0.0.5 - 2021-07-20(09:05:23 +0000)
 
 ### Changes

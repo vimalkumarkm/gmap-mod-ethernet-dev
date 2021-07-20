@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (0.0.6) unstable; urgency=medium
+
+  * relative path in odl to .so file fails
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 20 Jul 2021 09:59:55 +0000
+
 gmap-mod-ethernet-dev (0.0.5) unstable; urgency=medium
 
   * change rights on odl
