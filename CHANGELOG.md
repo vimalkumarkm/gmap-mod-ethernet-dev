@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.7 - 2021-08-09(07:54:45 +0000)
+
+### New
+
+- GMAP-MOD-ETHERNET-DEV add dhcp information to device
+
 ## Release v0.0.6 - 2021-07-20(09:59:55 +0000)
 
 ### Fixes

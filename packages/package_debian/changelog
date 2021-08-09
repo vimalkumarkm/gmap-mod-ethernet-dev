@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (0.0.7) unstable; urgency=medium
+
+  * GMAP-MOD-ETHERNET-DEV add dhcp information to device
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 09 Aug 2021 07:54:45 +0000
+
 gmap-mod-ethernet-dev (0.0.6) unstable; urgency=medium
 
   * relative path in odl to .so file fails
