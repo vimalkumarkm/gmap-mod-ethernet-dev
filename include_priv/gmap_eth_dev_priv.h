@@ -71,7 +71,6 @@ extern "C" {
 #define GMAP_ETH_DEV_UNUSED __attribute__((unused))
 #define ME "gmap-mod-ethernet-dev"
 
-
 #include <amxc/amxc.h>
 
 

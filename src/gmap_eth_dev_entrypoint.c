@@ -63,8 +63,7 @@
 #include <stdio.h>
 
 #include "gmap_eth_dev_priv.h"
-
-#define UNUSED(x) (void) (x)
+#include "gmap_eth_dev_dhcp.h"
 
 int _gmap_eth_dev_main(int reason,
                        amxd_dm_t* dm,
@@ -79,6 +78,7 @@ int _gmap_eth_dev_main(int reason,
         gmap_client_init(gmap_eth_dev_get_ctx());
         gmap_eth_dev_init_interfaces();
         gmap_eth_dev_netlink_init();
+        gmap_dhcp_init();
         break;
 
     case 1:

@@ -32,9 +32,20 @@
         "${prefix}${cfg-dir}/modules",
         "${prefix}${cfg-dir}/gmap-server/modules"
     ];
+    
+    sahtrace = {
+        type = "syslog",
+        level = 200
+    };
+    trace-zones = { gmap-ethernet-dev = 200, gmap-eth_dhcp_lease = 200 };
+
 }
 
 import "${name}.so" as "${name}";
+#include "mod_sahtrace.odl";
+
+requires "DHCPv4.Server.";
+
 
 %define {
     entry-point gmap-mod-ethernet-dev.gmap_eth_dev_main;
