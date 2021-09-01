@@ -19,7 +19,7 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
 		   -lamxc -lamxj -lamxp -lamxd -lamxo -lamxb \
-		   -lgmap-client -lsahtrace \
+		   -lgmap-client -lsahtrace -ldhcpoptions\
 		   -ldl -lpthread
 
 WRAP_FUNC=-Wl,--wrap=

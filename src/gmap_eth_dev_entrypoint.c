@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -71,9 +73,6 @@ int _gmap_eth_dev_main(int reason,
     int retval = 0;
     switch(reason) {
     case 0:
-        sahTraceOpen("gmap-ethernet-dev", TRACE_TYPE_STDOUT);
-        sahTraceSetLevel(TRACE_LEVEL_INFO);
-        sahTraceAddZone(TRACE_LEVEL_INFO, ME);
         retval = gmap_eth_dev_init(dm, parser);
         gmap_client_init(gmap_eth_dev_get_ctx());
         gmap_eth_dev_init_interfaces();

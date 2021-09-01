@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2021 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -71,6 +73,7 @@
 #include <amxb/amxb_types.h>
 #include <amxb/amxb.h>
 #include <arpa/inet.h>
+#include <v4v6option.h>
 
 /**********************************************************
 * Macro definitions
@@ -96,9 +99,14 @@
 #define IP_DHCP_LEASE_OPTION_NAME "name"
 #define IP_DHCP_LEASE_OPTION_TAG "tag"
 #define IP_DHCP_LEASE_OPTION_VALUE "value"
-#define IP_DHCP_LEASE_OPTION_OUI "oui"
+#define IP_DHCP_LEASE_OPTION_RAW "raw"
+#define IP_DHCP_LEASE_OPTION_OUI "OUI"
 #define IP_DHCP_LEASE_OPTION_SERIAL_NUMBER "serialnumber"
 #define IP_DHCP_LEASE_OPTION_PRODUCT_CLASS "productclass"
+#define IP_DHCP_LEASE_OPTION_125_DATA "Data"
+#define IP_DHCP_LEASE_OPTION_125_SUB_DATA "Data"
+#define IP_DHCP_LEASE_OPTION_125_CODE "Code"
+#define IP_DHCP_LEASE_OPTION_61_CLIENTIDENTIFIER "ClientIdentifier"
 
 //names to use in our datamodel for Devices.Device.x
 #define IP_DHCP_PARAMETER_ID_VALUE "Id"
@@ -115,8 +123,13 @@
 #define IP_DHCP_PARAMETER_OPTION_PHYSADDRESS "PhysAddress"
 #define IP_DHCP_PARAMETER_OPTION_RESERVED "Reserved"
 
-#define when_str_empty_status(x, l, c) if(x == NULL || x[0] == '\0') { c; goto l; }
-#define when_null_status(x, l, c) if(x == NULL) { c; goto l; }
+#ifndef when_str_empty_status
+#define when_str_empty_status(x, l, c) if((x) == NULL || (x)[0] == '\0') { c; goto l; }
+#endif
+
+#ifndef when_null_status
+#define when_null_status(x, l, c) if((x) == NULL) { c; goto l; }
+#endif
 
 /**********************************************************
 * Type definitions
@@ -147,6 +160,13 @@ enum dhcp_options
     DHCP_OPTION_VENDOR_SPECIFIC_INFORMATION = 125,
 };
 
+enum option_125_codes
+{
+    OPTION_125_CODE_OUI = 1,
+    OPTION_125_CODE_SERIAL = 2,
+    OPTION_125_CODE_PRODUCTCLASS = 3,
+};
+
 /**********************************************************
 * Function Prototypes
 **********************************************************/
@@ -162,7 +182,7 @@ static amxd_status_t get_default_info_lease(const amxc_var_t* lease, lease_info_
 static amxd_status_t get_previous_device_info(lease_info_t* lease_info, amxc_var_t* device);
 static amxd_status_t setup_gmap_device(const lease_info_t* lease_info, const amxc_var_t* old_device);
 static amxd_status_t get_basic_info_from_lease(const amxc_var_t* lease, lease_info_t* lease_info);
-static amxd_status_t get_info_single_option(uint32_t key_var, amxc_var_t* value_var, const lease_info_t* lease_info, amxc_var_t* lease_options);
+static amxd_status_t get_info_single_option(uint32_t key_var, const char* raw_var, const lease_info_t* lease_info, amxc_var_t* lease_options);
 static amxd_status_t get_options_from_lease(const amxc_var_t* lease, const lease_info_t* lease_info, amxc_var_t* lease_options);
 static amxd_status_t handle_dhcp_lease_msg_new(const amxc_var_t* lease_new, lease_info_t* lease_info);
 static amxd_status_t get_reserved_info_from_device(const amxc_var_t* device_param, bool* reserved);
@@ -221,56 +241,118 @@ exit:
 
 // handle option 125
 static void ip_dhcp_option_vendor_specific(amxc_var_t* lease_options, const amxc_var_t* value_var) {
+    const amxc_llist_t* list = amxc_var_constcast(amxc_llist_t, value_var);
+    const char* oui = NULL;
+    const char* serial = NULL;
+    const char* productClass = NULL;
 
-    if((lease_options != NULL) && (value_var != NULL)) {
-        const cstring_t serial_number = GET_CHAR(value_var, IP_DHCP_LEASE_OPTION_SERIAL_NUMBER);
-        const cstring_t product_class = GET_CHAR(value_var, IP_DHCP_LEASE_OPTION_PRODUCT_CLASS);
-        const cstring_t oui = GET_CHAR(value_var, IP_DHCP_LEASE_OPTION_OUI);
+    amxc_llist_for_each(it, list) {
+        const amxc_htable_t* map = amxc_var_constcast(amxc_htable_t, amxc_var_from_llist_it(it));
 
-        amxc_var_add_key(cstring_t, lease_options, IP_DHCP_PARAMETER_VENDOR_SPECIFIC_INFORMATION_SERIAL, (serial_number ? serial_number : ""));
-        amxc_var_add_key(cstring_t, lease_options, IP_DHCP_PARAMETER_VENDOR_SPECIFIC_INFORMATION_PRODUCTCLASS, (product_class ? product_class : ""));
-        amxc_var_add_key(cstring_t, lease_options, IP_DHCP_PARAMETER_VENDOR_SPECIFIC_INFORMATION_OUI, (oui ? oui : ""));
+        amxc_htable_it_t* hit = amxc_htable_get(map, IP_DHCP_LEASE_OPTION_125_DATA);
+        if(hit == NULL) {
+            continue;
+        }
+        amxc_var_t* data = amxc_htable_it_get_data(hit, amxc_var_t, hit);
+        const amxc_llist_t* sub_list = amxc_var_constcast(amxc_llist_t, data);
+
+        //go over all hashtables in list with name data
+        amxc_llist_for_each(it2, sub_list) {
+            const amxc_htable_t* sub_map = amxc_var_constcast(amxc_htable_t, amxc_var_from_llist_it(it2));
+
+            amxc_htable_it_t* hit2 = amxc_htable_get(sub_map, IP_DHCP_LEASE_OPTION_125_CODE);
+            if(hit2 == NULL) {
+                continue;
+            }
+            amxc_var_t* data_hit2 = amxc_htable_it_get_data(hit2, amxc_var_t, hit);
+            uint32_t code = amxc_var_constcast(uint8_t, data_hit2);
+
+            hit2 = amxc_htable_get(sub_map, IP_DHCP_LEASE_OPTION_125_SUB_DATA);
+            data_hit2 = amxc_htable_it_get_data(hit2, amxc_var_t, hit);
+
+            switch(code) {
+            case OPTION_125_CODE_OUI:
+                oui = amxc_var_constcast(cstring_t, data_hit2);
+                break;
+            case OPTION_125_CODE_SERIAL:
+                serial = amxc_var_constcast(cstring_t, data_hit2);
+                break;
+            case OPTION_125_CODE_PRODUCTCLASS:
+                productClass = amxc_var_constcast(cstring_t, data_hit2);
+                break;
+            }
+        }
     }
+
+    amxc_var_add_key(cstring_t, lease_options, IP_DHCP_LEASE_OPTION_OUI, (oui ? oui : ""));
+    amxc_var_add_key(cstring_t, lease_options, IP_DHCP_LEASE_OPTION_SERIAL_NUMBER, (serial ? serial : ""));
+    amxc_var_add_key(cstring_t, lease_options, IP_DHCP_LEASE_OPTION_PRODUCT_CLASS, (productClass ? productClass : ""));
 }
 
-static amxd_status_t get_info_single_option(uint32_t key_var, amxc_var_t* value_var, const lease_info_t* lease_info, amxc_var_t* lease_options) {
+static amxd_status_t get_info_single_option(uint32_t key_var, const char* raw_var, const lease_info_t* lease_info, amxc_var_t* lease_options) {
     amxd_status_t status = amxd_status_unknown_error;
-    char* value_var_string = NULL;
+    amxc_var_t* parsed_lease_info = NULL;
+    uint32_t length = 0;
+    unsigned char* data_to_send_bin = NULL;
+    char* name = NULL;
+    amxc_var_t* value_placeholder = NULL;
+
+    amxc_var_new(&parsed_lease_info);
 
     when_null_status(lease_options, exit, status = amxd_status_parameter_not_found);
-    when_null_status(value_var, exit, status = amxd_status_parameter_not_found);
+    when_null_status(raw_var, exit, status = amxd_status_parameter_not_found);
     when_null_status(lease_info, exit, status = amxd_status_parameter_not_found);
 
+    //parse raw data
+    data_to_send_bin = dhcpoption_option_convert2bin(raw_var, &length);
+    dhcpoption_v4parse(parsed_lease_info, key_var, length, data_to_send_bin);
+    free(data_to_send_bin);
+
+    if(amxc_var_is_null(parsed_lease_info) == true) {
+        status = amxd_status_invalid_value;
+        goto exit;
+    }
+
     switch(key_var) {
-    case DHCP_OPTION_PARAMETER_LIST:    //(55)
-        amxc_var_set_key(lease_options, IP_DHCP_PARAMETER_PARAMETER_LIST, value_var, AMXC_VAR_FLAG_DEFAULT);
-        SAH_TRACEZ_INFO(ME_DHCP, "Add the option %s(%i)", IP_DHCP_PARAMETER_PARAMETER_LIST, key_var);
+    case DHCP_OPTION_PARAMETER_LIST:// option 55
+        value_placeholder = amxc_var_add_key(amxc_llist_t, lease_options, IP_DHCP_PARAMETER_PARAMETER_LIST, NULL);
+        amxc_var_move(value_placeholder, parsed_lease_info);
+        SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
         break;
-    case DHCP_OPTION_CLASS_ID:    //(60)
-        amxc_var_set_key(lease_options, IP_DHCP_PARAMETER_CLASS_ID, value_var, AMXC_VAR_FLAG_DEFAULT);
-        SAH_TRACEZ_INFO(ME_DHCP, "Add the option %s(%i)", IP_DHCP_PARAMETER_CLASS_ID, key_var);
+    case DHCP_OPTION_CLASS_ID:// option 60
+        value_placeholder = amxc_var_add_key(amxc_llist_t, lease_options, IP_DHCP_PARAMETER_CLASS_ID, NULL);
+        amxc_var_move(value_placeholder, parsed_lease_info);
+        SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
         break;
-    case DHCP_OPTION_CLIENT_ID:    //(61)
-        value_var_string = amxc_var_dyncast(cstring_t, value_var);
-        str_to_upper(value_var_string);
-        amxc_string_append(lease_info->client_id_value, value_var_string, strlen(value_var_string));
-        amxc_var_add_key(cstring_t, lease_options, IP_DHCP_PARAMETER_CLIENT_ID, value_var_string);
-        free(value_var_string);
-        SAH_TRACEZ_INFO(ME_DHCP, "Add the option %s(%i)", IP_DHCP_PARAMETER_CLIENT_ID, key_var);
+    case DHCP_OPTION_CLIENT_ID:// option 61
+        value_placeholder = GET_ARG(parsed_lease_info, IP_DHCP_LEASE_OPTION_61_CLIENTIDENTIFIER);
+        name = amxc_var_dyncast(cstring_t, value_placeholder);
+        if(name == NULL) {
+            status = amxd_status_parameter_not_found;
+            goto exit;
+        }
+        str_to_upper(name);
+        amxc_string_append(lease_info->client_id_value, name, strlen(name));
+        amxc_var_add_key(cstring_t, lease_options, IP_DHCP_PARAMETER_CLIENT_ID, name);
+        SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
+        free(name);
         break;
-    case DHCP_OPTION_USER_CLASS:                                                                         //(77)
-        amxc_var_set_key(lease_options, IP_DHCP_PARAMETER_USER_CLASS, value_var, AMXC_VAR_FLAG_DEFAULT);
-        SAH_TRACEZ_INFO(ME_DHCP, "Add the option %s(%i)", IP_DHCP_PARAMETER_USER_CLASS, key_var);
+    case DHCP_OPTION_USER_CLASS:// option 77
+
+        value_placeholder = amxc_var_add_key(amxc_llist_t, lease_options, IP_DHCP_PARAMETER_USER_CLASS, NULL);
+        amxc_var_move(value_placeholder, parsed_lease_info);
+        SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
         break;
-    case DHCP_OPTION_VENDOR_SPECIFIC_INFORMATION:                 //(125)
-        ip_dhcp_option_vendor_specific(lease_options, value_var);
-        SAH_TRACEZ_INFO(ME_DHCP, "Add the option vendor spesific(%i)", key_var);
+    case DHCP_OPTION_VENDOR_SPECIFIC_INFORMATION:// option 125
+        ip_dhcp_option_vendor_specific(lease_options, parsed_lease_info);
+        SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
         break;
     default:
         break;
     }
     status = amxd_status_ok;
 exit:
+    amxc_var_delete(&parsed_lease_info);
     return status;
 }
 
@@ -281,7 +363,7 @@ static amxd_status_t get_options_from_lease(const amxc_var_t* lease, const lease
     amxc_var_t* options_var = amxc_var_get_key(lease, IP_DHCP_LEASE_OPTIONS_REQUEST, AMXC_VAR_FLAG_DEFAULT);
     const cstring_t key_name = NULL;
     uint32_t key_var = 0;
-    amxc_var_t* value_var = NULL;
+    const char* raw_var = NULL;
 
     when_null_status(options_var, exit, status = amxd_status_parameter_not_found);
     when_null_status(lease_info, exit, status = amxd_status_parameter_not_found);
@@ -292,14 +374,13 @@ static amxd_status_t get_options_from_lease(const amxc_var_t* lease, const lease
 
         key_name = amxc_htable_it_get_key(hit);
         key_var = GET_UINT32(amxc_var_get_key(options_var, key_name, AMXC_VAR_FLAG_DEFAULT), IP_DHCP_LEASE_OPTION_TAG);
-        value_var = GET_ARG(amxc_var_get_key(options_var, key_name, AMXC_VAR_FLAG_DEFAULT), IP_DHCP_LEASE_OPTION_VALUE);
-
-        if(amxc_var_is_null(value_var)) {
+        raw_var = GET_CHAR(amxc_var_get_key(options_var, key_name, AMXC_VAR_FLAG_DEFAULT), IP_DHCP_LEASE_OPTION_RAW);
+        if((raw_var == NULL) || (raw_var[0] == '\0')) {
             SAH_TRACEZ_WARNING(ME_DHCP, "Option with no value parameter found -> continue");
             continue;
         }
 
-        if(get_info_single_option(key_var, value_var, lease_info, lease_options) != amxd_status_ok) {
+        if(get_info_single_option(key_var, raw_var, lease_info, lease_options) != amxd_status_ok) {
             SAH_TRACEZ_WARNING(ME_DHCP, "Failed to add option with tag %i -> continue", key_var);
             continue;
         }
@@ -310,7 +391,8 @@ exit:
 }
 
 static amxd_status_t set_info_device_based_upon_options(const lease_info_t* lease_info, const amxc_var_t* lease_options) {
-    const cstring_t user_class_value = NULL;
+    const amxc_var_t* user_class_value = NULL;
+    const char* user_class_value_name = NULL;
     amxd_status_t status = amxd_status_unknown_error;
 
     if(amxc_string_is_empty(lease_info->identifier_key)) {
@@ -329,16 +411,20 @@ static amxd_status_t set_info_device_based_upon_options(const lease_info_t* leas
         }
     }
     //check if option (77) is used
-    user_class_value = GET_CHAR(lease_options, IP_DHCP_PARAMETER_USER_CLASS);
-    if((user_class_value != NULL) && (user_class_value[0] != '\0')) {
-        if(!gmap_device_setName(amxc_string_get(lease_info->identifier_key, 0), user_class_value, GMAP_DISCOVERY_SOURCE_USER_CLASS_ID)) {
-            SAH_TRACEZ_ERROR(ME_DHCP, "Failed to add gmap_device name '%s'", GMAP_DISCOVERY_SOURCE_USER_CLASS_ID);
-            status = amxd_status_invalid_arg;
-            goto exit;
-        } else {
-            SAH_TRACEZ_INFO(ME_DHCP, "Add gmap_device name '%s'", GMAP_DISCOVERY_SOURCE_USER_CLASS_ID);
+    user_class_value = GET_ARG(lease_options, IP_DHCP_PARAMETER_USER_CLASS);
+    if(amxc_var_is_null(user_class_value) == false) {
+        user_class_value_name = amxc_var_constcast(cstring_t, amxc_var_get_first(user_class_value));
+        if(user_class_value_name != NULL) {
+            if(!gmap_device_setName(amxc_string_get(lease_info->identifier_key, 0), user_class_value_name, GMAP_DISCOVERY_SOURCE_USER_CLASS_ID)) {
+                SAH_TRACEZ_ERROR(ME_DHCP, "Failed to add gmap_device name '%s'", GMAP_DISCOVERY_SOURCE_USER_CLASS_ID);
+                status = amxd_status_invalid_arg;
+                goto exit;
+            } else {
+                SAH_TRACEZ_INFO(ME_DHCP, "Add gmap_device name '%s'", GMAP_DISCOVERY_SOURCE_USER_CLASS_ID);
+            }
         }
     }
+
     status = amxd_status_ok;
 exit:
     return status;
@@ -733,3 +819,4 @@ exit:
     amxc_string_delete(&(lease_info.friendly_name));
     return status;
 }
+
