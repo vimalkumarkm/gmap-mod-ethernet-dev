@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.0 - 2021-09-01(11:58:34 +0000)
+
+### New
+
+- make use of libdhcpoption
+
 ## Release v0.0.7 - 2021-08-09(07:54:45 +0000)
 
 ### New

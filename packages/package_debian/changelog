@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (0.1.0) unstable; urgency=medium
+
+  * make use of libdhcpoption
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 01 Sep 2021 11:58:34 +0000
+
 gmap-mod-ethernet-dev (0.0.7) unstable; urgency=medium
 
   * GMAP-MOD-ETHERNET-DEV add dhcp information to device
