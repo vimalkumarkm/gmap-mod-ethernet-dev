@@ -63,11 +63,11 @@ You could install all tools needed for testing and developing on your local mach
 
 #### Prerequisites
 
-- [libamxc](https://gitlab.com/soft.at.home/ambiorix/libraries/libamxc)
-- [libamxd](https://gitlab.com/soft.at.home/ambiorix/libraries/libamxd)
-- [libamxp](https://gitlab.com/soft.at.home/ambiorix/libraries/libamxp)
-- [libamxb](https://gitlab.com/soft.at.home/ambiorix/libraries/libamxb)
-- [libamxo](https://gitlab.com/soft.at.home/ambiorix/libraries/libamxo)
+- [libamxc](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxc)
+- [libamxd](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxd)
+- [libamxp](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxp)
+- [libamxb](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxb)
+- [libamxo](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxo)
 - [libmnl](https://git.netfilter.org/libmnl/)
 - [libgmap-client](https://gitlab.com/soft.at.home/gmap/libraries/libgmap-client)
 - [libsahtrace](https://gitlab.com/soft.at.home/logging/libsahtrace)
