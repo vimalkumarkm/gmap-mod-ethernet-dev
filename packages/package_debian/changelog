@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (0.1.2) unstable; urgency=medium
+
+  * Fix DHCP option 60 (vendor class) not coming through
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 30 May 2022 06:29:24 +0000
+
 gmap-mod-ethernet-dev (0.1.1) unstable; urgency=medium
 
   * remove symlink to init script

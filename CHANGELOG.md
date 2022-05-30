@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.2 - 2022-05-30(06:29:24 +0000)
+
+### Other
+
+- Fix DHCP option 60 (vendor class) not coming through
+
 ## Release v0.1.1 - 2021-11-02(12:16:49 +0000)
 
 ### Changes
