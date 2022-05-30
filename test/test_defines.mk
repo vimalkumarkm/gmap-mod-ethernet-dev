@@ -28,6 +28,8 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_devices_createDevice \
             gmap_device_get \
             gmap_device_set \
+            gmap_devices_createDevice_ext \
+            gmap_device_setTag \
 			amxb_be_who_has \
 			mnl_nlmsg_get_payload_len \
 			mnl_nlmsg_get_payload \

@@ -72,6 +72,7 @@ extern "C" {
 #include <amxo/amxo.h>
 
 #include <libmnl/libmnl.h>
+#include <gmap/gmap.h>
 #include <linux/netlink.h>
 #include <stdint.h>
 #include <unistd.h>
@@ -96,8 +97,15 @@ void dummy_set_file(const char* function, const char* file);
 
 amxc_var_t* __wrap_gmap_device_get(const char* key, uint32_t flags);
 
-bool __wrap_gmap_device_set(UNUSED const char* key,
-                            UNUSED amxc_var_t* values);
+bool __wrap_gmap_device_set(const char* key,
+                            amxc_var_t* values);
+
+bool __wrap_gmap_devices_createDevice_ext(const char* key,
+                                          const char* discovery_source,
+                                          const char* tags, bool persistent,
+                                          const char* default_name, amxc_var_t* values);
+
+bool __wrap_gmap_device_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
 size_t __wrap_mnl_nlmsg_get_payload_len(UNUSED const struct nlmsghdr* nlh);
 void* __wrap_mnl_nlmsg_get_payload(UNUSED const struct nlmsghdr* nlh);

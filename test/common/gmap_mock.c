@@ -72,14 +72,27 @@
 
 #include "mock.h"
 
-
 amxc_var_t* __wrap_gmap_device_get(UNUSED const char* key,
                                    UNUSED uint32_t flags) {
     return NULL;
 }
 
-bool __wrap_gmap_device_set(UNUSED const char* key,
-                            UNUSED amxc_var_t* values) {
+bool __wrap_gmap_device_set(const char* key,
+                            amxc_var_t* values) {
+
+    check_expected(key);
+    check_expected(values);
+    return true;
+}
+
+bool __wrap_gmap_devices_createDevice_ext(UNUSED const char* key,
+                                          UNUSED const char* discovery_source,
+                                          UNUSED const char* tags, UNUSED bool persistent,
+                                          UNUSED const char* default_name, UNUSED amxc_var_t* values) {
+    return true;
+}
+
+bool __wrap_gmap_device_setTag(UNUSED const char* key, UNUSED const char* tags, UNUSED const char* expression, UNUSED gmap_traverse_mode_t mode) {
     return true;
 }
 

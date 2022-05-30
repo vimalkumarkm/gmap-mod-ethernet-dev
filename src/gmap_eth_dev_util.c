@@ -77,7 +77,7 @@ bool ip_device_is_reachable(const amxc_htable_t* device GMAP_ETH_DEV_UNUSED,
 
 
 /*
- * copied from libgmap-extensions ipaddress.c
+ * copied from lib_gmap-extensions ipaddress.c
  */
 void ip_verify_address(const char* key GMAP_ETH_DEV_UNUSED,
                        uint32_t ip_family GMAP_ETH_DEV_UNUSED,
@@ -85,7 +85,7 @@ void ip_verify_address(const char* key GMAP_ETH_DEV_UNUSED,
 }
 
 /*
- * copied from libgmap-extensions ipaddress.c
+ * copied from lib_gmap-extensions ipaddress.c
  */
 void ip_verify_addresses(const amxc_htable_t* device GMAP_ETH_DEV_UNUSED,
                          uint32_t ip_family GMAP_ETH_DEV_UNUSED,

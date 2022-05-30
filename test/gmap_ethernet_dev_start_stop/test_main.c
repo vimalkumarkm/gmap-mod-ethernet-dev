@@ -59,7 +59,7 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include "gmap_eth_dev_priv.h"
+
 #include <setjmp.h>
 #include <stdarg.h>
 #include <stddef.h>

@@ -65,11 +65,8 @@
 #include <fcntl.h>
 #include <string.h>
 
-#include <yajl/yajl_gen.h>
-
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
-#include <amxj/amxj_variant.h>
 
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
@@ -77,6 +74,7 @@
 
 #include <amxo/amxo.h>
 
+#include "test-util.h"
 #include "mock.h"
 
 #define UNUSED __attribute__((unused))
@@ -87,42 +85,6 @@ typedef struct _dummy_app {
 } dummy_app_t;
 
 static dummy_app_t app;
-
-static amxc_var_t* dummy_read_json_from_file(const char* fname) {
-    int fd = -1;
-    variant_json_t* reader = NULL;
-    amxc_var_t* data = NULL;
-
-    // create a json reader
-    if(amxj_reader_new(&reader) != 0) {
-        printf("Failed to create json file reader");
-        return NULL;
-    }
-
-    // open the json file
-    fd = open(fname, O_RDONLY);
-    if(fd == -1) {
-        printf("File open file %s - error 0x%8.8X", fname, errno);
-        return NULL;
-    }
-
-    // read the json file and parse the json text
-    amxj_read(reader, fd);
-
-    // get the variant
-    data = amxj_reader_result(reader);
-
-    // delete the reader and close the file
-    amxj_reader_delete(&reader);
-    close(fd);
-
-    if(data == NULL) {
-        printf("Invalid JSON in file %s", fname);
-        return NULL;
-    }
-
-    return data;
-}
 
 amxd_status_t dummy_function(UNUSED amxd_object_t* object,
                              amxd_function_t* func,
@@ -145,7 +107,7 @@ amxd_status_t dummy_function(UNUSED amxd_object_t* object,
     filename = amxc_var_constcast(cstring_t, file);
 
     if((filename != NULL) && (*filename != 0)) {
-        amxc_var_t* data = dummy_read_json_from_file(filename);
+        amxc_var_t* data = test_util_read_json_from_file(filename);
         amxc_var_move(ret, data);
         amxc_var_delete(&data);
     }

@@ -1,0 +1,7 @@
+%define {
+    object DHCPv4 {
+        %persistent object Server {
+            event "lease:new";
+        }
+    }
+}

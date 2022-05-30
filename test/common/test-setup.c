@@ -67,20 +67,12 @@
 
 #include "mock.h"
 #include "test-setup.h"
+#include "test-util.h"
 
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
-
-
-static void handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
-}
 
 amxd_dm_t* get_dummy_dm(void) {
     return &dm;
@@ -109,7 +101,7 @@ int test_setup(UNUSED void** state) {
 
     _dummy_main(0, &dm, &parser);
 
-    handle_events();
+    test_util_handle_events();
 
     return 0;
 }

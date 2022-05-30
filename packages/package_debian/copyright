@@ -1,6 +1,6 @@
 Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: gmap-mod-ethernet-dev
-Source: https://gitlab.com/soft.at.home/gmap/applications/gmap-mod-ethernet-dev
+Source: https://gitlab.com/prpl-foundation/components/gmap/applications/gmap-mod-ethernet-dev
 
 Files: *
 Copyright: 2020 SoftAtHome

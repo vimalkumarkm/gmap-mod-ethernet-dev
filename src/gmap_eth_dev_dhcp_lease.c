@@ -112,9 +112,9 @@
 #define IP_DHCP_PARAMETER_ID_VALUE "Id"
 #define IP_DHCP_PARAMETER_IP_ADDRESS_VALUE "IPAddress"
 #define IP_DHCP_PARAMETER_PARAMETER_LIST "DHCPOption55"
-#define IP_DHCP_PARAMETER_CLASS_ID "UserClassID"
+#define IP_DHCP_PARAMETER_VENDOR_CLASS_ID "VendorClassID"
 #define IP_DHCP_PARAMETER_CLIENT_ID "ClientID"
-#define IP_DHCP_PARAMETER_USER_CLASS "VendorClassID"
+#define IP_DHCP_PARAMETER_USER_CLASS_ID "UserClassID"
 #define IP_DHCP_PARAMETER_VENDOR_SPECIFIC_INFORMATION_SERIAL "SerialNumber"
 #define IP_DHCP_PARAMETER_VENDOR_SPECIFIC_INFORMATION_PRODUCTCLASS "ProductClass"
 #define IP_DHCP_PARAMETER_VENDOR_SPECIFIC_INFORMATION_OUI "OUI"
@@ -154,9 +154,9 @@ typedef struct lease_info {
 enum dhcp_options
 {
     DHCP_OPTION_PARAMETER_LIST = 55,
-    DHCP_OPTION_CLASS_ID = 60,
+    DHCP_OPTION_VENDOR_CLASS_ID = 60,
     DHCP_OPTION_CLIENT_ID = 61,
-    DHCP_OPTION_USER_CLASS = 77,
+    DHCP_OPTION_USER_CLASS_ID = 77,
     DHCP_OPTION_VENDOR_SPECIFIC_INFORMATION = 125,
 };
 
@@ -319,8 +319,8 @@ static amxd_status_t get_info_single_option(uint32_t key_var, const char* raw_va
         amxc_var_move(value_placeholder, parsed_lease_info);
         SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
         break;
-    case DHCP_OPTION_CLASS_ID:// option 60
-        value_placeholder = amxc_var_add_key(amxc_llist_t, lease_options, IP_DHCP_PARAMETER_CLASS_ID, NULL);
+    case DHCP_OPTION_VENDOR_CLASS_ID:// option 60
+        value_placeholder = amxc_var_add_key(amxc_llist_t, lease_options, IP_DHCP_PARAMETER_VENDOR_CLASS_ID, NULL);
         amxc_var_move(value_placeholder, parsed_lease_info);
         SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
         break;
@@ -337,9 +337,9 @@ static amxd_status_t get_info_single_option(uint32_t key_var, const char* raw_va
         SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
         free(name);
         break;
-    case DHCP_OPTION_USER_CLASS:// option 77
+    case DHCP_OPTION_USER_CLASS_ID:// option 77
 
-        value_placeholder = amxc_var_add_key(amxc_llist_t, lease_options, IP_DHCP_PARAMETER_USER_CLASS, NULL);
+        value_placeholder = amxc_var_add_key(amxc_llist_t, lease_options, IP_DHCP_PARAMETER_USER_CLASS_ID, NULL);
         amxc_var_move(value_placeholder, parsed_lease_info);
         SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
         break;
@@ -357,7 +357,6 @@ exit:
 }
 
 static amxd_status_t get_options_from_lease(const amxc_var_t* lease, const lease_info_t* lease_info, amxc_var_t* lease_options) {
-
     amxd_status_t status = amxd_status_unknown_error;
     const amxc_htable_t* ht_params = NULL;
     amxc_var_t* options_var = amxc_var_get_key(lease, IP_DHCP_LEASE_OPTIONS_REQUEST, AMXC_VAR_FLAG_DEFAULT);
@@ -411,7 +410,7 @@ static amxd_status_t set_info_device_based_upon_options(const lease_info_t* leas
         }
     }
     //check if option (77) is used
-    user_class_value = GET_ARG(lease_options, IP_DHCP_PARAMETER_USER_CLASS);
+    user_class_value = GET_ARG(lease_options, IP_DHCP_PARAMETER_USER_CLASS_ID);
     if(amxc_var_is_null(user_class_value) == false) {
         user_class_value_name = amxc_var_constcast(cstring_t, amxc_var_get_first(user_class_value));
         if(user_class_value_name != NULL) {
@@ -689,10 +688,11 @@ static amxd_status_t get_default_info_lease(const amxc_var_t* lease, lease_info_
         amxc_string_append(lease_info->friendly_name, friendly_name, strlen(friendly_name));
     }
     lease_info->reserved = reserved;
-    strncpy(lease_info->mac_value, mac_value, MAC_MAX_LENGTH);
+    strncpy(lease_info->mac_value, mac_value, MAC_MAX_LENGTH - 1);
+    lease_info->mac_value[MAC_MAX_LENGTH - 1] = '\0';
     str_to_upper(lease_info->mac_value);
-    strncpy(lease_info->ip_value, ip_value, IP_MAX_LENGTH);
-
+    strncpy(lease_info->ip_value, ip_value, IP_MAX_LENGTH - 1);
+    lease_info->ip_value[IP_MAX_LENGTH - 1] = '\0';
 
     valid_mac_key = gmap_create_valid_object_name(lease_info->mac_value);
     if(!valid_mac_key) {

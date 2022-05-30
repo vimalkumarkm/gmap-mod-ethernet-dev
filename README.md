@@ -35,7 +35,7 @@ You could install all tools needed for testing and developing on your local mach
     Pull the image:
 
     ```bash
-    docker pull softathome/oss-dbg:latest
+    docker pull registry.gitlab.com/soft.at.home/docker/oss-dbg:latest
     ```
 
     Before launching the container, you should create a directory which will be shared between your local machine and the container.
@@ -47,7 +47,7 @@ You could install all tools needed for testing and developing on your local mach
     Launch the container:
 
     ```bash
-    docker run -ti -d --name oss-dbg --restart always --cap-add=SYS_PTRACE --sysctl net.ipv6.conf.all.disable_ipv6=1 -e "USER=$USER" -e "UID=$(id -u)" -e "GID=$(id -g)" -v ~/amx/:/home/$USER/amx/ softathome/oss-dbg:latest
+    docker run -ti -d --name oss-dbg --restart always --cap-add=SYS_PTRACE --sysctl net.ipv6.conf.all.disable_ipv6=1 -e "USER=$USER" -e "UID=$(id -u)" -e "GID=$(id -g)" -v ~/amx/:/home/$USER/amx/ registry.gitlab.com/soft.at.home/docker/oss-dbg:latest
     ```
 
     The `-v` option bind mounts the local directory for the ambiorix project in the container, at the exact same place.
@@ -69,7 +69,7 @@ You could install all tools needed for testing and developing on your local mach
 - [libamxb](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxb)
 - [libamxo](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxo)
 - [libmnl](https://git.netfilter.org/libmnl/)
-- [libgmap-client](https://gitlab.com/soft.at.home/gmap/libraries/libgmap-client)
+- [libgmap-client](https://gitlab.com/prpl-foundation/components/gmap/libraries/libgmap-client)
 - [libsahtrace](https://gitlab.com/soft.at.home/logging/libsahtrace)
 
 #### Build gmap-mod-ethernet-dev
@@ -81,7 +81,7 @@ You could install all tools needed for testing and developing on your local mach
     ```bash
     mkdir -p ~/workspace/amx/gmap/applications
     cd ~/workspace/amx/gmap/applications
-    git clone git@gitlab.com:soft.at.home/gmap/applications/gmap-mod-ethernet-dev.git
+    git clone git@gitlab.com:prpl-foundation/components/gmap/applications/gmap-mod-ethernet-dev.git
     ```
 
 1. Install dependencies
