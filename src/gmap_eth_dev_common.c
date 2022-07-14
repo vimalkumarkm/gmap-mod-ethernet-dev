@@ -78,7 +78,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <unistd.h>
-#include <net/if.h>
 
 
 typedef struct _gmap_eth_dev {
@@ -217,33 +216,29 @@ amxc_llist_t* gmap_eth_dev_get_interfaces(void) {
     return &gmap_eth_dev.interfaces;
 }
 
-// TODO: return to original implementation once netdev is implemented
 const amxc_htable_t* gmap_eth_dev_get_interface(uint32_t index) {
     const ged_interface_t* ged_intf = NULL;
     const amxc_htable_t* intf = NULL;
-    amxc_htable_it_t* hit_key = NULL;
+    amxc_htable_it_t* hit_netdevindex = NULL;
     amxc_var_t* intf_var = NULL;
-    cstring_t key = NULL;
     uint32_t intf_index = 0;
 
     amxc_llist_for_each(it, &gmap_eth_dev.interfaces) {
         ged_intf = amxc_container_of(it, ged_interface_t, ll_it);
         intf = ged_intf->interface;
 
-        hit_key = amxc_htable_get(intf, "Key");
-        if(!hit_key) {
-            intf = NULL;
+        hit_netdevindex = amxc_htable_get(intf, "NetDevIndex");
+        if(!hit_netdevindex) {
             break;
         }
 
-        intf_var = amxc_var_from_htable_it(hit_key);
+        intf_var = amxc_var_from_htable_it(hit_netdevindex);
         if(!intf_var) {
-            intf = NULL;
             break;
         }
 
-        key = amxc_var_dyncast(cstring_t, intf_var);
-        intf_index = if_nametoindex(key);
+        intf_index = amxc_var_dyncast(uint32_t, intf_var);
+        SAH_TRACEZ_INFO(ME, "intf_index: %d, index: %d", intf_index, index);
         if(index == intf_index) {
             break;
         }
@@ -251,6 +246,5 @@ const amxc_htable_t* gmap_eth_dev_get_interface(uint32_t index) {
         intf = NULL;
     }
 
-    free(key);
     return intf;
 }
