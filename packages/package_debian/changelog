@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (0.1.3) unstable; urgency=medium
+
+  * Revert "common: add workaround method for retrieving intf from ifindex"
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 14 Jul 2022 09:07:53 +0000
+
 gmap-mod-ethernet-dev (0.1.2) unstable; urgency=medium
 
   * Fix DHCP option 60 (vendor class) not coming through

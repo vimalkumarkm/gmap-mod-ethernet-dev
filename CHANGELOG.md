@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.3 - 2022-07-14(09:07:53 +0000)
+
+### Other
+
+- Revert "common: add workaround method for retrieving intf from ifindex"
+
 ## Release v0.1.2 - 2022-05-30(06:29:24 +0000)
 
 ### Other
