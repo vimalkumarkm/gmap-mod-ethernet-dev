@@ -64,6 +64,7 @@
 #include <amxp/amxp.h>
 #include <amxp/amxp_signal.h>
 #include <amxd/amxd_types.h>
+#include <string.h>
 
 #include <amxb/amxb_types.h>
 #include <libmnl/libmnl.h>
@@ -85,11 +86,38 @@ bool __wrap_gmap_device_set(const char* key,
     return true;
 }
 
+bool __wrap_gmap_devices_createDevice(UNUSED const char* key,
+                                      UNUSED const char* discovery_source,
+                                      UNUSED const char* tags, UNUSED bool persistent,
+                                      UNUSED const char* default_name) {
+    fail_msg("should not use mac as key anymore, should use createDeviceOrGetKey instead");
+    return false;
+}
+
 bool __wrap_gmap_devices_createDevice_ext(UNUSED const char* key,
                                           UNUSED const char* discovery_source,
                                           UNUSED const char* tags, UNUSED bool persistent,
                                           UNUSED const char* default_name, UNUSED amxc_var_t* values) {
+    fail_msg("should not use mac as key anymore, should use createDeviceOrGetKey instead");
+    return false;
+}
+
+bool __wrap_gmap_devices_createDeviceOrGetKey(UNUSED char** target_key,
+                                              UNUSED bool* target_exists,
+                                              const char* mac,
+                                              UNUSED const char* discovery_source,
+                                              UNUSED const char* tags, UNUSED bool persistent,
+                                              UNUSED const char* default_name, UNUSED amxc_var_t* values) {
+
+    check_expected(mac);
+    *target_key = strdup((const char*) mock());
+
     return true;
+}
+
+char* __wrap_gmap_devices_findByMac(const char* mac) {
+    check_expected(mac);
+    return (char*) mock();
 }
 
 bool __wrap_gmap_device_setTag(UNUSED const char* key, UNUSED const char* tags, UNUSED const char* expression, UNUSED gmap_traverse_mode_t mode) {
@@ -166,6 +194,12 @@ bool __wrap_gmap_devices_setLink(UNUSED const char* upper,
                                  UNUSED const char* lower,
                                  UNUSED const char* type) {
     return false;
+}
+
+amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, UNUSED uint32_t family, const char* address) {
+    check_expected(key);
+    check_expected(address);
+    return mock();
 }
 
 amxb_bus_ctx_t* __wrap_amxb_be_who_has(UNUSED const char* object_path) {

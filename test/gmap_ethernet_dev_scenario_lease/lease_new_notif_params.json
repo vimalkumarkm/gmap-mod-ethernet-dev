@@ -1,0 +1,102 @@
+{
+  "interface": "br-lan",
+  "options_request": {
+    "requested-address" : 
+    {
+        "raw"   : "c0a80171",
+        "value" : "192.168.1.113",
+        "tag"   : 50
+    },
+    "message-type"      : 
+    {
+        "raw"   : "03",
+        "value" : "3",
+        "tag"   : 53
+    },
+    "hostname"          : 
+    {
+        "raw"   : "6d79686f6d657063",
+        "value" : "myhomepc",
+        "tag"   : 12
+    },
+    "parameter-request" : 
+    {
+        "raw"   : "011c02030f06770c2c2f1a792a",
+        "value" : "01:1c:02:03:0f:06:77:0c:2c:2f:1a:79:2a",
+        "tag"   : 55
+    }
+  },
+  "ip": "192.168.1.113",
+  "name": "myhomepc",
+  "mac": "98:76:54:32:10:2e",
+  "xid": "058447F8",
+  "options_ack": {
+    "server-identifier" : 
+    {
+        "raw"   : "c0a80101",
+        "value" : "192.168.1.1",
+        "tag"   : 54
+    },
+    "hostname"          : 
+    {
+        "raw"   : "6d79686f6d657063",
+        "value" : "myhomepc",
+        "tag"   : 12
+    },
+    "lease-time"        : 
+    {
+        "raw"   : "0000a8c0",
+        "value" : "12h",
+        "tag"   : 51
+    },
+    "domain-name"       : 
+    {
+        "raw"   : "6c616e",
+        "value" : "lan",
+        "tag"   : 15
+    },
+    "message-type"      : 
+    {
+        "raw"   : "05",
+        "value" : "5",
+        "tag"   : 53
+    },
+    "T1"                : 
+    {
+        "raw"   : "00005460",
+        "value" : "6h",
+        "tag"   : 58
+    },
+    "broadcast"         : 
+    {
+        "raw"   : "c0a801ff",
+        "value" : "192.168.1.255",
+        "tag"   : 28
+    },
+    "netmask"           : 
+    {
+        "raw"   : "ffffff00",
+        "value" : "255.255.255.0",
+        "tag"   : 1
+    },
+    "T2"                : 
+    {
+        "raw"   : "000093a8",
+        "value" : "10h30m",
+        "tag"   : 59
+    },
+    "dns-server"        : 
+    {
+        "raw"   : "c0a80101",
+        "value" : "192.168.1.1",
+        "tag"   : 6
+    },
+    "router"            : 
+    {
+        "raw"   : "c0a80101",
+        "value" : "192.168.1.1",
+        "tag"   : 3
+    }
+  },
+  "net": "lan"
+}

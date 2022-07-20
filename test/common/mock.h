@@ -100,10 +100,23 @@ amxc_var_t* __wrap_gmap_device_get(const char* key, uint32_t flags);
 bool __wrap_gmap_device_set(const char* key,
                             amxc_var_t* values);
 
+bool __wrap_gmap_devices_createDevice(const char* key,
+                                      const char* discovery_source,
+                                      const char* tags, bool persistent,
+                                      const char* default_name);
 bool __wrap_gmap_devices_createDevice_ext(const char* key,
                                           const char* discovery_source,
                                           const char* tags, bool persistent,
                                           const char* default_name, amxc_var_t* values);
+
+bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
+                                              bool* target_exists,
+                                              const char* mac,
+                                              const char* discovery_source,
+                                              const char* tags, bool persistent,
+                                              const char* default_name, amxc_var_t* values);
+
+char* __wrap_gmap_devices_findByMac(const char* mac);
 
 bool __wrap_gmap_device_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
@@ -130,6 +143,7 @@ int __wrap_mnl_cb_run(UNUSED const void* buf, UNUSED size_t numbytes,
 bool __wrap_gmap_devices_setLink(UNUSED const char* upper,
                                  UNUSED const char* lower,
                                  UNUSED const char* type);
+amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, uint32_t family, const char* address);
 amxb_bus_ctx_t* __wrap_amxb_be_who_has(UNUSED const char* object_path);
 
 #ifdef __cplusplus

@@ -29,7 +29,10 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_device_get \
             gmap_device_set \
             gmap_devices_createDevice_ext \
+            gmap_devices_createDeviceOrGetKey \
             gmap_device_setTag \
+            gmap_ip_device_delete_address \
+            gmap_devices_findByMac \
 			amxb_be_who_has \
 			mnl_nlmsg_get_payload_len \
 			mnl_nlmsg_get_payload \
@@ -45,6 +48,5 @@ MOCK_WRAP = gmap_devices_setLink \
 			mnl_socket_recvfrom \
 			mnl_socket_sendto \
 			mnl_cb_run \
-			gmap_devices_setLink
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

@@ -94,15 +94,15 @@ static int s_hasExpectedVendorClass(LargestIntegralType functionArgumentUntyped,
     const char* expectedVendorClass = (void*) expectedVendorClassUntyped;
 
     if(GET_ARG(values, TEST_GMAP_FIELD_NAME_VENDOR_CLASS_ID) == NULL) {
-        printf("'" TEST_GMAP_FIELD_NAME_VENDOR_CLASS_ID "' missing\n");
+        printf("%s: '" TEST_GMAP_FIELD_NAME_VENDOR_CLASS_ID "' missing\n", __FUNCTION__);
         return 0;
     }
 
     const char* actualVendorClass = GET_CHAR(values, TEST_GMAP_FIELD_NAME_VENDOR_CLASS_ID);
 
     if(0 != strcmp(actualVendorClass, expectedVendorClass)) {
-        printf("'" TEST_GMAP_FIELD_NAME_VENDOR_CLASS_ID "' field expected '%s' but got '%s'\n",
-               expectedVendorClass, actualVendorClass);
+        printf("%s: '" TEST_GMAP_FIELD_NAME_VENDOR_CLASS_ID "' field expected '%s' but got '%s'\n",
+               __FUNCTION__, expectedVendorClass, actualVendorClass);
         return 0;
     }
 
@@ -122,7 +122,9 @@ void test_gmap_eth_dev_scenario_vendorclass(UNUSED void** state) {
     test_util_handle_events();
 
     // EXPECTED that vendorclass of the device will be set to "very fancy smartphone".
-    expect_string(__wrap_gmap_device_set, key, "ID-12:AB:34:CD:56:EF");
+    expect_string(__wrap_gmap_devices_createDeviceOrGetKey, mac, "12:AB:34:CD:56:EF");
+    will_return(__wrap_gmap_devices_createDeviceOrGetKey, "the_id");
+    expect_string(__wrap_gmap_device_set, key, "the_id");
     expect_check(__wrap_gmap_device_set, values, s_hasExpectedVendorClass, "very fancy smartphone");
 
     // WHEN a lease happens

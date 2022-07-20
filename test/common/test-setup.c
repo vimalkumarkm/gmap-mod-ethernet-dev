@@ -110,8 +110,9 @@ int test_teardown(UNUSED void** state) {
     printf("test teardown\n");
     amxd_dm_clean(&dm);
     amxo_parser_clean(&parser);
-
     test_unregister_dummy_be();
+
+    bus_ctx = NULL;
 
     return 0;
 }

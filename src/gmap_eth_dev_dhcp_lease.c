@@ -68,8 +68,10 @@
 
 #include "gmap_eth_dev_priv.h"
 #include "gmap_eth_dev_dhcp_lease.h"
+#include <gmap/gmap_devices.h>
 #include <ctype.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include <amxb/amxb_types.h>
 #include <amxb/amxb.h>
 #include <arpa/inet.h>
@@ -136,13 +138,11 @@
 **********************************************************/
 
 typedef struct lease_info {
+    /** MAC in uppercase notation */
     char mac_value[MAC_MAX_LENGTH];
-    amxc_string_t* mac_value_key;
     char ip_value[IP_MAX_LENGTH];
-    char identifier[MAC_MAX_LENGTH];
+    /** key of device in gmap */
     amxc_string_t* identifier_key;
-    bool is_wifi_bridge;
-    amxc_string_t* client_id_value;
     bool active;
     bool reserved;
     amxc_string_t* friendly_name;
@@ -172,15 +172,13 @@ enum option_125_codes
 **********************************************************/
 
 static void str_to_upper(char* cstr);
-static amxd_status_t ip_wifi_br_check_dhcp_lease(lease_info_t* lease_info);
+static amxd_status_t s_fill_in_key(lease_info_t* lease_info);
 
 static void ip_dhcp_option_vendor_specific(amxc_var_t* lease_options, const amxc_var_t* value_var);
 static amxd_status_t set_info_device_based_upon_options(const lease_info_t* lease_info, const amxc_var_t* lease_options);
 static amxd_status_t set_info_device(const lease_info_t* lease_info, amxc_var_t* lease_options);
 static amxd_status_t add_ip_addr_object(const lease_info_t* lease_info);
 static amxd_status_t get_default_info_lease(const amxc_var_t* lease, lease_info_t* lease_info);
-static amxd_status_t get_previous_device_info(lease_info_t* lease_info, amxc_var_t* device);
-static amxd_status_t setup_gmap_device(const lease_info_t* lease_info, const amxc_var_t* old_device);
 static amxd_status_t get_basic_info_from_lease(const amxc_var_t* lease, lease_info_t* lease_info);
 static amxd_status_t get_info_single_option(uint32_t key_var, const char* raw_var, const lease_info_t* lease_info, amxc_var_t* lease_options);
 static amxd_status_t get_options_from_lease(const amxc_var_t* lease, const lease_info_t* lease_info, amxc_var_t* lease_options);
@@ -200,42 +198,24 @@ static void str_to_upper(char* const cstr) {
     }
 }
 
-static amxd_status_t ip_wifi_br_check_dhcp_lease(lease_info_t* lease_info) {
-
-    // select MAC address. This is either the physAddress or part of the client id.
-    // Only use client id when:
-    //          1. The client id starts with 01:
-    //          2. The part behind the 01: is exactly the length of a MAC address (XX:XX:XX:XX:XX:XX)
-    //          3. The client id mac part is different from the physaddress
-
+static amxd_status_t s_fill_in_key(lease_info_t* lease_info) {
     amxd_status_t status = amxd_status_unknown_error;
-    char* valid_key = NULL;
+    char* key = NULL;
 
     when_null_status(lease_info, exit, status = amxd_status_parameter_not_found);
     when_str_empty_status(lease_info->mac_value, exit, status = amxd_status_parameter_not_found);
 
-    if((amxc_string_text_length(lease_info->client_id_value) >= (MAC_MAX_LENGTH + 2)) && (amxc_string_search(lease_info->client_id_value, "01:", 0) == 0)) {
-        strncpy(lease_info->identifier, amxc_string_get(lease_info->client_id_value, 3), MAC_MAX_LENGTH - 1);//can be bigger then MAC_MAX_LENGTH -> manually set /0
+    key = gmap_devices_findByMac(lease_info->mac_value);
+    if(key != NULL) {
+        amxc_string_push_buffer(lease_info->identifier_key, key, strlen(key) + 1);
+        key = NULL;
     } else {
-        strncpy(lease_info->identifier, lease_info->mac_value, MAC_MAX_LENGTH);
+        amxc_string_reset(lease_info->identifier_key);
     }
-    lease_info->identifier[MAC_MAX_LENGTH - 1] = '\0';
-
-    lease_info->is_wifi_bridge = (strncmp(lease_info->identifier, lease_info->mac_value, MAC_MAX_LENGTH) != 0);
-    if(lease_info->is_wifi_bridge) {
-        SAH_TRACEZ_INFO(ME_DHCP, "Wifi bridge detected MAC address = %s (device MAC = %s)", lease_info->mac_value, lease_info->identifier);
-    }
-
-    valid_key = gmap_create_valid_object_name(lease_info->identifier);
-    if(!valid_key) {
-        SAH_TRACEZ_ERROR(ME_DHCP, "Failed to get a valid key");
-        goto exit;
-    }
-    amxc_string_append(lease_info->identifier_key, valid_key, strlen(valid_key));
 
     status = amxd_status_ok;
 exit:
-    free(valid_key);
+    free(key);
     return status;
 }
 
@@ -332,7 +312,6 @@ static amxd_status_t get_info_single_option(uint32_t key_var, const char* raw_va
             goto exit;
         }
         str_to_upper(name);
-        amxc_string_append(lease_info->client_id_value, name, strlen(name));
         amxc_var_add_key(cstring_t, lease_options, IP_DHCP_PARAMETER_CLIENT_ID, name);
         SAH_TRACEZ_INFO(ME_DHCP, "Add option (%i)", key_var);
         free(name);
@@ -434,7 +413,6 @@ static amxd_status_t set_info_device(const lease_info_t* lease_info, amxc_var_t*
 
     when_null_status(lease_info, exit, status = amxd_status_parameter_not_found);
     when_null_status(lease_options, exit, status = amxd_status_parameter_not_found);
-    when_str_empty_status(lease_info->identifier, exit, status = amxd_status_parameter_not_found);
     if(amxc_string_is_empty(lease_info->identifier_key)) {
         status = amxd_status_parameter_not_found;
         goto exit;
@@ -451,7 +429,7 @@ static amxd_status_t set_info_device(const lease_info_t* lease_info, amxc_var_t*
     //do things based upon options that are in the lease object
     set_info_device_based_upon_options(lease_info, lease_options);
 
-    amxc_var_add_key(cstring_t, lease_options, IP_DHCP_PARAMETER_OPTION_PHYSADDRESS, lease_info->identifier);
+    amxc_var_add_key(cstring_t, lease_options, IP_DHCP_PARAMETER_OPTION_PHYSADDRESS, lease_info->mac_value);
 
     //set information in the device
     if(!gmap_device_set(amxc_string_get(lease_info->identifier_key, 0), lease_options)) {
@@ -542,32 +520,23 @@ exit:
     return status;
 }
 
-static amxd_status_t get_previous_device_info(lease_info_t* lease_info, amxc_var_t* device) {
+static amxd_status_t s_update_reserved_value_changed(lease_info_t* lease_info) {
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t* device_param = NULL;
     amxc_var_t* retval_obj = NULL;
     bool previous_reserved_value = lease_info->reserved;
 
     when_null_status(lease_info, exit, status = amxd_status_parameter_not_found);
-    if(amxc_string_is_empty(lease_info->mac_value_key) || amxc_string_is_empty(lease_info->identifier_key)) {
+    if(amxc_string_is_empty(lease_info->identifier_key)) {
         status = amxd_status_parameter_not_found;
         goto exit;
     }
 
     retval_obj = gmap_device_get(amxc_string_get(lease_info->identifier_key, 0), GMAP_NO_ACTIONS);
     device_param = GETI_ARG(retval_obj, 0);
-    if(device_param == NULL) {
-        if(lease_info->is_wifi_bridge) {
-            // the device is behind a wifi brige, get the device here
-            retval_obj = gmap_device_get(amxc_string_get(lease_info->mac_value_key, 0), GMAP_NO_ACTIONS);
-            device_param = GETI_ARG(retval_obj, 0);
-        }
-        // else the device is not yet detected on link layer
-    }
 
     if(device_param != NULL) {
         status = get_reserved_info_from_device(device_param, &previous_reserved_value);
-        amxc_var_copy(device, device_param);
         SAH_TRACEZ_INFO(ME_DHCP, "Found a device with a correlating identifier/mac address");
         when_failed(status, exit);
     }
@@ -579,54 +548,28 @@ exit:
     return status;
 }
 
-static amxd_status_t setup_gmap_device(const lease_info_t* lease_info, const amxc_var_t* old_device) {
+static amxd_status_t setup_gmap_device(lease_info_t* lease_info) {
     amxd_status_t status = amxd_status_unknown_error;
-    const cstring_t param = NULL;
-    amxc_var_t values;
+    bool already_exists = false;
+    char* key = NULL;
+    bool ok = false;
 
-    amxc_var_init(&values);
-    amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
     when_null_status(lease_info, exit, status = amxd_status_parameter_not_found);
-    if(amxc_string_is_empty(lease_info->mac_value_key) || amxc_string_is_empty(lease_info->identifier_key)) {
-        status = amxd_status_parameter_not_found;
-        goto exit;
-    }
 
-    //check if old_device is null, if not null check if this is an ipaddr in another device -> if so get some value and delete the address
-    if((GET_CHAR(old_device, IP_DHCP_PARAMETER_ID_VALUE) == NULL) || (strcmp(GET_CHAR(old_device, IP_DHCP_PARAMETER_ID_VALUE), amxc_string_get(lease_info->identifier_key, 0)) != 0)) {
-        if(GET_CHAR(old_device, IP_DHCP_PARAMETER_ID_VALUE) != NULL) {//device was found with mac address -> stands behind a bridge
-            param = GET_CHAR(old_device, IP_DHCP_PARAMETER_OPTION_LAYER2INTERFACE);
-            if(param == NULL) {
-                SAH_TRACEZ_WARNING(ME_DHCP, "Could not find '%s' in gmap device, behind bridge with mac %s", IP_DHCP_PARAMETER_OPTION_LAYER2INTERFACE, lease_info->mac_value);
-            } else {
-                amxc_var_add_key(cstring_t, &values, IP_DHCP_PARAMETER_OPTION_LAYER2INTERFACE, param);
-            }
+    ok = gmap_devices_createDeviceOrGetKey(&key, &already_exists, lease_info->mac_value, GMAP_DISCOVERY_SOURCE_CREATION_DHCP, "lan edev mac physical eth ipv4 ipv6 dhcp", true, NULL, NULL);
+    when_false_trace(ok, exit, ERROR, "Failed to create a gmap device");
+    when_str_empty_trace(key, exit, ERROR, "Device create/get did not yield key");
+    amxc_string_push_buffer(lease_info->identifier_key, key, strlen(key) + 1);
+    key = NULL;
+    SAH_TRACEZ_INFO(ME_DHCP, "Created/updating Gmap device with key %s for mac: %s", amxc_string_get(lease_info->identifier_key, 0), lease_info->mac_value);
 
-            param = GET_CHAR(old_device, IP_DHCP_PARAMETER_OPTION_INTERFACE_NAME);
-            if(param == NULL) {
-                SAH_TRACEZ_WARNING(ME_DHCP, "Could not find '%s' in gmap device, behind bridge with mac %s", IP_DHCP_PARAMETER_OPTION_INTERFACE_NAME, lease_info->mac_value);
-            } else {
-                amxc_var_add_key(cstring_t, &values, IP_DHCP_PARAMETER_OPTION_INTERFACE_NAME, param);
-            }
-
-            //remove the ipaddress from the device behind the bridge
-            status = gmap_ip_device_delete_address(amxc_string_get(lease_info->mac_value_key, 0), lease_info->family, lease_info->ip_value);
-            if(status != amxd_status_ok) {
-                SAH_TRACEZ_WARNING(ME_DHCP, "Could not remove ip address: %s of device: %s", lease_info->ip_value, amxc_string_get(lease_info->mac_value_key, 0));
-                status = amxd_status_ok; //but dont fail
-            }
-        }
-
-        if(!gmap_devices_createDevice_ext(amxc_string_get(lease_info->identifier_key, 0), GMAP_DISCOVERY_SOURCE_CREATION_DHCP, "lan edev mac physical eth ipv4 ipv6 dhcp", true, NULL, &values)) {
-            SAH_TRACEZ_ERROR(ME_DHCP, "Failed to create a gmap device");
-            goto exit;
-        } else {
-            SAH_TRACEZ_INFO(ME_DHCP, "Created gmap device with id: %s", amxc_string_get(lease_info->identifier_key, 0));
-        }
+    if(already_exists) {
+        status = s_update_reserved_value_changed(lease_info);
+        when_failed(status, exit);
     }
     status = amxd_status_ok;
 exit:
-    amxc_var_clean(&values);
+    free(key);
     return status;
 }
 
@@ -699,7 +642,6 @@ static amxd_status_t get_default_info_lease(const amxc_var_t* lease, lease_info_
         SAH_TRACEZ_ERROR(ME_DHCP, "Failed to get a valid key");
         goto exit;
     }
-    amxc_string_append(lease_info->mac_value_key, valid_mac_key, strlen(valid_mac_key));
     lease_info->family = gmap_ip_family(lease_info->ip_value);
 
     status = amxd_status_ok;
@@ -725,9 +667,6 @@ static amxd_status_t get_basic_info_from_lease(const amxc_var_t* lease, lease_in
         goto exit;
     }
 
-    //check is_wifi_bridge && set lease_info->identifier
-    status = ip_wifi_br_check_dhcp_lease(lease_info);
-
 exit:
     return status;
 }
@@ -735,9 +674,7 @@ exit:
 static amxd_status_t handle_dhcp_lease_msg_new(const amxc_var_t* lease_new, lease_info_t* lease_info) {
     amxc_var_t* lease_options = NULL;
     amxd_status_t status = amxd_status_unknown_error;
-    amxc_var_t* old_device = NULL;
 
-    amxc_var_new(&old_device);
     amxc_var_new(&lease_options);
     amxc_var_set_type(lease_options, AMXC_VAR_ID_HTABLE);
 
@@ -752,12 +689,8 @@ static amxd_status_t handle_dhcp_lease_msg_new(const amxc_var_t* lease_new, leas
     status = get_basic_info_from_lease(lease_new, lease_info);
     when_failed(status, exit);
 
-    //get the old device if it exists (device with the same identifier, or mac address)
-    status = get_previous_device_info(lease_info, old_device);
-    when_failed(status, exit);
-
-    //create the device if it does not exists yet, take some info over from the old device (device with the same identifier, or mac address)
-    status = setup_gmap_device(lease_info, old_device);
+    //create the device if it does not exists yet
+    status = setup_gmap_device(lease_info);
     when_failed(status, exit);
 
     //set information in the device object
@@ -768,20 +701,16 @@ static amxd_status_t handle_dhcp_lease_msg_new(const amxc_var_t* lease_new, leas
     status = add_ip_addr_object(lease_info);
 
 exit:
-    amxc_var_delete(&old_device);
     amxc_var_delete(&lease_options);
     return status;
 }
 
 amxd_status_t gmap_dhcp_handle_lease_msg(const amxc_var_t* const lease, bool active) {
-
     amxd_status_t status = amxd_status_ok;
     lease_info_t lease_info;
     const cstring_t notification_event = NULL;
-    amxc_string_new(&(lease_info.client_id_value), 0);
     amxc_string_new(&(lease_info.friendly_name), 0);
     amxc_string_new(&(lease_info.identifier_key), 0);
-    amxc_string_new(&(lease_info.mac_value_key), 0);
     lease_info.active = active;
 
     when_null_status(lease, exit, status = amxd_status_parameter_not_found);
@@ -794,12 +723,14 @@ amxd_status_t gmap_dhcp_handle_lease_msg(const amxc_var_t* const lease, bool act
     } else if(strncmp(notification_event, IP_DHCP_LEASE_REMOVE, strlen(notification_event)) == 0) {
         status = get_basic_info_from_lease(lease, &lease_info); //get needed information from lease
         when_failed(status, exit);
+        s_fill_in_key(&lease_info);
+        when_false_trace(!amxc_string_is_empty(lease_info.identifier_key), exit, WARNING, "Lease of non-existing device");
 
         gmap_device_clearTag(amxc_string_get(lease_info.identifier_key, 0), GMAP_TAG_MANAGEABLE, NULL, gmap_traverse_this);   // clear the tag from the real device
 
         status = gmap_ip_device_delete_address(amxc_string_get(lease_info.identifier_key, 0), lease_info.family, lease_info.ip_value);
         if(status != amxd_status_ok) {
-            SAH_TRACEZ_WARNING(ME_DHCP, "Could not remove ip address: %s of device: %s (could already be removed)", lease_info.ip_value, amxc_string_get(lease_info.mac_value_key, 0));
+            SAH_TRACEZ_WARNING(ME_DHCP, "Could not remove ip address: %s of device: %s (could already be removed)", lease_info.ip_value, lease_info.mac_value);
             goto exit;
         } else {
             SAH_TRACEZ_INFO(ME_DHCP, "Removed ipaddress from device with id: %s", amxc_string_get(lease_info.identifier_key, 0));
@@ -814,8 +745,6 @@ exit:
     }
 
     amxc_string_delete(&(lease_info.identifier_key));
-    amxc_string_delete(&(lease_info.mac_value_key));
-    amxc_string_delete(&(lease_info.client_id_value));
     amxc_string_delete(&(lease_info.friendly_name));
     return status;
 }

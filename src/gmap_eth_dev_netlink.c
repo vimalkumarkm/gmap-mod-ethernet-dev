@@ -72,6 +72,8 @@
 #include <linux/rtnetlink.h>
 #include <errno.h>
 #include <string.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 static struct mnl_socket* nl = NULL;
 
@@ -149,49 +151,51 @@ static void gmap_eth_dev_netlink_update_device(const char* const key, amxc_var_t
     // TODO: propagate tags once wifi-tag is implemented
 }
 
-static void gmap_eth_dev_netlink_create_device(const char* const key, amxc_var_t* values, const amxc_htable_t* local_intf) {
+static void s_create_or_update_device(const char* const mac, amxc_var_t* values,
+                                      bool active, const amxc_htable_t* local_intf) {
     const bool local_intf_is_wifi = amxc_htable_contains(local_intf, "BSSID");
     const char* const local_intf_key = get_char_from_htable(local_intf, "Key");
     const char* tags = local_intf_is_wifi ? "lan edev mac physical wifi" : "lan edev mac physical eth";
+    char* key = NULL;
+    bool already_exists = false;
+    bool ok = false;
 
-    amxc_var_add_key(cstring_t, values, "PhysAddress", key);
+    amxc_var_add_key(cstring_t, values, "PhysAddress", mac);
+
     // create new device
-    if(gmap_devices_createDevice_ext(key,
-                                     GMAP_DISCOVERY_SOURCE_BRIDGE,
-                                     tags,
-                                     true,
-                                     NULL,
-                                     values)) {
+    ok = gmap_devices_createDeviceOrGetKey(&key,
+                                           &already_exists,
+                                           mac,
+                                           GMAP_DISCOVERY_SOURCE_BRIDGE,
+                                           tags,
+                                           true,
+                                           NULL,
+                                           values);
+    when_false_trace(ok, exit, ERROR, "Error calling gmap createDeviceOrGetKey");
+    if(!already_exists) {
         //Link device to the local interface
         if(local_intf) {
             gmap_devices_setLink(local_intf_key, key, local_intf_is_wifi ? "wifi" : "ethernet");
         }
+    } else {
+        amxc_var_t* dev = gmap_device_get(key, GMAP_INCLUDE_LINKS | GMAP_NO_ACTIONS | GMAP_INCLUDE_ALTERNATIVES);
+        gmap_eth_dev_netlink_update_device(key, values, dev, active, local_intf);
     }
+exit:
+    free(key);
 }
 
 static void gmap_eth_dev_netlink_set_device(unsigned char* lladr, bool active, int ifindex) {
     char mac_str[18] = "";
-    char* key = NULL;
     const amxc_htable_t* local_intf = NULL;
     const char* local_intf_key = NULL;
     const char* local_intf_name = NULL;
-    amxc_var_t* dev = NULL;
     amxc_var_t values;
 
     amxc_var_init(&values);
     amxc_var_set_type(&values, AMXC_VAR_ID_HTABLE);
 
     ip_macBytes2macString(lladr, mac_str);
-
-    // fetch the device
-    key = gmap_create_valid_object_name(mac_str);
-    if(!key) {
-        SAH_TRACEZ_ERROR(ME, "failure to get key\n");
-        goto exit;
-    }
-
-    dev = gmap_device_get(key, GMAP_INCLUDE_LINKS | GMAP_NO_ACTIONS | GMAP_INCLUDE_ALTERNATIVES);
-    SAH_TRACEZ_INFO(ME, "LLADDR = %s\n", mac_str);
 
     // fetch the upper device using the interface index provided by bridge netlink
     local_intf = gmap_eth_dev_get_interface(ifindex);
@@ -211,17 +215,10 @@ static void gmap_eth_dev_netlink_set_device(unsigned char* lladr, bool active, i
     amxc_var_add_key(cstring_t, &values, "Layer2Interface", local_intf_name ? local_intf_name : "");
     amxc_var_add_key(cstring_t, &values, "InterfaceName", local_intf_key ? local_intf_key : "");
 
-    if(!dev) {
-        gmap_eth_dev_netlink_create_device(key, &values, local_intf);
-    } else {
-        gmap_eth_dev_netlink_update_device(key, &values, dev, active, local_intf);
-    }
+    s_create_or_update_device(mac_str, &values, active, local_intf);
 
-exit:
-    free(key);
     // cleanup
     amxc_var_clean(&values);
-    amxc_var_clean(dev);
 }
 
 static int gmap_eth_dev_netlink_parse_attr(const struct nlattr* attr, void* data) {
