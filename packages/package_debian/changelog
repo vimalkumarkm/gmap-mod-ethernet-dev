@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.0.0) unstable; urgency=medium
+
+  * [prpl][gMap] gMap needs to be split in a gMap-core and gMap-client process
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 26 Jul 2022 08:39:35 +0000
+
 gmap-mod-ethernet-dev (0.1.4) unstable; urgency=medium
 
   * [Gitlab CI][Unit tests][valgrind] Pipeline doesn't stop when memory leaks are detected
