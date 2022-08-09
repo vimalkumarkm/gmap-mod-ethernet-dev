@@ -122,3 +122,15 @@ amxc_var_t* test_util_read_json_from_file(const char* fname) {
 
     return data;
 }
+
+
+amxc_var_t* test_util_create_port(const char* port_key, const char* bssid) {
+    amxc_var_t* port;
+    amxc_var_new(&port);
+    amxc_var_set_type(port, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, port, "Key", port_key);
+    if(bssid) {
+        amxc_var_add_key(cstring_t, port, "BSSID", bssid);
+    }
+    return port;
+}

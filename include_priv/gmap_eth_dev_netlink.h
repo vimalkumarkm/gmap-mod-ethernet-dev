@@ -73,7 +73,9 @@ extern "C"
 
 void GMAP_ETH_DEV_NETLINK_PRIVATE gmap_eth_dev_netlink_init(void);
 void GMAP_ETH_DEV_NETLINK_PRIVATE gmap_eth_dev_netlink_stop(void);
-const char* GMAP_ETH_DEV_NETLINK_PRIVATE get_char_from_htable(const amxc_htable_t* htable, const char* key);
+
+void GMAP_ETH_DEV_NETLINK_PRIVATE gmap_eth_dev_netlink_create_or_update_device(const char* const mac, amxc_var_t* values,
+                                                                               bool active, uint32_t netdev_idx, const amxc_var_t* local_intf);
 
 #ifdef __cplusplus
 }

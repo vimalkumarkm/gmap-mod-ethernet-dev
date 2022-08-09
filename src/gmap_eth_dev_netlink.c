@@ -61,6 +61,7 @@
 ****************************************************************************/
 
 #include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev_linker.h"
 
 #include <features.h>
 #include <amxc/amxc_htable.h>
@@ -75,6 +76,10 @@
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 
+typedef struct {
+    gmap_eth_dev_linker_t* linker;
+} gmap_eth_dev_netlink_t;
+static gmap_eth_dev_netlink_t gmap_eth_dev_netlink;
 static struct mnl_socket* nl = NULL;
 
 static void gmap_eth_dev_block_internal_mac(unsigned char* lladr) {
@@ -93,78 +98,35 @@ static void gmap_eth_dev_block_internal_mac(unsigned char* lladr) {
     gmap_devices_block(mac_str);
 }
 
-const char* get_char_from_htable(const amxc_htable_t* htable, const char* key) {
-    amxc_htable_it_t* hit = amxc_htable_get(htable, key);
-    if(hit == NULL) {
-        return NULL;
-    }
-
-    return amxc_var_constcast(cstring_t, amxc_var_from_htable_it(hit));
-}
-
-static void gmap_eth_dev_netlink_update_device(const char* const key, amxc_var_t* values, amxc_var_t* dev, bool active, const amxc_htable_t* local_intf) {
-    const amxc_llist_t* upper_links = NULL;
-    const char* const local_intf_key = get_char_from_htable(local_intf, "Key");
-    const bool local_intf_is_wifi = amxc_htable_contains(local_intf, "BSSID");
-
-    // update device
-    gmap_device_set(key, values);
-
-    amxc_var_t* var_upper_links =
-        amxc_var_get_key(dev, "ULinks", AMXC_VAR_FLAG_DEFAULT);
-
-    if(var_upper_links) {
-        upper_links = amxc_var_constcast(amxc_llist_t, var_upper_links);
-    }
-
-    // this is an existing device, does it contain upper links?
-    if((upper_links)) {
-        // if no upper links available, link the device to local interface
-        if(local_intf && active) {
-            gmap_devices_setLink(local_intf_key, key,
-                                 local_intf_is_wifi ? "wifi" : "ethernet");
-        }
+/**
+ *
+ * @param port: fields of port, or NULL if port does not exist in gmap.
+ */
+static const char* s_tags_for_port(const amxc_var_t* port) {
+    if(port == NULL) {
+        return "lan edev mac physical";
     } else {
-        // upper link already available! But maybe it has been changed
-        if(active) {
-            // only modify the upper link if the device is active
-            // check that is directly or indirectly connected to the reported
-            // interface. if it is not, change the upper link
-            //
-            // this will cover the scenario when the user unplugs the device, and
-            // replugs it into another port
-            if(local_intf) {
-                // TODO Revisit once isLinkedTo is implemented
-
-                bool connected = false;
-                if(!connected) {
-                    gmap_devices_setLink(local_intf_key, key,
-                                         local_intf_is_wifi ? "wifi" : "ethernet");
-                }
-            }
+        const bool port_is_wifi = amxc_var_get_key(port, "BSSID", AMXC_VAR_FLAG_DEFAULT) != NULL;
+        if(port_is_wifi) {
+            return "lan edev mac physical wifi";
         } else {
-            // TODO: Does not handle KeepLink setting. check once HOP-118 is done
-            gmap_devices_unlink(local_intf_key, key);
+            return "lan edev mac physical eth";
         }
     }
-
-    // TODO: propagate tags once wifi-tag is implemented
 }
 
-static void s_create_or_update_device(const char* const mac, amxc_var_t* values,
-                                      bool active, const amxc_htable_t* local_intf) {
-    const bool local_intf_is_wifi = amxc_htable_contains(local_intf, "BSSID");
-    const char* const local_intf_key = get_char_from_htable(local_intf, "Key");
-    const char* tags = local_intf_is_wifi ? "lan edev mac physical wifi" : "lan edev mac physical eth";
+void gmap_eth_dev_netlink_create_or_update_device(const char* const mac, amxc_var_t* values,
+                                                  bool active, uint32_t netdev_idx, const amxc_var_t* local_intf) {
+    const char* tags = s_tags_for_port(local_intf);
     char* key = NULL;
-    bool already_exists = false;
+    bool already_existed = false;
     bool ok = false;
 
     amxc_var_add_key(cstring_t, values, "PhysAddress", mac);
 
     // create new device
     ok = gmap_devices_createDeviceOrGetKey(&key,
-                                           &already_exists,
+                                           &already_existed,
                                            mac,
                                            GMAP_DISCOVERY_SOURCE_BRIDGE,
                                            tags,
@@ -172,14 +134,18 @@ static void s_create_or_update_device(const char* const mac, amxc_var_t* values,
                                            NULL,
                                            values);
     when_false_trace(ok, exit, ERROR, "Error calling gmap createDeviceOrGetKey");
-    if(!already_exists) {
-        //Link device to the local interface
-        if(local_intf) {
-            gmap_devices_setLink(local_intf_key, key, local_intf_is_wifi ? "wifi" : "ethernet");
-        }
+
+    if(already_existed) {
+        gmap_device_setTag(key, tags, NULL, gmap_traverse_this);
+        gmap_device_set(key, values);
+    }
+
+    if(active) {
+        gmap_eth_dev_linker_link(gmap_eth_dev_netlink.linker, local_intf, netdev_idx, key);
     } else {
-        amxc_var_t* dev = gmap_device_get(key, GMAP_INCLUDE_LINKS | GMAP_NO_ACTIONS | GMAP_INCLUDE_ALTERNATIVES);
-        gmap_eth_dev_netlink_update_device(key, values, dev, active, local_intf);
+        if(already_existed) {
+            gmap_eth_dev_linker_unlink(gmap_eth_dev_netlink.linker, local_intf, netdev_idx, key);
+        }
     }
 exit:
     free(key);
@@ -187,7 +153,7 @@ exit:
 
 static void gmap_eth_dev_netlink_set_device(unsigned char* lladr, bool active, int ifindex) {
     char mac_str[18] = "";
-    const amxc_htable_t* local_intf = NULL;
+    amxc_var_t* local_intf = NULL;
     const char* local_intf_key = NULL;
     const char* local_intf_name = NULL;
     amxc_var_t values;
@@ -201,9 +167,9 @@ static void gmap_eth_dev_netlink_set_device(unsigned char* lladr, bool active, i
     local_intf = gmap_eth_dev_get_interface(ifindex);
     if(local_intf) {
         SAH_TRACEZ_INFO(ME, "local_intf\n");
-        local_intf_key = get_char_from_htable(local_intf, "Key");
+        local_intf_key = GET_CHAR(local_intf, "Key");
         SAH_TRACEZ_INFO(ME, "Local interface = %s\n", local_intf_key);
-        local_intf_name = get_char_from_htable(local_intf, "NetDevName");
+        local_intf_name = GET_CHAR(local_intf, "NetDevName");
         SAH_TRACEZ_INFO(ME, "Local interface netdev name = %s\n", local_intf_name);
     } else {
         SAH_TRACEZ_INFO(ME, "ifindex is %d\n", ifindex);
@@ -215,10 +181,11 @@ static void gmap_eth_dev_netlink_set_device(unsigned char* lladr, bool active, i
     amxc_var_add_key(cstring_t, &values, "Layer2Interface", local_intf_name ? local_intf_name : "");
     amxc_var_add_key(cstring_t, &values, "InterfaceName", local_intf_key ? local_intf_key : "");
 
-    s_create_or_update_device(mac_str, &values, active, local_intf);
+    gmap_eth_dev_netlink_create_or_update_device(mac_str, &values, active, ifindex, local_intf);
 
     // cleanup
     amxc_var_clean(&values);
+    amxc_var_delete(&local_intf);
 }
 
 static int gmap_eth_dev_netlink_parse_attr(const struct nlattr* attr, void* data) {
@@ -344,6 +311,10 @@ void gmap_eth_dev_netlink_init(void) {
     SAH_TRACEZ_IN(ME);
     int retval = -1;
 
+    if(gmap_eth_dev_netlink.linker == NULL) {
+        gmap_eth_dev_linker_new(&gmap_eth_dev_netlink.linker);
+    }
+
     nl = mnl_socket_open(NETLINK_ROUTE);
     if(nl == NULL) {
         SAH_TRACEZ_INFO(ME, "mnl_socket_open\n");
@@ -376,4 +347,6 @@ void gmap_eth_dev_netlink_stop(void) {
     if(nl) {
         mnl_socket_close(nl);
     }
+
+    gmap_eth_dev_linker_delete(&gmap_eth_dev_netlink.linker);
 }

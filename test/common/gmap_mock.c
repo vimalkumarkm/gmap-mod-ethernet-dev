@@ -73,9 +73,22 @@
 
 #include "mock.h"
 
-amxc_var_t* __wrap_gmap_device_get(UNUSED const char* key,
+
+amxc_var_t* __wrap_gmap_device_get(const char* key,
                                    UNUSED uint32_t flags) {
-    return NULL;
+    amxc_var_t* fields = (amxc_var_t*) mock();
+    check_expected(key);
+    if(fields == NULL) {
+        return NULL;
+    } else {
+        amxc_var_t* retval = NULL;
+        const amxc_htable_t* fields_htable = amxc_var_constcast(amxc_htable_t, fields);
+        assert_non_null(fields_htable);
+        amxc_var_new(&retval);
+        amxc_var_set_type(retval, AMXC_VAR_ID_LIST);
+        amxc_var_add(amxc_htable_t, retval, fields_htable);
+        return retval;
+    }
 }
 
 bool __wrap_gmap_device_set(const char* key,
@@ -102,17 +115,46 @@ bool __wrap_gmap_devices_createDevice_ext(UNUSED const char* key,
     return false;
 }
 
-bool __wrap_gmap_devices_createDeviceOrGetKey(UNUSED char** target_key,
-                                              UNUSED bool* target_exists,
+bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
+                                              bool* target_exists,
                                               const char* mac,
                                               UNUSED const char* discovery_source,
-                                              UNUSED const char* tags, UNUSED bool persistent,
-                                              UNUSED const char* default_name, UNUSED amxc_var_t* values) {
+                                              const char* tags, UNUSED bool persistent,
+                                              UNUSED const char* default_name, amxc_var_t* values) {
 
+
+    const mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata =
+        (const mock_gmap_devices_createDeviceOrGetKey_mockdata_t*) mock();
+    assert_non_null(mockdata);
+    assert_non_null(target_key);
     check_expected(mac);
-    *target_key = strdup((const char*) mock());
+    check_expected(tags);
+    if(target_exists) {
+        *target_exists = mockdata->will_return_already_exists;
+    }
+    *target_key = strdup((const char*) mockdata->will_return_key);
+    if(mockdata->expected_value_string1 != NULL) {
+        const char* actual_value = GET_CHAR(values, mockdata->expected_key1);
+        assert_non_null(actual_value);
+        assert_string_equal(mockdata->expected_value_string1, actual_value);
+    }
 
-    return true;
+    return mockdata->will_return_success;
+}
+
+bool __wrap_gmap_devices_find(const char* expression, uint32_t flags, amxc_var_t* ret) {
+    check_expected(expression);
+    check_expected(flags);
+    amxc_var_t* devices_var_list = (amxc_var_t*) mock();
+    if(devices_var_list == NULL) {
+        return false;
+    } else {
+        const amxc_llist_t* devices_list = amxc_var_constcast(amxc_llist_t, devices_var_list);
+        assert_non_null(devices_list);
+        amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
+        amxc_var_add(amxc_llist_t, ret, devices_list);
+        return true;
+    }
 }
 
 char* __wrap_gmap_devices_findByMac(const char* mac) {
@@ -120,7 +162,11 @@ char* __wrap_gmap_devices_findByMac(const char* mac) {
     return (char*) mock();
 }
 
-bool __wrap_gmap_device_setTag(UNUSED const char* key, UNUSED const char* tags, UNUSED const char* expression, UNUSED gmap_traverse_mode_t mode) {
+bool __wrap_gmap_device_setTag(const char* key, UNUSED const char* tags, UNUSED const char* expression, UNUSED gmap_traverse_mode_t mode) {
+    check_expected(key);
+    check_expected(tags);
+    check_expected(expression);
+    check_expected(mode);
     return true;
 }
 
@@ -190,10 +236,34 @@ int __wrap_mnl_cb_run(UNUSED const void* buf,
     return 0;
 }
 
-bool __wrap_gmap_devices_setLink(UNUSED const char* upper,
-                                 UNUSED const char* lower,
-                                 UNUSED const char* type) {
+bool __wrap_gmap_devices_setLink(const char* upper,
+                                 const char* lower,
+                                 const char* type) {
+    check_expected(upper);
+    check_expected(lower);
+    check_expected(type);
     return false;
+}
+
+bool __wrap_gmap_devices_unlink(const char* upper,
+                                const char* lower) {
+    check_expected(upper);
+    check_expected(lower);
+    return false;
+}
+
+gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, UNUSED const char* name, gmap_query_cb_t fn, void* user_data) {
+    gmap_query_t* retval = (gmap_query_t*) mock();
+    check_expected(expression);
+    if(retval != NULL) {
+        retval->fn = fn;
+        retval->data = user_data;
+    }
+    return retval;
+}
+
+void __wrap_gmap_query_close(gmap_query_t* query) {
+    check_expected(query);
 }
 
 amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, UNUSED uint32_t family, const char* address) {

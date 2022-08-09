@@ -64,6 +64,7 @@
 
 #include <setjmp.h>
 #include <cmocka.h>
+#include <debug/sahtrace.h>
 
 #include "mock.h"
 #include "test-setup.h"
@@ -89,6 +90,10 @@ amxb_bus_ctx_t* get_dummy_bus_ctx(void) {
 
 int test_setup(UNUSED void** state) {
     printf("test setup\n");
+    sahTraceOpen("test", TRACE_TYPE_STDERR);
+    sahTraceSetLevel(TRACE_LEVEL_ERROR);
+    sahTraceSetTimeFormat(TRACE_TIME_APP_SECONDS);
+
     assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
     assert_int_equal(amxo_parser_init(&parser), 0);
 

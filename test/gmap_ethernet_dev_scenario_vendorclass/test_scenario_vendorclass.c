@@ -72,6 +72,7 @@
 #include "amxd/amxd_object_event.h"
 #include "amxo/amxo.h"
 #include <string.h>
+#include "../common/mock.h"
 
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
@@ -118,12 +119,23 @@ void test_gmap_eth_dev_scenario_vendorclass(UNUSED void** state) {
     static const char* odl_defs = "dummy-dhcp-server.odl";
     assert_int_equal(0, amxo_parser_parse_file(get_dummy_parser(), odl_defs, amxd_dm_get_root(dm)));
     // a gmap-mod-ethernet-dev:
+    expect_string(__wrap_gmap_query_open_ext, expression, "self interface && (eth || wifi) && .NetDevIndex != 0");
+    will_return(__wrap_gmap_query_open_ext, NULL);
     assert_int_equal(0, _gmap_eth_dev_main(0, dm, get_dummy_parser()));
     test_util_handle_events();
 
     // EXPECTED that vendorclass of the device will be set to "very fancy smartphone".
     expect_string(__wrap_gmap_devices_createDeviceOrGetKey, mac, "12:AB:34:CD:56:EF");
-    will_return(__wrap_gmap_devices_createDeviceOrGetKey, "the_id");
+    will_return(__wrap_gmap_devices_createDeviceOrGetKey, (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "the_id",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+    }));
+    expect_string(__wrap_gmap_devices_createDeviceOrGetKey, tags, "lan edev mac physical ipv4 ipv6 dhcp");
+    expect_string(__wrap_gmap_device_setTag, key, "the_id");
+    expect_any(__wrap_gmap_device_setTag, tags);
+    expect_value(__wrap_gmap_device_setTag, expression, NULL);
+    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     expect_string(__wrap_gmap_device_set, key, "the_id");
     expect_check(__wrap_gmap_device_set, values, s_hasExpectedVendorClass, "very fancy smartphone");
 

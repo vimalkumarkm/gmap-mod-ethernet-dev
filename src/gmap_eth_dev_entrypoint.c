@@ -75,7 +75,6 @@ int _gmap_eth_dev_main(int reason,
     case 0:
         retval = gmap_eth_dev_init(dm, parser);
         gmap_client_init(gmap_eth_dev_get_ctx());
-        gmap_eth_dev_init_interfaces();
         gmap_eth_dev_netlink_init();
         gmap_dhcp_init();
         break;

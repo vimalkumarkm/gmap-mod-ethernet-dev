@@ -111,9 +111,14 @@ amxd_dm_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_dm(void);
 amxo_parser_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_parser(void);
 amxb_bus_ctx_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_ctx(void);
 amxc_var_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_config(void);
-void GMAP_ETH_DEV_PRIVATE gmap_eth_dev_init_interfaces(void);
 amxc_llist_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_interfaces(void);
-const amxc_htable_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_interface(uint32_t index);
+
+/**
+ *
+ * @return of type @ref AMXC_VAR_ID_HTABLE, or NULL if not found.
+ */
+amxc_var_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_interface(uint32_t index);
+
 void GMAP_ETH_DEV_PRIVATE ip_macBytes2macString(const unsigned char* mac, char* mac_str);
 bool GMAP_ETH_DEV_PRIVATE ip_device_is_reachable(const amxc_htable_t* device, uint32_t family_id, const char* address);
 void GMAP_ETH_DEV_PRIVATE ip_verify_address(const char* key, uint32_t ip_family, const char* ipaddress);

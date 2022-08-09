@@ -67,10 +67,12 @@
 #include <amxc/amxc_htable.h>
 #include <amxc/amxc_llist.h>
 #include <amxc/amxc_variant.h>
+#include <amxc/amxc_macros.h>
 #include <amxo/amxo.h>
 #include <amxo/amxo_types.h>
 #include <amxp/amxp_slot.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include <gmap/gmap.h>
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_devices_flags.h>
@@ -78,13 +80,13 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <unistd.h>
+#include <string.h>
 
 
 typedef struct _gmap_eth_dev {
     amxd_dm_t* gmap_eth_dev_dm;     /** the gmap_eth_dev data model object */
     amxo_parser_t* parser;          /** the odl parser */
     amxb_bus_ctx_t* ctx;
-    amxc_llist_t interfaces;
 } gmap_eth_dev_t;
 
 static gmap_eth_dev_t gmap_eth_dev;
@@ -144,20 +146,12 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     SAH_TRACEZ_INFO(ME, "Connection uri = %s", con->uri);
 
     gmap_client_init(gmap_eth_dev.ctx);
-    amxc_llist_init(&gmap_eth_dev.interfaces);
 
 leave:
     return retval;
 }
 
-static void gmap_eth_dev_intf_list_it_free(amxc_llist_it_t* lit) {
-    ged_interface_t* intf = amxc_container_of(lit, ged_interface_t, ll_it);
-    amxc_htable_clean(intf->interface, NULL);
-    free(intf);
-}
-
 void gmap_eth_dev_cleanup(void) {
-    amxc_llist_clean(&gmap_eth_dev.interfaces, gmap_eth_dev_intf_list_it_free);
 }
 
 amxd_dm_t* gmap_eth_dev_get_dm(void) {
@@ -176,75 +170,47 @@ amxc_var_t* gmap_eth_dev_get_config(void) {
     return &(gmap_eth_dev.parser->config);
 }
 
-void gmap_eth_dev_init_interfaces(void) {
+static char* s_netdev_index_to_gmap_key(uint32_t netdev_index) {
     amxc_var_t ret;
-    bool success = false;
-    const amxc_var_t* intf_var = NULL;
-    const amxc_llist_t* intf_names = NULL;
-
+    bool ok = false;
+    int snprintf_ret = -1;
+    char query[64] = {0};
+    const char* key_const = NULL;
+    char* key = NULL;
     amxc_var_init(&ret);
 
-    /* gmap_devices_find returns a llist inside a llist containing the intf names */
-    success = gmap_devices_find("self interface && (eth || wifi)", GMAP_NO_ACTIONS, &ret);
-    if(success != true) {
-        SAH_TRACEZ_ERROR(ME, "Unable to retrieve interfaces.");
-        return;
-    }
+    snprintf_ret = snprintf(query, sizeof(query), "self interface && (eth || wifi) && .NetDevIndex == %" PRIu32, netdev_index);
+    ok = snprintf_ret >= 0 && snprintf_ret < (int) sizeof(query);
+    when_false_trace(ok, exit, ERROR, "Error formatting query");
 
+    ok = gmap_devices_find(query, GMAP_NO_ACTIONS, &ret);
+    when_false_trace(ok, exit, ERROR, "Gmap function invocation failed");
 
-    intf_var = GETI_ARG(&ret, 0);
-    intf_names = amxc_var_constcast(amxc_llist_t, intf_var);
+    key_const = amxc_var_constcast(cstring_t, GETI_ARG(GETI_ARG(&ret, 0), 0));
+    when_null(key_const, exit);
+    key = strdup(key_const);
 
-    amxc_llist_for_each(it, intf_names) {
-        const char* intf_name = amxc_var_constcast(cstring_t, amxc_var_from_llist_it(it));
-        amxc_var_t* dev = gmap_device_get(intf_name,
-                                          GMAP_INCLUDE_LINKS |
-                                          GMAP_NO_ACTIONS |
-                                          GMAP_INCLUDE_ALTERNATIVES);
-        amxc_var_t* var_intf = amxc_var_get_index(dev, 0, AMXC_VAR_FLAG_COPY);
-        amxc_htable_t* intf = amxc_var_dyncast(amxc_htable_t, var_intf);
-
-        ged_interface_t* ged_intf = (ged_interface_t*) calloc(1, sizeof(ged_interface_t));
-        ged_intf->interface = intf;
-        SAH_TRACEZ_INFO(ME, "adding  intf %s to interfaces list\n", intf_name);
-        amxc_llist_append(gmap_eth_dev_get_interfaces(), &(ged_intf->ll_it));
-        amxc_var_clean(var_intf);
-    }
+exit:
+    amxc_var_clean(&ret);
+    return key;
 }
 
-amxc_llist_t* gmap_eth_dev_get_interfaces(void) {
-    return &gmap_eth_dev.interfaces;
-}
+amxc_var_t* gmap_eth_dev_get_interface(uint32_t index) {
+    char* key = s_netdev_index_to_gmap_key(index);
+    amxc_var_t* devlist = NULL;
+    amxc_var_t* dev_params_var = NULL;
 
-const amxc_htable_t* gmap_eth_dev_get_interface(uint32_t index) {
-    const ged_interface_t* ged_intf = NULL;
-    const amxc_htable_t* intf = NULL;
-    amxc_htable_it_t* hit_netdevindex = NULL;
-    amxc_var_t* intf_var = NULL;
-    uint32_t intf_index = 0;
-
-    amxc_llist_for_each(it, &gmap_eth_dev.interfaces) {
-        ged_intf = amxc_container_of(it, ged_interface_t, ll_it);
-        intf = ged_intf->interface;
-
-        hit_netdevindex = amxc_htable_get(intf, "NetDevIndex");
-        if(!hit_netdevindex) {
-            break;
-        }
-
-        intf_var = amxc_var_from_htable_it(hit_netdevindex);
-        if(!intf_var) {
-            break;
-        }
-
-        intf_index = amxc_var_dyncast(uint32_t, intf_var);
-        SAH_TRACEZ_INFO(ME, "intf_index: %d, index: %d", intf_index, index);
-        if(index == intf_index) {
-            break;
-        }
-
-        intf = NULL;
+    if(key == NULL) {
+        return NULL;
     }
 
-    return intf;
+    devlist = gmap_device_get(key,
+                              GMAP_INCLUDE_LINKS |
+                              GMAP_NO_ACTIONS |
+                              GMAP_INCLUDE_ALTERNATIVES);
+    dev_params_var = amxc_var_get_index(devlist, 0, AMXC_VAR_FLAG_COPY);
+
+    amxc_var_delete(&devlist);
+    free(key);
+    return dev_params_var;
 }

@@ -25,6 +25,7 @@ LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 WRAP_FUNC=-Wl,--wrap=
 
 MOCK_WRAP = gmap_devices_setLink \
+            gmap_devices_unlink \
             gmap_devices_createDevice \
             gmap_device_get \
             gmap_device_set \
@@ -32,7 +33,10 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_devices_createDeviceOrGetKey \
             gmap_device_setTag \
             gmap_ip_device_delete_address \
+            gmap_devices_find \
             gmap_devices_findByMac \
+            gmap_query_open_ext \
+            gmap_query_close \
 			amxb_be_who_has \
 			mnl_nlmsg_get_payload_len \
 			mnl_nlmsg_get_payload \

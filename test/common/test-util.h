@@ -70,6 +70,7 @@ extern "C" {
 
 void test_util_handle_events();
 amxc_var_t* test_util_read_json_from_file(const char* fname);
+amxc_var_t* test_util_create_port(const char* port_key, const char* bssid);
 
 #ifdef __cplusplus
 }

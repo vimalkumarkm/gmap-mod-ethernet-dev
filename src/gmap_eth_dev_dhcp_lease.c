@@ -556,7 +556,7 @@ static amxd_status_t setup_gmap_device(lease_info_t* lease_info) {
 
     when_null_status(lease_info, exit, status = amxd_status_parameter_not_found);
 
-    ok = gmap_devices_createDeviceOrGetKey(&key, &already_exists, lease_info->mac_value, GMAP_DISCOVERY_SOURCE_CREATION_DHCP, "lan edev mac physical eth ipv4 ipv6 dhcp", true, NULL, NULL);
+    ok = gmap_devices_createDeviceOrGetKey(&key, &already_exists, lease_info->mac_value, GMAP_DISCOVERY_SOURCE_CREATION_DHCP, "lan edev mac physical ipv4 ipv6 dhcp", true, NULL, NULL);
     when_false_trace(ok, exit, ERROR, "Failed to create a gmap device");
     when_str_empty_trace(key, exit, ERROR, "Device create/get did not yield key");
     amxc_string_push_buffer(lease_info->identifier_key, key, strlen(key) + 1);

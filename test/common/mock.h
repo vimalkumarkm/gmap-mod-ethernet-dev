@@ -95,6 +95,23 @@ amxd_status_t dummy_function(UNUSED amxd_object_t* object,
                              amxc_var_t* ret);
 void dummy_set_file(const char* function, const char* file);
 
+/**
+ * Transparent type.
+ */
+typedef struct {
+    const char* will_return_key;
+    bool will_return_already_exists;
+    /** returnvalue of @ref gmap_devices_createDeviceOrGetKey() */
+    bool will_return_success;
+    const char* expected_key1;
+    const char* expected_value_string1;
+} mock_gmap_devices_createDeviceOrGetKey_mockdata_t;
+
+/**
+ *
+ * `mock()` value is copied and must be of type @ref amxc_var_t of type @ref AMXC_VAR_ID_HTABLE.
+ * Actual return value of @ref gmap_device_get will be of type @ref AMXC_VAR_ID_LIST.
+ */
 amxc_var_t* __wrap_gmap_device_get(const char* key, uint32_t flags);
 
 bool __wrap_gmap_device_set(const char* key,
@@ -109,12 +126,27 @@ bool __wrap_gmap_devices_createDevice_ext(const char* key,
                                           const char* tags, bool persistent,
                                           const char* default_name, amxc_var_t* values);
 
+/**
+ *
+ * `mock()` value is of type @ref mock_gmap_devices_createDeviceOrGetKey_mockdata_t.
+ */
 bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
                                               bool* target_exists,
                                               const char* mac,
                                               const char* discovery_source,
                                               const char* tags, bool persistent,
                                               const char* default_name, amxc_var_t* values);
+
+/**
+ *
+ * `mock()` value is copied and must be of type @ref amxc_var_t of type @ref AMXC_VAR_ID_LIST with
+ *   items of type @ref AMXC_VAR_ID_CSTRING.
+ *
+ * Contrary to the above but consistent with actual implementation,
+ * value put in `ret` will be of type @ref AMXC_VAR_ID_LIST with items of type @ref AMXC_VAR_ID_LIST
+ *   (list in list) with items of type @ref AMXC_VAR_ID_CSTRING.
+ */
+bool __wrap_gmap_devices_find(const char* expression, uint32_t flags, amxc_var_t* ret);
 
 char* __wrap_gmap_devices_findByMac(const char* mac);
 
@@ -143,6 +175,11 @@ int __wrap_mnl_cb_run(UNUSED const void* buf, UNUSED size_t numbytes,
 bool __wrap_gmap_devices_setLink(UNUSED const char* upper,
                                  UNUSED const char* lower,
                                  UNUSED const char* type);
+bool __wrap_gmap_devices_unlink(const char* upper,
+                                const char* lower);
+gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, const char* name,
+                                         gmap_query_cb_t fn, void* user_data);
+void __wrap_gmap_query_close(gmap_query_t* query);
 amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, uint32_t family, const char* address);
 amxb_bus_ctx_t* __wrap_amxb_be_who_has(UNUSED const char* object_path);
 

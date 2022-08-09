@@ -91,3 +91,4 @@ void ip_verify_addresses(const amxc_htable_t* device GMAP_ETH_DEV_UNUSED,
                          uint32_t ip_family GMAP_ETH_DEV_UNUSED,
                          const char* exclude_ip_address GMAP_ETH_DEV_UNUSED) {
 }
+
