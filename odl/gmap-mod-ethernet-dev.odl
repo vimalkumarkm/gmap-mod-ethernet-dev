@@ -45,6 +45,7 @@ import "${name}.so" as "${name}";
 #include "mod_sahtrace.odl";
 
 requires "DHCPv4.Server.";
+requires "Devices.Device.";
 
 
 %define {
