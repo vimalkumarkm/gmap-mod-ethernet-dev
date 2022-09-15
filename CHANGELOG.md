@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.0 - 2022-09-15(07:59:34 +0000)
+
+### Other
+
+- replace using netlink with using NetDev + test
+
 ## Release v1.0.3 - 2022-08-30(10:15:39 +0000)
 
 ### Other
