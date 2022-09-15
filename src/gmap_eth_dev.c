@@ -89,7 +89,9 @@
 typedef struct {
     amxd_dm_t* gmap_eth_dev_dm;     /** the gmap_eth_dev data model object */
     amxo_parser_t* parser;          /** the odl parser */
-    amxb_bus_ctx_t* ctx;
+    amxb_bus_ctx_t* ctx_gmap;
+    amxb_bus_ctx_t* ctx_dhcp;
+    amxb_bus_ctx_t* ctx_netdev;
     gmap_eth_dev_netdev_t* netdev;
 } gmap_eth_dev_t;
 
@@ -98,16 +100,37 @@ static gmap_eth_dev_t gmap_eth_dev;
 int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = -1;
 
-    when_false_trace(gmap_eth_dev.ctx == NULL, leave, ERROR, "Double init");
+    when_false_trace(gmap_eth_dev.ctx_dhcp == NULL, leave, ERROR, "Double init");
 
-    gmap_eth_dev.ctx = amxb_be_who_has("Devices.Device");
-    when_null_trace(gmap_eth_dev.ctx, leave, ERROR, "gMap data model not found 'Devices.Device' "
+    /* We use a bus context per component (one for gmap, one for dhcp, one for netdev) to avoid
+     * the following scenario during boot:
+     *  1. gmap-server starts and connects to PCB bus
+     *  2. gmap-server connects to ubus
+     *  3. NetDev starts and connects to PCB bus
+     *  4. NetDev connects to ubus
+     *  5. DHCPv4 starts and connects to PCB bus
+     *  6. gmap-mod-ethernet-dev sees all its dependencies are available over a bus, i.e. it
+     *     stops waiting for `requires "DHCPv4.Server.";` etc in its .odl file
+     *  7. gmap-mod-ethernet-dev performs amxb_be_who_has("Devices.Device"); and receives
+     *     the bus context (amxb_bus_ctx_t) for ubus
+     *  8. gmap-mod-ethernet-dev uses this bus context to talk to DHCPv4
+     *  9. failure since DHCPv4 is currently not available over ubus
+     * 10. DHCPv4 connects to ubus
+     */
+    gmap_eth_dev.ctx_gmap = amxb_be_who_has("Devices.Device");
+    when_null_trace(gmap_eth_dev.ctx_gmap, leave, ERROR, "gMap data model not found 'Devices.Device' "
                     "is gmap-server running?");
+    gmap_eth_dev.ctx_dhcp = amxb_be_who_has("DHCPv4.Server");
+    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found 'DHCPv4.Server' "
+                    "is dhcp-server running?");
+    gmap_eth_dev.ctx_netdev = amxb_be_who_has("NetDev.Link");
+    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found 'NetDev.Link' "
+                    "is netdev-plugin running?");
 
     gmap_eth_dev.gmap_eth_dev_dm = dm;
     gmap_eth_dev.parser = parser;
 
-    gmap_client_init(gmap_eth_dev.ctx);
+    gmap_client_init(gmap_eth_dev.ctx_gmap);
 
     gmap_eth_dev_dhcp_init();
 
@@ -121,7 +144,9 @@ leave:
 void gmap_eth_dev_cleanup(void) {
     gmap_eth_dev_netdev_delete(&gmap_eth_dev.netdev);
     gmap_eth_dev_dhcp_cleanup();
-    gmap_eth_dev.ctx = NULL;
+    gmap_eth_dev.ctx_gmap = NULL;
+    gmap_eth_dev.ctx_netdev = NULL;
+    gmap_eth_dev.ctx_dhcp = NULL;
     gmap_eth_dev.gmap_eth_dev_dm = NULL;
     gmap_eth_dev.parser = NULL;
 }
@@ -134,8 +159,16 @@ amxo_parser_t* gmap_eth_dev_get_parser(void) {
     return gmap_eth_dev.parser;
 }
 
-amxb_bus_ctx_t* gmap_eth_dev_get_ctx(void) {
-    return gmap_eth_dev.ctx;
+amxb_bus_ctx_t* gmap_eth_dev_get_ctx_gmap(void) {
+    return gmap_eth_dev.ctx_gmap;
+}
+
+amxb_bus_ctx_t* gmap_eth_dev_get_ctx_dhcp(void) {
+    return gmap_eth_dev.ctx_dhcp;
+}
+
+amxb_bus_ctx_t* gmap_eth_dev_get_ctx_netdev(void) {
+    return gmap_eth_dev.ctx_netdev;
 }
 
 amxc_var_t* gmap_eth_dev_get_config(void) {

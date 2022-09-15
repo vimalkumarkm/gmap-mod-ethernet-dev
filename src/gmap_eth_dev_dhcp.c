@@ -85,9 +85,9 @@ int gmap_eth_dev_dhcp_init(void) {
     when_false_trace(!s_is_initialized, exit, ERROR, "Double init");
 
     /* SUBSCRIBE */
-    when_null_trace(gmap_eth_dev_get_ctx(), exit, ERROR, "No gmap ctx found, cannot subscribe");
+    when_null_trace(gmap_eth_dev_get_ctx_dhcp(), exit, ERROR, "No dhcp ctx found, cannot subscribe");
 
-    status = amxb_subscribe(gmap_eth_dev_get_ctx(), "DHCPv4.Server.", expression, s_lease_new_callback, NULL);
+    status = amxb_subscribe(gmap_eth_dev_get_ctx_dhcp(), "DHCPv4.Server.", expression, s_lease_new_callback, NULL);
     if(status == AMXB_STATUS_OK) {
         SAH_TRACEZ_INFO(ME, "Successfully subscribed to DHCPv4.Server");
         s_is_initialized = true;
@@ -101,7 +101,7 @@ exit:
 void gmap_eth_dev_dhcp_cleanup(void) {
     when_false(s_is_initialized, exit);
 
-    amxb_unsubscribe(gmap_eth_dev_get_ctx(), "DHCPv4.Server.", s_lease_new_callback, NULL);
+    amxb_unsubscribe(gmap_eth_dev_get_ctx_dhcp(), "DHCPv4.Server.", s_lease_new_callback, NULL);
 
     s_is_initialized = false;
 

@@ -191,7 +191,7 @@ exit:
 }
 
 static void s_subscribe(gmap_eth_dev_netdev_t* netdev) {
-    int rv = amxb_subscription_new(&netdev->subscription, gmap_eth_dev_get_ctx(), "NetDev.Link.[Kind == 'bridge_port'].BridgeTable.",
+    int rv = amxb_subscription_new(&netdev->subscription, gmap_eth_dev_get_ctx_netdev(), "NetDev.Link.[Kind == 'bridge_port'].BridgeTable.",
                                    "notification in ['dm:instance-added', 'dm:instance-removed']", s_subscription_callback, netdev);
     if(rv != AMXB_STATUS_OK) {
         SAH_TRACEZ_ERROR(ME, "Error subscribing to NetDev. New devices will not appear in gMap.");
@@ -208,8 +208,7 @@ static amxc_htable_t* s_get_bridgetable(const char* expression) {
     int status = -1;
     const amxc_htable_t* ret_table = NULL;
     amxc_var_init(&ret_list_of_tables);
-
-    status = amxb_get(gmap_eth_dev_get_ctx(), expression, 10, &ret_list_of_tables, 10);
+    status = amxb_get(gmap_eth_dev_get_ctx_netdev(), expression, 10, &ret_list_of_tables, 10);
     when_failed_trace(status, exit, ERROR, "Error retrieving bridgestables '%s': %i", expression, status);
     ret_table = amxc_var_constcast(amxc_htable_t, amxc_var_get_index(&ret_list_of_tables, 0, AMXC_VAR_FLAG_DEFAULT));
     amxc_htable_new(&bridgetable, 8);

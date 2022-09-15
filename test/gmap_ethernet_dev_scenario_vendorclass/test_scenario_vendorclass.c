@@ -75,6 +75,7 @@
 #include <stdio.h>
 #include <sys/socket.h>
 #include "../common/mock_gmap.h"
+#include <sys/socket.h>
 
 #include "../common/test-setup.h"
 #include "../common/test-util.h"

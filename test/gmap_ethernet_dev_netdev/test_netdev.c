@@ -427,7 +427,7 @@ void test_gmap_eth_dev_netdev_scenario_macs_at_startup(UNUSED void** state) {
     mock_gmap_expect_setActive("id2", true, true);
 
     // WHEN starting gmap-mod-ethernet-dev
-    will_return(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
+    will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, NULL);
     assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));

@@ -116,7 +116,7 @@ int test_setup_without_component_init(UNUSED void** main) {
 int test_setup(UNUSED void** state) {
     test_setup_without_component_init(state);
 
-    will_return(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
+    will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, NULL);
     assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));
