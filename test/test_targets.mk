@@ -2,8 +2,10 @@ SHELL:=/bin/bash
 
 all: $(TARGET)
 
+VALGRIND?=valgrind --leak-check=full --exit-on-first-error=yes --error-exitcode=1
+
 run: $(TARGET)
-	set -o pipefail; valgrind --leak-check=full --exit-on-first-error=yes --error-exitcode=1 ./$< 2>&1 | tee -a $(OBJDIR)/unit_test_results.txt;
+	set -o pipefail; $(VALGRIND) ./$< 2>&1 | tee -a $(OBJDIR)/unit_test_results.txt;
 
 $(TARGET): $(OBJECTS)
 	$(CC) -o $@ $(OBJECTS) $(LDFLAGS) -fprofile-arcs -ftest-coverage

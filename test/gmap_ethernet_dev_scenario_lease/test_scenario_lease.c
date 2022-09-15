@@ -82,57 +82,51 @@ void test_gmap_eth_dev_scenario_lease_new(UNUSED void** state) {
     // GIVEN a dummy bus, dummy dhcp server and a gmap-mod-ethernet-dev
     // a dummy bus:
     amxd_dm_t* dm = get_dummy_dm();
-    will_return(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
     // a dummy dhcp server:
     static const char* odl_defs = "dummy-dhcp-server.odl";
     assert_int_equal(0, amxo_parser_parse_file(get_dummy_parser(), odl_defs, amxd_dm_get_root(dm)));
-    // a gmap-mod-ethernet-dev:
-    expect_string(__wrap_gmap_query_open_ext, expression, "self interface && (eth || wifi) && .NetDevIndex != 0");
-    will_return(__wrap_gmap_query_open_ext, NULL);
-    assert_int_equal(0, _gmap_eth_dev_main(0, dm, get_dummy_parser()));
     test_util_handle_events();
+    // a gmap-mod-ethernet-dev:
+    // (already initialized by @ref test_setup)
 
     // EXPECTED that device will be created
-    expect_string(__wrap_gmap_devices_createDeviceOrGetKey, mac, "98:76:54:32:10:2E");
-    will_return(__wrap_gmap_devices_createDeviceOrGetKey, (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("98:76:54:32:10:2E", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "id1",
         .will_return_already_exists = false,
         .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
     }));
-    expect_string(__wrap_gmap_devices_createDeviceOrGetKey, tags, "lan edev mac physical ipv4 ipv6 dhcp");
     expect_string(__wrap_gmap_device_set, key, "id1");
     expect_string(__wrap_gmap_device_setTag, key, "id1");
     expect_any(__wrap_gmap_device_setTag, tags);
     expect_value(__wrap_gmap_device_setTag, expression, NULL);
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     expect_any(__wrap_gmap_device_set, values);
+    mock_gmap_expect_setActive("id1", true, true);
 
     // WHEN a new lease happens
     amxd_object_t* obj = amxd_dm_findf(dm, "DHCPv4.Server.");
     assert_non_null(obj);
     amxc_var_t* notifParams = test_util_read_json_from_file("lease_new_notif_params.json");
+    test_util_handle_events();
     amxd_object_emit_signal(obj, "lease:new", notifParams);
     amxc_var_delete(&notifParams);
     test_util_handle_events();
 
     // cleanup:
     assert_int_equal(0, _gmap_eth_dev_main(1, dm, get_dummy_parser()));
-
 }
 
 void test_gmap_eth_dev_scenario_lease_remove(UNUSED void** state) {
     // GIVEN a dummy bus, dummy dhcp server and a gmap-mod-ethernet-dev
     // a dummy bus:
     amxd_dm_t* dm = get_dummy_dm();
-    will_return(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
     // a dummy dhcp server:
     static const char* odl_defs = "dummy-dhcp-server.odl";
     assert_int_equal(0, amxo_parser_parse_file(get_dummy_parser(), odl_defs, amxd_dm_get_root(dm)));
-    // a gmap-mod-ethernet-dev:
-    expect_string(__wrap_gmap_query_open_ext, expression, "self interface && (eth || wifi) && .NetDevIndex != 0");
-    will_return(__wrap_gmap_query_open_ext, NULL);
-    assert_int_equal(0, _gmap_eth_dev_main(0, dm, get_dummy_parser()));
     test_util_handle_events();
+    // a gmap-mod-ethernet-dev:
+    // (already initialized by @ref test_setup)
 
     // EXPECTED that the IP address will be removed
     // find key by mac:
@@ -142,6 +136,11 @@ void test_gmap_eth_dev_scenario_lease_remove(UNUSED void** state) {
     expect_string(__wrap_gmap_ip_device_delete_address, key, "key-of-my-device");
     expect_string(__wrap_gmap_ip_device_delete_address, address, "192.168.1.113");
     will_return(__wrap_gmap_ip_device_delete_address, amxd_status_ok);
+    // EXPECTED "manageable" flag removed:
+    expect_string(__wrap_gmap_device_clearTag, key, "key-of-my-device");
+    expect_string(__wrap_gmap_device_clearTag, tags, "manageable");
+    expect_value(__wrap_gmap_device_clearTag, expression, NULL);
+    expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
 
     // WHEN a lease is removed
     amxd_object_t* obj = amxd_dm_findf(dm, "DHCPv4.Server.");
@@ -159,15 +158,12 @@ void test_gmap_eth_dev_scenario_lease_remove_unknown(UNUSED void** state) {
     // GIVEN a dummy bus, dummy dhcp server and a gmap-mod-ethernet-dev
     // a dummy bus:
     amxd_dm_t* dm = get_dummy_dm();
-    will_return(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
     // a dummy dhcp server:
     static const char* odl_defs = "dummy-dhcp-server.odl";
     assert_int_equal(0, amxo_parser_parse_file(get_dummy_parser(), odl_defs, amxd_dm_get_root(dm)));
-    // a gmap-mod-ethernet-dev:
-    expect_string(__wrap_gmap_query_open_ext, expression, "self interface && (eth || wifi) && .NetDevIndex != 0");
-    will_return(__wrap_gmap_query_open_ext, NULL);
-    assert_int_equal(0, _gmap_eth_dev_main(0, dm, get_dummy_parser()));
     test_util_handle_events();
+    // a gmap-mod-ethernet-dev:
+    // (already initialized by @ref test_setup)
 
     // EXPECTED that there is no device with that mac
     // find key by mac:

@@ -61,6 +61,7 @@
 ****************************************************************************/
 
 #include "gmap_eth_dev_linker.h"
+#include "gmap_eth_dev_netdev.h"
 #include <amxc/amxc_variant.h>
 #include <amxc/amxc_macros.h>
 #include <debug/sahtrace.h>
@@ -69,17 +70,6 @@
 
 struct gmap_eth_dev_linker {
     gmap_query_t* query;
-
-    /**
-     * Mapping from device key to netdevindex of device's port (until we can look that up in NetDev)
-     *
-     * This mapping can be removed when gmap-ethernet-dev talks to NetDev instead of netlink.
-     * Then this can just be looked up in NetDev.
-     * See also HOP-1566.
-     *
-     * Values are of type @ref amxc_var_t which are of type @ref AMXC_VAR_ID_UINT32.
-     */
-    amxc_htable_t key_to_port_idx;
 };
 
 static void s_try_link_in_gmap(const amxc_var_t* port, const char* device_key) {
@@ -98,6 +88,23 @@ exit:
     return;
 }
 
+static amxc_var_t* s_dev_fields(const amxc_var_t* port, bool active) {
+    amxc_var_t* dev_fields = NULL;
+    const char* port_name = "";
+    const char* port_key = "";
+    amxc_var_new(&dev_fields);
+    amxc_var_set_type(dev_fields, AMXC_VAR_ID_HTABLE);
+
+    if(active && (port != NULL)) {
+        port_key = GET_CHAR(port, "Key");
+        port_name = GET_CHAR(port, "NetDevName");
+    }
+    amxc_var_add_key(cstring_t, dev_fields, "InterfaceName", port_key);
+    amxc_var_add_key(cstring_t, dev_fields, "Layer2Interface", port_name);
+
+    return dev_fields;
+}
+
 /**
  * Link all devices that should be linked to given port.
  *
@@ -109,74 +116,102 @@ exit:
  */
 static void s_on_new_gmap_port(gmap_eth_dev_linker_t* linker, const char* port_gmap_key, amxc_var_t* port_gmap_fields) {
     uint32_t port_netdev_index = 0;
+    amxc_htable_t* macs_for_port = NULL;
     when_null_trace(linker, exit, ERROR, "NULL");
     when_str_empty_trace(port_gmap_key, exit, ERROR, "EMPTY");
     when_null_trace(port_gmap_fields, exit, ERROR, "NULL");
     port_netdev_index = GET_UINT32(port_gmap_fields, "NetDevIndex");
-    when_false_trace(port_netdev_index != 0, exit, ERROR, "NetDevIndex == 0 (query constraint violated?)");
+    when_false_trace(port_netdev_index != 0, exit, ERROR, "Port %s has NetDevIndex == 0", port_gmap_key);
 
-    amxc_htable_for_each(it, &linker->key_to_port_idx) {
-        const char* candidate_dev_key = amxc_htable_it_get_key(it);
-        uint32_t candidate_port_idx = amxc_var_constcast(uint32_t, amxc_htable_it_get_data(it, amxc_var_t, hit));
-        if(candidate_port_idx == port_netdev_index) {
-            s_try_link_in_gmap(port_gmap_fields, candidate_dev_key);
-            break;
+    macs_for_port = gmap_eth_dev_netdev_macs_for_port(port_netdev_index);
+    amxc_htable_for_each(it, macs_for_port) {
+        const char* dev_mac = amxc_htable_it_get_key(it);
+        char* dev_key = gmap_devices_findByMac(dev_mac);
+        if(dev_key != NULL) {
+            gmap_eth_dev_linker_link(linker, port_gmap_fields, port_netdev_index, dev_key);
+            free(dev_key);
         }
     }
 
 exit:
+    amxc_htable_delete(&macs_for_port, variant_htable_it_free);
     return;
 }
 
-static void s_remove_link_from_memory(gmap_eth_dev_linker_t* linker, const char* dev_key) {
-    amxc_htable_it_t* port_idx_it = amxc_htable_take(&linker->key_to_port_idx, dev_key);
-    if(port_idx_it != NULL) {
-        amxc_var_t* port_idx_var = amxc_htable_it_get_data(port_idx_it, amxc_var_t, hit);
-        amxc_var_delete(&port_idx_var);
+static const char* s_extra_tags_for_linking(const amxc_var_t* port) {
+    if(port == NULL) {
+        return "";
+    } else {
+        const bool port_is_wifi = amxc_var_get_key(port, "BSSID", AMXC_VAR_FLAG_DEFAULT) != NULL;
+        if(port_is_wifi) {
+            return "wifi";
+        } else {
+            return "eth";
+        }
     }
 }
 
-/**
- * Remember dev<->port link so we can link it in gmap at a later point in time.
- *
- * This function can be removed as soon as this information can be looked up in NetDev.
- */
-static void s_add_link_in_memory(gmap_eth_dev_linker_t* linker, const char* dev_key, uint32_t port_netdev_idx) {
-    amxc_var_t* port_netdev_idx_var = NULL;
-    amxc_var_new(&port_netdev_idx_var);
-    amxc_var_set_uint32_t(port_netdev_idx_var, port_netdev_idx);
-    s_remove_link_from_memory(linker, dev_key);
-    amxc_htable_insert(&linker->key_to_port_idx, dev_key, &port_netdev_idx_var->hit);
-}
-
-void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* port, uint32_t port_netdev_idx, const char* dev_key) {
+void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* port_fields_cached,
+                              uint32_t port_netdev_idx, const char* dev_key) {
+    const amxc_var_t* port_fields = NULL;
+    amxc_var_t* port_fields_fresh = NULL;
+    amxc_var_t* dev_fields = NULL;
+    const char* extra_tags = NULL;
     when_null_trace(linker, exit, ERROR, "NULL");
     when_str_empty_trace(dev_key, exit, ERROR, "EMPTY");
     when_false_trace(port_netdev_idx != 0, exit, ERROR, "Invalid argument");
 
-    s_add_link_in_memory(linker, dev_key, port_netdev_idx);
-
-    if(port) {
-        s_try_link_in_gmap(port, dev_key);
+    if(port_fields_cached != NULL) {
+        port_fields = port_fields_cached;
+    } else {
+        port_fields_fresh = gmap_eth_dev_get_interface(port_netdev_idx);
+        // It's possible the port exists in netdev but not yet in gmap.
+        // In that case, we cannot link in gmap yet, so exit here.
+        when_null(port_fields_fresh, exit);
+        port_fields = port_fields_fresh;
     }
 
+    extra_tags = s_extra_tags_for_linking(port_fields);
+    gmap_device_setTag(dev_key, extra_tags, NULL, gmap_traverse_this);
+
+    dev_fields = s_dev_fields(port_fields, true);
+    gmap_device_set(dev_key, dev_fields);
+
+    gmap_device_setActive(dev_key, true);
+
+    s_try_link_in_gmap(port_fields, dev_key);
+
 exit:
+    amxc_var_delete(&port_fields_fresh);
+    amxc_var_delete(&dev_fields);
     return;
 }
 
-void gmap_eth_dev_linker_unlink(gmap_eth_dev_linker_t* linker, const amxc_var_t* port, uint32_t port_netdev_idx, const char* dev_key) {
+void gmap_eth_dev_linker_unlink(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key) {
+    amxc_var_t* port_fields = NULL;
+    amxc_var_t* dev_fields = NULL;
+    const char* port_key = NULL;
     when_null_trace(linker, exit, ERROR, "NULL");
     when_str_empty_trace(dev_key, exit, ERROR, "EMPTY");
     when_false_trace(port_netdev_idx != 0, exit, ERROR, "Invalid argument");
 
-    s_remove_link_from_memory(linker, dev_key);
+    port_fields = gmap_eth_dev_get_interface(port_netdev_idx);
+    // Note: this can happen legitimately if gmap-mod-self has not populated the port in gmap yet.
+    when_null_trace(port_fields, exit, WARNING, "Unlinking from non-existing port netdevidx=%" PRIu32, port_netdev_idx);
+    port_key = GET_CHAR(port_fields, "Key");
 
-    if(port) {
-        const char* port_key = GET_CHAR(port, "Key");
-        gmap_devices_unlink(port_key, dev_key);
-    }
+    dev_fields = s_dev_fields(port_fields, false);
+    gmap_device_set(dev_key, dev_fields);
+
+    gmap_device_clearTag(dev_key, "wifi eth", NULL, gmap_traverse_this);
+
+    gmap_device_setActive(dev_key, false);
+
+    gmap_devices_unlink(port_key, dev_key);
 
 exit:
+    amxc_var_delete(&port_fields);
+    amxc_var_delete(&dev_fields);
     return;
 }
 
@@ -203,7 +238,6 @@ void gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker) {
     when_null_trace(linker, exit, ERROR, "NULL");
     *linker = calloc(1, sizeof(gmap_eth_dev_linker_t));
     when_null_trace(*linker, exit, ERROR, "Out of mem");
-    amxc_htable_init(&(*linker)->key_to_port_idx, 16);
     (*linker)->query = gmap_query_open_ext("self interface && (eth || wifi) && .NetDevIndex != 0", "port-to-link-dev", s_on_query_result, *linker);
     if((*linker)->query == NULL) {
         SAH_TRACEZ_ERROR(ME, "Error: cannot init gmap query. Linking will be unreliable.");
@@ -218,8 +252,6 @@ void gmap_eth_dev_linker_delete(gmap_eth_dev_linker_t** linker) {
     if((linker == NULL) || (*linker == NULL)) {
         return;
     }
-
-    amxc_htable_clean(&(*linker)->key_to_port_idx, variant_htable_it_free);
 
     if((*linker)->query != NULL) {
         gmap_query_close((*linker)->query);

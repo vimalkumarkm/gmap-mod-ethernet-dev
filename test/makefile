@@ -5,7 +5,7 @@ OBJDIR = ../output/$(MACHINE)/coverage
 COVERREPORT = report
 
 run: $(OBJDIR)/
-	@for dir in $(SUBDIRS); do make -C $$dir $@  || exit -1; done
+	@for dir in $(SUBDIRS); do make -C $$dir $@ || exit -1; done
 	@rm -rf $(OBJDIR)/test_*
 
 clean:

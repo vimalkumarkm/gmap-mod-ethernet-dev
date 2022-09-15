@@ -97,8 +97,6 @@ extern "C" {
 
 #include <debug/sahtrace.h>
 
-#include "gmap_eth_dev_netlink.h"
-
 #define GMAP_ETH_DEV_PRIVATE __attribute__((visibility("hidden")))
 #define GMAP_DISCOVERY_SOURCE_BRIDGE "bridge"
 

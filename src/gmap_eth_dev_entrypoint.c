@@ -65,7 +65,6 @@
 #include <stdio.h>
 
 #include "gmap_eth_dev_priv.h"
-#include "gmap_eth_dev_dhcp.h"
 
 int _gmap_eth_dev_main(int reason,
                        amxd_dm_t* dm,
@@ -74,13 +73,9 @@ int _gmap_eth_dev_main(int reason,
     switch(reason) {
     case 0:
         retval = gmap_eth_dev_init(dm, parser);
-        gmap_client_init(gmap_eth_dev_get_ctx());
-        gmap_eth_dev_netlink_init();
-        gmap_dhcp_init();
         break;
 
     case 1:
-        gmap_eth_dev_netlink_stop();
         gmap_eth_dev_cleanup();
         break;
     }

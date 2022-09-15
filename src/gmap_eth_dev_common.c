@@ -61,6 +61,8 @@
 ****************************************************************************/
 
 #include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev_netdev.h"
+#include "gmap_eth_dev_dhcp.h"
 
 #include <amxb/amxb_be_mngr.h>
 #include <amxb/amxb_connect.h>
@@ -87,14 +89,10 @@ typedef struct _gmap_eth_dev {
     amxd_dm_t* gmap_eth_dev_dm;     /** the gmap_eth_dev data model object */
     amxo_parser_t* parser;          /** the odl parser */
     amxb_bus_ctx_t* ctx;
+    gmap_eth_dev_netdev_t* netdev;
 } gmap_eth_dev_t;
 
 static gmap_eth_dev_t gmap_eth_dev;
-
-typedef struct {
-    amxc_htable_t* interface;
-    amxc_llist_it_t ll_it;
-} ged_interface_t;
 
 static void gmap_eth_dev_on_delete_fd(GMAP_ETH_DEV_UNUSED const char* sig_name,
                                       const amxc_var_t* const data,
@@ -147,11 +145,16 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     gmap_client_init(gmap_eth_dev.ctx);
 
+    gmap_dhcp_init();
+
+    gmap_eth_dev_netdev_new(&gmap_eth_dev.netdev);
+
 leave:
     return retval;
 }
 
 void gmap_eth_dev_cleanup(void) {
+    gmap_eth_dev_netdev_delete(&gmap_eth_dev.netdev);
 }
 
 amxd_dm_t* gmap_eth_dev_get_dm(void) {
@@ -179,6 +182,8 @@ static char* s_netdev_index_to_gmap_key(uint32_t netdev_index) {
     char* key = NULL;
     amxc_var_init(&ret);
 
+    when_false(netdev_index != 0, exit);
+
     snprintf_ret = snprintf(query, sizeof(query), "self interface && (eth || wifi) && .NetDevIndex == %" PRIu32, netdev_index);
     ok = snprintf_ret >= 0 && snprintf_ret < (int) sizeof(query);
     when_false_trace(ok, exit, ERROR, "Error formatting query");
@@ -196,10 +201,12 @@ exit:
 }
 
 amxc_var_t* gmap_eth_dev_get_interface(uint32_t index) {
-    char* key = s_netdev_index_to_gmap_key(index);
+    char* key = NULL;
     amxc_var_t* devlist = NULL;
     amxc_var_t* dev_params_var = NULL;
+    when_false_trace(index > 0, exit, ERROR, "Invalid netdevidx %" PRIu32, index)
 
+    key = s_netdev_index_to_gmap_key(index);
     if(key == NULL) {
         return NULL;
     }
@@ -208,8 +215,11 @@ amxc_var_t* gmap_eth_dev_get_interface(uint32_t index) {
                               GMAP_INCLUDE_LINKS |
                               GMAP_NO_ACTIONS |
                               GMAP_INCLUDE_ALTERNATIVES);
+    when_null_trace(devlist, exit, ERROR, "Error retrieving device fields. netdevidx=%" PRIu32, index)
+
     dev_params_var = amxc_var_get_index(devlist, 0, AMXC_VAR_FLAG_COPY);
 
+exit:
     amxc_var_delete(&devlist);
     free(key);
     return dev_params_var;

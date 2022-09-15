@@ -1,0 +1,13 @@
+%populate {
+    object NetDev.Link {
+    
+        instance add(2, "eth2") {
+            parameter Kind = "bridge-port";
+            object BridgeTable {
+                instance add("mac-66_55_44_33_22_11") {
+                    parameter MACAddress = "66:55:44:33:22:11";
+                }
+            }
+        }
+    }
+}

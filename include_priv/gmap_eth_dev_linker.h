@@ -92,24 +92,20 @@ void PRIVATE gmap_eth_dev_linker_delete(gmap_eth_dev_linker_t** linker);
 /**
  * Links device<->port in gmap now, or later if port appears later in gmap.
  *
- * @param port: of type @ref AMXC_VAR_ID_HTABLE with entries of type @ref amxc_var_t.
- *   Parameters of port in gmap if it exists in gmap, otherwise NULL.
+ * @param port_fields_cached: of type @ref AMXC_VAR_ID_HTABLE with entries of type @ref amxc_var_t.
+ *   Fields of port in gmap if caller happens to already know these upfront (to avoid lookups).
  *   If not NULL, must have entry with key "Key".
- *   Must have entry with key "BSSID" if and only if it's a wifi port (i.e. an access point).
+ *   If not NULL, must have entry with key "BSSID" if and only if it's a wifi port (i.e. an access point).
  * @param port_netdev_idx: not 0.
  */
 void PRIVATE gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker,
-                                      const amxc_var_t* port, uint32_t port_netdev_idx, const char* dev_key);
+                                      const amxc_var_t* port_fields_cached, uint32_t port_netdev_idx, const char* dev_key);
 
 /**
  *
- * @param port: of type @ref AMXC_VAR_ID_HTABLE with entries of type @ref amxc_var_t.
- *   Parameters of port in gmap if it exists in gmap, otherwise NULL.
- *   If not NULL, must have entry with key "Key".
  * @param port_netdev_idx: not 0.
  */
-void PRIVATE gmap_eth_dev_linker_unlink(gmap_eth_dev_linker_t* linker,
-                                        const amxc_var_t* port, uint32_t port_netdev_idx, const char* dev_key);
+void PRIVATE gmap_eth_dev_linker_unlink(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key);
 
 #ifdef __cplusplus
 }

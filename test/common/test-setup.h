@@ -78,6 +78,7 @@ extern "C" {
 #define UNUSED __attribute__((unused))
 
 int test_setup(UNUSED void** state);
+int test_setup_without_component_init(void** state);
 int test_teardown(UNUSED void** state);
 amxd_dm_t* get_dummy_dm(void);
 amxo_parser_t* get_dummy_parser(void);

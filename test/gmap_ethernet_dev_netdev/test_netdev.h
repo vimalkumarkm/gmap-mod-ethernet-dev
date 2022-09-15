@@ -69,10 +69,22 @@ extern "C" {
 
 #include "../common/test-setup.h"
 
-void test_gmap_eth_dev_netlink_create_or_update_device__did_not_exist(void** state);
-void test_gmap_eth_dev_netlink_create_or_update_device__becomes_inactive(void** state);
-void test_gmap_eth_dev_netlink_create_or_update_device__becomes_active_eth(void** state);
-void test_gmap_eth_dev_netlink_create_or_update_device__becomes_active_wifi(void** state);
+void test_gmap_eth_dev_netdev_create_or_update_device__nonexist_inactive(void** state);
+void test_gmap_eth_dev_netdev_create_or_update_device__nonexist_active_wifi(void** state);
+void test_gmap_eth_dev_netdev_create_or_update_device__nonexist_active_eth(void** state);
+void test_gmap_eth_dev_netdev_create_or_update_device__nonexist_active_portnonexist(void** state);
+void test_gmap_eth_dev_netdev_create_or_update_device__becomes_inactive(void** state);
+void test_gmap_eth_dev_netdev_create_or_update_device__becomes_active_eth(void** state);
+void test_gmap_eth_dev_netdev_create_or_update_device__becomes_active_wifi(void** state);
+
+void test_gmap_eth_dev_netdev_index_of_path(void** state);
+
+void test_gmap_eth_dev_netdev_macs_for_port__no_netdev(void** state);
+void test_gmap_eth_dev_netdev_macs_for_port__no_port(void** state);
+void test_gmap_eth_dev_netdev_macs_for_port__ok(void** state);
+
+void test_gmap_eth_dev_netdev_scenario_macs_at_startup(void** state);
+void test_gmap_eth_dev_netdev_scenario_device_appears_in_netdev(void** state);
 
 #ifdef __cplusplus
 }

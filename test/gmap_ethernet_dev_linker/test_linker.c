@@ -77,6 +77,7 @@
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
 #include "test_linker.h"
+#include "../common/mock.h"
 
 static gmap_eth_dev_linker_t* s_create_linker(gmap_query_t* query) {
     gmap_eth_dev_linker_t* linker = NULL;
@@ -90,14 +91,27 @@ void test_gmap_eth_dev_linker_link__port_exists(UNUSED void** state) {
     // GIVEN a linker, a device, and a port
     const char* device_key = "mydev";
     amxc_var_t* port = test_util_create_port("myport", NULL);
+    amxc_var_add_key(uint32_t, port, "NetDevIndex", 1);
     gmap_query_t query = {0};
     gmap_eth_dev_linker_t* linker = s_create_linker(&query);
 
     // EXPECT the device to be linked to the port in gmap
+    // set tag:
+    expect_string(__wrap_gmap_device_setTag, key, "mydev");
+    expect_string(__wrap_gmap_device_setTag, tags, "eth");
+    expect_value(__wrap_gmap_device_setTag, expression, NULL);
+    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
+    // set active:
+    mock_gmap_expect_setActive(device_key, true, true);
+    // link:
     expect_string(__wrap_gmap_devices_setLink, upper, "myport");
     expect_string(__wrap_gmap_devices_setLink, lower, device_key);
     expect_string(__wrap_gmap_devices_setLink, type, "ethernet");
-
+    expect_string(__wrap_gmap_device_set, key, "mydev");
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "myport",
+        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+    }));
     // WHEN linking the device with the port
     gmap_eth_dev_linker_link(linker, port, 1, device_key);
 
@@ -106,7 +120,46 @@ void test_gmap_eth_dev_linker_link__port_exists(UNUSED void** state) {
     gmap_eth_dev_linker_delete(&linker);
 }
 
+void test_gmap_eth_dev_linker_link__port_exists_and_not_cached(UNUSED void** state) {
+    // GIVEN a linker, a device, and a port
+    const char* device_key = "mydev";
+    amxc_var_t* port = test_util_create_port("myport", NULL);
+    amxc_var_add_key(uint32_t, port, "NetDevIndex", 123);
+    gmap_query_t query = {0};
+    gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+
+    // EXPECT the device to be linked to the port in gmap
+    // set tag:
+    expect_string(__wrap_gmap_device_setTag, key, "mydev");
+    expect_string(__wrap_gmap_device_setTag, tags, "eth");
+    expect_value(__wrap_gmap_device_setTag, expression, NULL);
+    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
+    // set active:
+    mock_gmap_expect_setActive("mydev", true, true);
+    // find port name to link:
+    test_util_expect_search_port("myport", port);
+    // link:
+    expect_string(__wrap_gmap_devices_setLink, upper, "myport");
+    expect_string(__wrap_gmap_devices_setLink, lower, device_key);
+    expect_string(__wrap_gmap_devices_setLink, type, "ethernet");
+    // update fields:
+    expect_string(__wrap_gmap_device_set, key, "mydev");
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "myport",
+        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+    }));
+
+    // WHEN linking the device with the port, but without passing a cached port
+    gmap_eth_dev_linker_link(linker, NULL, 123, device_key);
+
+    amxc_var_delete(&port);
+    expect_value(__wrap_gmap_query_close, query, &query);
+    gmap_eth_dev_linker_delete(&linker);
+}
+
 void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** state) {
+    amxc_var_t* empty_list_of_ports;
+
     // GIVEN a linker, a device, and no ports in gmap, but we already have its netdevidx
     const char* device_key = "mydev";
     amxc_var_t* gmap_port = NULL;
@@ -114,15 +167,36 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** 
     gmap_query_t query = {0};
     gmap_eth_dev_linker_t* linker = s_create_linker(&query);
 
-    // WHEN linking the device with the port
+    // EXPECT port to not be found
+    amxc_var_new(&empty_list_of_ports);
+    amxc_var_set_type(empty_list_of_ports, AMXC_VAR_ID_LIST);
+    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
+    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
+    will_return(__wrap_gmap_devices_find, empty_list_of_ports);
+
+    // WHEN linking the device with the non-existing port
     gmap_eth_dev_linker_link(linker, gmap_port, port_netdev_idx, device_key);
 
     // THEN nothing happens at this point (i.e. no call to gmap)
 
     // EXPECT the device to be linked to the port in gmap
+    // link:
     expect_string(__wrap_gmap_devices_setLink, upper, "latePort");
     expect_string(__wrap_gmap_devices_setLink, lower, device_key);
     expect_string(__wrap_gmap_devices_setLink, type, "wifi");
+    // set tag:
+    expect_string(__wrap_gmap_device_setTag, key, "mydev");
+    expect_string(__wrap_gmap_device_setTag, tags, "wifi");
+    expect_value(__wrap_gmap_device_setTag, expression, NULL);
+    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
+    // update fields:
+    expect_string(__wrap_gmap_device_set, key, "mydev");
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "latePort",
+        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+    }));
+    // set active:
+    mock_gmap_expect_setActive("mydev", true, true);
 
     // WHEN the port appears and linking again
     gmap_port = test_util_create_port("latePort", "");
@@ -134,44 +208,92 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** 
 }
 
 void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
+    amxc_var_t* empty_list_of_ports;
+
     // GIVEN a linker, a device, and no ports in gmap, but we already have its netdevidx
     const char* device_key = "mydev";
     amxc_var_t* gmap_port = NULL;
-    uint32_t port_netdev_idx = 123;
+    uint32_t port_netdev_idx = 2;
     gmap_query_t query = {0};
     gmap_eth_dev_linker_t* linker = s_create_linker(&query);
 
-    // WHEN linking the device with the port
+    // EXPECT no port to be found
+    amxc_var_new(&empty_list_of_ports);
+    amxc_var_set_type(empty_list_of_ports, AMXC_VAR_ID_LIST);
+    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 2");
+    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
+    will_return(__wrap_gmap_devices_find, empty_list_of_ports);
+
+    // WHEN linking the device with the non-existing port
     gmap_eth_dev_linker_link(linker, gmap_port, port_netdev_idx, device_key);
 
-    // THEN nothing happens at this point (i.e. no call to gmap)
+    // THEN nothing happens at this point (i.e. no call to link in gmap)
 
     // EXPECT the device to be linked to the port in gmap
-    expect_string(__wrap_gmap_devices_setLink, upper, "portAppearingLateInGmap");
+    // find:
+    expect_string(__wrap_gmap_devices_findByMac, mac, "66:55:44:33:22:11");
+    will_return(__wrap_gmap_devices_findByMac, strdup("mydev"));
+    // set tag:
+    expect_string(__wrap_gmap_device_setTag, key, "mydev");
+    expect_string(__wrap_gmap_device_setTag, tags, "wifi");
+    expect_value(__wrap_gmap_device_setTag, expression, NULL);
+    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
+    // link:
+    expect_string(__wrap_gmap_devices_setLink, upper, "eth2");
     expect_string(__wrap_gmap_devices_setLink, lower, device_key);
     expect_string(__wrap_gmap_devices_setLink, type, "wifi");
+    // set active:
+    mock_gmap_expect_setActive("mydev", true, true);
+    // update fields:
+    expect_string(__wrap_gmap_device_set, key, "mydev");
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "eth2",
+        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+    }));
 
-    // WHEN gmap reports that the port exists now
-    gmap_port = test_util_create_port("portAppearingLateInGmap", "11:22:33:44:55:66");
+    // WHEN gmap reports that the port exists now and it also exists in netdev
+    // netdev:
+    assert_int_equal(0, amxo_parser_parse_file(get_dummy_parser(), "../common/dummy-netdev.odl", amxd_dm_get_root(get_dummy_dm())));
+    test_util_handle_events();
+    assert_int_equal(0, amxo_parser_parse_file(get_dummy_parser(), "../common/data/netdev-eth2.odl", amxd_dm_get_root(get_dummy_dm())));
+    test_util_handle_events();
+    // gmap:
+    gmap_port = test_util_create_port("eth2", "11:22:33:44:55:66");
     amxc_var_add_key(uint32_t, gmap_port, "NetDevIndex", port_netdev_idx);
-    query.fn(&query, "portAppearingLateInGmap", gmap_port, gmap_query_expression_start_matching);
+    query.fn(&query, "eth2", gmap_port, gmap_query_expression_start_matching);
 
+    // cleanup:
     expect_value(__wrap_gmap_query_close, query, &query);
     gmap_eth_dev_linker_delete(&linker);
     amxc_var_delete(&gmap_port);
 }
 
 void test_gmap_eth_dev_linker_unlink__pending(UNUSED void** state) {
+    amxc_var_t* empty_list_of_ports;
+
     // GIVEN a linker, no gmap port, and a linker with a pending link
     const char* device_key = "mydev";
     amxc_var_t* gmap_port = NULL;
     uint32_t port_netdev_idx = 123;
     gmap_query_t query = {0};
     gmap_eth_dev_linker_t* linker = s_create_linker(&query);
-    gmap_eth_dev_linker_link(linker, gmap_port, port_netdev_idx, device_key);
+    // `gmap_eth_dev_linker_link` will not find the port:
+    amxc_var_new(&empty_list_of_ports);
+    amxc_var_set_type(empty_list_of_ports, AMXC_VAR_ID_LIST);
+    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
+    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
+    will_return(__wrap_gmap_devices_find, empty_list_of_ports);
+    gmap_eth_dev_linker_link(linker, NULL, port_netdev_idx, device_key);
+
+    // EXPECT port to be searched and not found
+    amxc_var_new(&empty_list_of_ports);
+    amxc_var_set_type(empty_list_of_ports, AMXC_VAR_ID_LIST);
+    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
+    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
+    will_return(__wrap_gmap_devices_find, empty_list_of_ports);
 
     // WHEN unlinking
-    gmap_eth_dev_linker_unlink(linker, gmap_port, port_netdev_idx, device_key);
+    gmap_eth_dev_linker_unlink(linker, port_netdev_idx, device_key);
 
     // THEN no link is made when gmap reports that the port exists now
     gmap_port = test_util_create_port("portAppearingLateInGmap", "11:22:33:44:55:66");
@@ -184,24 +306,66 @@ void test_gmap_eth_dev_linker_unlink__pending(UNUSED void** state) {
 }
 
 void test_gmap_eth_dev_linker_unlink__was_linked(UNUSED void** state) {
+    amxc_var_t* list_of_ports;
+
     // GIVEN a linker, a linked gmap port, and a linker
     const char* device_key = "mydevForUnlinking";
     amxc_var_t* gmap_port = test_util_create_port("myport", NULL);
     uint32_t port_netdev_idx = 123;
     gmap_query_t query = {0};
     gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+    // set tag:
+    expect_string(__wrap_gmap_device_setTag, key, device_key);
+    expect_string(__wrap_gmap_device_setTag, tags, "eth");
+    expect_value(__wrap_gmap_device_setTag, expression, NULL);
+    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
+    // link:
     expect_string(__wrap_gmap_devices_setLink, upper, "myport");
     expect_string(__wrap_gmap_devices_setLink, lower, device_key);
     expect_string(__wrap_gmap_devices_setLink, type, "ethernet");
+    // update fields:
+    expect_string(__wrap_gmap_device_set, key, device_key);
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "myport",
+        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+    }));
+    // set active:
+    mock_gmap_expect_setActive("mydevForUnlinking", true, true);
+    // actually link:
     gmap_eth_dev_linker_link(linker, gmap_port, port_netdev_idx, device_key);
 
     // EXPECT a gmap unlink to happen
+    // find:
+    amxc_var_new(&list_of_ports);
+    amxc_var_set_type(list_of_ports, AMXC_VAR_ID_LIST);
+    amxc_var_add(cstring_t, list_of_ports, device_key);
+    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
+    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
+    will_return(__wrap_gmap_devices_find, list_of_ports);
+    // get port:
+    expect_string(__wrap_gmap_device_get, key, device_key);
+    will_return(__wrap_gmap_device_get, gmap_port);
+    // update fields in device:
+    expect_string(__wrap_gmap_device_set, key, device_key);
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "",
+        .key2 = "Layer2Interface", .value2string = ""
+    }));
+    // unlink in gmap:
     expect_string(__wrap_gmap_devices_unlink, upper, "myport");
     expect_string(__wrap_gmap_devices_unlink, lower, device_key);
+    // set inactive:
+    mock_gmap_expect_setActive("mydevForUnlinking", false, true);
+    // remove eth/wifi flag:
+    expect_string(__wrap_gmap_device_clearTag, key, "mydevForUnlinking");
+    expect_string(__wrap_gmap_device_clearTag, tags, "wifi eth");
+    expect_value(__wrap_gmap_device_clearTag, expression, NULL);
+    expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
 
     // WHEN unlinking
-    gmap_eth_dev_linker_unlink(linker, gmap_port, port_netdev_idx, device_key);
+    gmap_eth_dev_linker_unlink(linker, port_netdev_idx, device_key);
 
+    // cleanup:
     expect_value(__wrap_gmap_query_close, query, &query);
     gmap_eth_dev_linker_delete(&linker);
     amxc_var_delete(&gmap_port);

@@ -69,6 +69,9 @@
 #include "test_start_stop.h"
 
 void test_gmap_eth_dev_init_success(GMAP_ETH_DEV_UNUSED void** state) {
+
+    test_setup_without_component_init(state);
+
     amxb_bus_ctx_t* bus_ctx = get_dummy_bus_ctx();
     assert_ptr_not_equal(bus_ctx, NULL);
     will_return(__wrap_amxb_be_who_has, bus_ctx);
@@ -76,9 +79,13 @@ void test_gmap_eth_dev_init_success(GMAP_ETH_DEV_UNUSED void** state) {
     amxd_dm_t* dm = get_dummy_dm();
     amxo_parser_t* parser = get_dummy_parser();
 
+    expect_any(__wrap_gmap_query_open_ext, expression);
+    will_return(__wrap_gmap_query_open_ext, NULL);
     assert_int_equal(gmap_eth_dev_init(dm, parser), 0);
 
     assert_ptr_equal(gmap_eth_dev_get_ctx(), bus_ctx);
     assert_ptr_equal(gmap_eth_dev_get_dm(), dm);
     assert_ptr_equal(gmap_eth_dev_get_parser(), parser);
+
+    test_teardown(NULL);
 }

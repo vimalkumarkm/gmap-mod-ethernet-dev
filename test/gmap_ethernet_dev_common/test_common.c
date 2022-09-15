@@ -77,23 +77,15 @@
 
 void test_gmap_eth_dev_get_interface__normal(UNUSED void** state) {
     amxc_var_t* port_fields_output = NULL;
-    amxc_var_t list_of_devices;
 
     // GIVEN a netdev index and a port
-    uint32_t port_netdev_idx = 42;
+    uint32_t port_netdev_idx = 123;
     amxc_var_t* port_fields_input = test_util_create_port("myport", "11:22:33:44:55:66");
     amxc_var_add_key(uint32_t, port_fields_input, "NetDevIndex", port_netdev_idx);
     amxc_var_add_key(int32_t, port_fields_input, "MysteriousField", -512);
 
     // EXPECT device to be searched and its fields retrieved
-    amxc_var_init(&list_of_devices);
-    amxc_var_set_type(&list_of_devices, AMXC_VAR_ID_LIST);
-    amxc_var_add(cstring_t, &list_of_devices, "myport");
-    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 42");
-    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
-    will_return(__wrap_gmap_devices_find, &list_of_devices);
-    expect_string(__wrap_gmap_device_get, key, "myport");
-    will_return(__wrap_gmap_device_get, port_fields_input);
+    test_util_expect_search_port("myport", port_fields_input);
 
     // WHEN asking the fields of the gmap port with that index
     port_fields_output = gmap_eth_dev_get_interface(port_netdev_idx);
@@ -104,30 +96,22 @@ void test_gmap_eth_dev_get_interface__normal(UNUSED void** state) {
 
     amxc_var_delete(&port_fields_output);
     amxc_var_delete(&port_fields_input);
-    amxc_var_clean(&list_of_devices);
 }
 
 void test_gmap_eth_dev_get_interface__notFound(UNUSED void** state) {
-    amxc_var_t list_of_devices;
     amxc_var_t* port_fields_output = NULL;
 
     // GIVEN a netdev index but no port
-    uint32_t port_netdev_idx = 404;
+    uint32_t port_netdev_idx = 123;
 
-    // EXPECT device to be searched and not found
-    amxc_var_init(&list_of_devices);
-    amxc_var_set_type(&list_of_devices, AMXC_VAR_ID_LIST);
-    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 404");
-    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
-    will_return(__wrap_gmap_devices_find, &list_of_devices);
+    // EXPECT port to be searched and not found
+    test_util_expect_search_port(NULL, NULL);
 
     // WHEN asking the fields of the gmap port with that index
     port_fields_output = gmap_eth_dev_get_interface(port_netdev_idx);
 
     // THEN we get nothing back
     assert_null(port_fields_output);
-
-    amxc_var_clean(&list_of_devices);
 }
 
 void test_gmap_eth_dev_get_interface__error_in_find(UNUSED void** state) {
@@ -149,19 +133,19 @@ void test_gmap_eth_dev_get_interface__error_in_find(UNUSED void** state) {
 }
 
 void test_gmap_eth_dev_get_interface__error_in_get(UNUSED void** state) {
-    amxc_var_t list_of_devices;
+    amxc_var_t* list_of_ports;
     amxc_var_t* port_fields_output = NULL;
 
     // GIVEN a netdev index but no port
     uint32_t port_netdev_idx = 777;
 
-    // EXPECT device to be searched and retrieved, where the latter yields an error
-    amxc_var_init(&list_of_devices);
-    amxc_var_set_type(&list_of_devices, AMXC_VAR_ID_LIST);
-    amxc_var_add(cstring_t, &list_of_devices, "myport");
+    // EXPECT port to be searched and retrieved, where the latter yields an error
+    amxc_var_new(&list_of_ports);
+    amxc_var_set_type(list_of_ports, AMXC_VAR_ID_LIST);
+    amxc_var_add(cstring_t, list_of_ports, "myport");
     expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 777");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
-    will_return(__wrap_gmap_devices_find, &list_of_devices);
+    will_return(__wrap_gmap_devices_find, list_of_ports);
     expect_string(__wrap_gmap_device_get, key, "myport");
     will_return(__wrap_gmap_device_get, NULL); // <-- the error
 
@@ -170,6 +154,4 @@ void test_gmap_eth_dev_get_interface__error_in_get(UNUSED void** state) {
 
     // THEN we get nothing back
     assert_null(port_fields_output);
-
-    amxc_var_clean(&list_of_devices);
 }

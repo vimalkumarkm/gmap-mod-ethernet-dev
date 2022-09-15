@@ -138,11 +138,12 @@
 **********************************************************/
 
 typedef struct lease_info {
+    /** key of device in gmap */
+    amxc_string_t* identifier_key;
     /** MAC in uppercase notation */
     char mac_value[MAC_MAX_LENGTH];
     char ip_value[IP_MAX_LENGTH];
-    /** key of device in gmap */
-    amxc_string_t* identifier_key;
+
     bool active;
     bool reserved;
     amxc_string_t* friendly_name;
@@ -707,7 +708,7 @@ exit:
 
 amxd_status_t gmap_dhcp_handle_lease_msg(const amxc_var_t* const lease, bool active) {
     amxd_status_t status = amxd_status_ok;
-    lease_info_t lease_info;
+    lease_info_t lease_info = {0};
     const cstring_t notification_event = NULL;
     amxc_string_new(&(lease_info.friendly_name), 0);
     amxc_string_new(&(lease_info.identifier_key), 0);

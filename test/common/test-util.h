@@ -64,13 +64,38 @@
 
 #include <amxc/amxc.h>
 
+#include <stdarg.h> // needed for cmocka
+#include <setjmp.h> // needed for cmocka
+#include <unistd.h> // needed for cmocka
+#include <cmocka.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+typedef struct {
+    const char* key1;
+    const char* value1string;
+    const char* key2;
+    const char* value2string;
+} test_util_simple_fields_t;
+
 void test_util_handle_events();
 amxc_var_t* test_util_read_json_from_file(const char* fname);
 amxc_var_t* test_util_create_port(const char* port_key, const char* bssid);
+void test_util_expect_search_port(const char* port_name, amxc_var_t* port);
+void test_util_parse_odl(const char* odl_file_name);
+
+/**
+ * Checks if value in @ref amxc_var_t is as expected in a @ref expect_check
+ *
+ * @implements @ref CheckParameterValue
+ *
+ * @param value: of type @ref amxc_var_t
+ * @param check_value_data: of type @ref test_util_simple_fields_t
+ */
+int test_util_check_fields(const LargestIntegralType value,
+                           const LargestIntegralType check_value_data);
 
 #ifdef __cplusplus
 }

@@ -37,20 +37,8 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_devices_findByMac \
             gmap_query_open_ext \
             gmap_query_close \
+            gmap_device_setActive \
+            gmap_device_clearTag \
 			amxb_be_who_has \
-			mnl_nlmsg_get_payload_len \
-			mnl_nlmsg_get_payload \
-			mnl_attr_parse \
-			mnl_attr_get_payload \
-			mnl_attr_get_payload \
-			mnl_socket_open \
-			mnl_socket_bind \
-			mnl_socket_close \
-			mnl_socket_get_fd \
-			mnl_socket_close \
-			mnl_attr_type_valid \
-			mnl_socket_recvfrom \
-			mnl_socket_sendto \
-			mnl_cb_run \
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

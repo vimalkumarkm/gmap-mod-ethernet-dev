@@ -76,13 +76,14 @@
 #include <setjmp.h>
 #include <unistd.h>
 #include <cmocka.h>
+#include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev_netdev.h"
+#include "test-setup.h"
+#include <string.h>
 
 void test_util_handle_events() {
-    printf("Handling events ");
     while(amxp_signal_read() == 0) {
-        printf(".");
     }
-    printf("\n");
 }
 
 /**
@@ -129,8 +130,55 @@ amxc_var_t* test_util_create_port(const char* port_key, const char* bssid) {
     amxc_var_new(&port);
     amxc_var_set_type(port, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, port, "Key", port_key);
+    amxc_var_add_key(cstring_t, port, "NetDevName", "someNetDevName");
     if(bssid) {
         amxc_var_add_key(cstring_t, port, "BSSID", bssid);
     }
     return port;
+}
+
+/**
+ *
+ * @param port NULL if port will not be found.
+ */
+void test_util_expect_search_port(const char* port_key, amxc_var_t* port) {
+    assert_true((port_key == NULL) == (port == NULL));
+
+    amxc_var_t* list_of_ports = NULL;
+    amxc_var_new(&list_of_ports);
+    // find:
+    amxc_var_set_type(list_of_ports, AMXC_VAR_ID_LIST);
+    if(port_key != NULL) {
+        amxc_var_add(cstring_t, list_of_ports, port_key);
+    }
+    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
+    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
+    will_return(__wrap_gmap_devices_find, list_of_ports);
+    // get port:
+    if(port_key != NULL) {
+        expect_string(__wrap_gmap_device_get, key, port_key);
+        will_return(__wrap_gmap_device_get, port);
+    }
+}
+
+void test_util_parse_odl(const char* odl_file_name) {
+    amxd_object_t* root_obj = amxd_dm_get_root(get_dummy_dm());
+    if(0 != amxo_parser_parse_file(get_dummy_parser(), odl_file_name, root_obj)) {
+        fail_msg("PARSER MESSAGE = %s", amxc_string_get(&get_dummy_parser()->msg, 0));
+    }
+}
+
+int test_util_check_fields(const LargestIntegralType value,
+                           const LargestIntegralType check_value_data) {
+    amxc_var_t* values = (void*) value;
+    test_util_simple_fields_t* expected_values = (void*) check_value_data;
+
+    const char* actual_value1 = GET_CHAR(values, expected_values->key1);
+    const char* actual_value2 = GET_CHAR(values, expected_values->key2);
+    if((0 == strcmp(actual_value1, expected_values->value1string))
+       && (0 == strcmp(actual_value2, expected_values->value2string))) {
+        return 1;
+    } else {
+        return 0;
+    }
 }

@@ -1,0 +1,8 @@
+
+%populate {
+    object NetDev.Link.myport.BridgeTable {
+        instance add(){
+            parameter MACAddress = "33:33:33:33:33:33";
+        }
+    }
+}

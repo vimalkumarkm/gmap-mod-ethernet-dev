@@ -60,25 +60,34 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_NETLINK_H__)
-#define __GMAP_ETH_DEV_NETLINK_H__
-
-#include <amxc/amxc.h>
-#define GMAP_ETH_DEV_NETLINK_PRIVATE __attribute__((visibility("hidden")))
-
+#if !defined(__GMAP_ETH_DEV_NETDEV_H__)
+#define __GMAP_ETH_DEV_NETDEV_H__
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-void GMAP_ETH_DEV_NETLINK_PRIVATE gmap_eth_dev_netlink_init(void);
-void GMAP_ETH_DEV_NETLINK_PRIVATE gmap_eth_dev_netlink_stop(void);
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <stdbool.h>
+#include <stdint.h>
 
-void GMAP_ETH_DEV_NETLINK_PRIVATE gmap_eth_dev_netlink_create_or_update_device(const char* const mac, amxc_var_t* values,
-                                                                               bool active, uint32_t netdev_idx, const amxc_var_t* local_intf);
+typedef struct gmap_eth_dev_netdev gmap_eth_dev_netdev_t;
+
+void PRIVATE gmap_eth_dev_netdev_new(gmap_eth_dev_netdev_t** netdev);
+void PRIVATE gmap_eth_dev_netdev_delete(gmap_eth_dev_netdev_t** netdev);
+
+void PRIVATE gmap_eth_dev_netdev_create_or_update_device(gmap_eth_dev_netdev_t* netdev, const char* const mac,
+                                                         bool active, uint32_t netdev_idx);
+
+/**
+ *
+ * @return htable: key is device's mac, value is port's netdev-index. Can return NULL on error.
+ */
+amxc_htable_t* PRIVATE gmap_eth_dev_netdev_macs_for_port(uint32_t port_netdev_index);
+uint32_t gmap_eth_dev_netdev_index_of_path(const char* path_string);
 
 #ifdef __cplusplus
 }
 #endif
-
-#endif // __GMAP_ETH_DEV_NETLINK_H__
+#endif

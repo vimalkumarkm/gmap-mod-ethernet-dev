@@ -69,6 +69,7 @@
 #include "mock.h"
 #include "test-setup.h"
 #include "test-util.h"
+#include "gmap_eth_dev_priv.h"
 
 
 static amxd_dm_t dm;
@@ -87,9 +88,7 @@ amxb_bus_ctx_t* get_dummy_bus_ctx(void) {
     return bus_ctx;
 }
 
-
-int test_setup(UNUSED void** state) {
-    printf("test setup\n");
+int test_setup_without_component_init(UNUSED void** main) {
     sahTraceOpen("test", TRACE_TYPE_STDERR);
     sahTraceSetLevel(TRACE_LEVEL_ERROR);
     sahTraceSetTimeFormat(TRACE_TIME_APP_SECONDS);
@@ -104,6 +103,8 @@ int test_setup(UNUSED void** state) {
     amxo_connection_add(&parser, amxb_get_fd(bus_ctx), connection_read,
                         "dummy:/tmp/dummy.sock", AMXO_BUS, bus_ctx);
 
+    amxb_register(bus_ctx, &dm);
+
     _dummy_main(0, &dm, &parser);
 
     test_util_handle_events();
@@ -111,8 +112,21 @@ int test_setup(UNUSED void** state) {
     return 0;
 }
 
+int test_setup(UNUSED void** state) {
+    test_setup_without_component_init(state);
+
+    will_return(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
+    expect_any(__wrap_gmap_query_open_ext, expression);
+    will_return(__wrap_gmap_query_open_ext, NULL);
+    assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));
+
+    test_util_handle_events();
+
+    return 0;
+}
+
 int test_teardown(UNUSED void** state) {
-    printf("test teardown\n");
+    gmap_eth_dev_cleanup();
     amxd_dm_clean(&dm);
     amxo_parser_clean(&parser);
     test_unregister_dummy_be();

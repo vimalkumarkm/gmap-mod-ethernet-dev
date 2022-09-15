@@ -73,9 +73,8 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        //cmocka_unit_test(null_test_success),
         cmocka_unit_test(test_gmap_eth_dev_init_success),
     };
 
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+    return cmocka_run_group_tests(tests, NULL, NULL);
 }

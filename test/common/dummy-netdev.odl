@@ -1,0 +1,15 @@
+%define {
+    object NetDev {
+        read-only object Link[] {
+            %unique %key string Alias;
+            read-only int32 Index;
+            
+            read-only string Kind = "undefined";
+
+            /* normally behind a mib */
+            object BridgeTable[] {
+                read-only string MACAddress;
+            }
+        }
+    }
+}

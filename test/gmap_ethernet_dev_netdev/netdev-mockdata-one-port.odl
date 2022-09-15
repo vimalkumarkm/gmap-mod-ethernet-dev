@@ -1,0 +1,7 @@
+%populate {
+    object NetDev.Link {
+        instance add(123, "myport") {
+            parameter Kind = "bridge_port";
+        }
+    }
+}

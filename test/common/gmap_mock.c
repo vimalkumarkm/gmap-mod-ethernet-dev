@@ -67,9 +67,8 @@
 #include <string.h>
 
 #include <amxb/amxb_types.h>
-#include <libmnl/libmnl.h>
-#include <linux/netlink.h>
 #include <unistd.h>
+#include <malloc.h>
 
 #include "mock.h"
 
@@ -122,13 +121,16 @@ bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
                                               const char* tags, UNUSED bool persistent,
                                               UNUSED const char* default_name, amxc_var_t* values) {
 
-
-    const mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata =
-        (const mock_gmap_devices_createDeviceOrGetKey_mockdata_t*) mock();
+    bool will_return_success = false;
+    mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata =
+        (mock_gmap_devices_createDeviceOrGetKey_mockdata_t*) mock();
     assert_non_null(mockdata);
     assert_non_null(target_key);
     check_expected(mac);
-    check_expected(tags);
+
+    if(mockdata->expected_tags != NULL) {
+        assert_string_equal(tags, mockdata->expected_tags);
+    }
     if(target_exists) {
         *target_exists = mockdata->will_return_already_exists;
     }
@@ -139,7 +141,18 @@ bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
         assert_string_equal(mockdata->expected_value_string1, actual_value);
     }
 
-    return mockdata->will_return_success;
+    will_return_success = mockdata->will_return_success;
+    free(mockdata);
+
+    return will_return_success;
+}
+
+void mock_gmap_expect_createDeviceOrGetKey(const char* mac, const mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata) {
+    assert_non_null(mockdata);
+    mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata_copy = calloc(1, sizeof(mock_gmap_devices_createDeviceOrGetKey_mockdata_t));
+    *mockdata_copy = *mockdata;
+    will_return(__wrap_gmap_devices_createDeviceOrGetKey, mockdata_copy);
+    expect_string(__wrap_gmap_devices_createDeviceOrGetKey, mac, mac);
 }
 
 bool __wrap_gmap_devices_find(const char* expression, uint32_t flags, amxc_var_t* ret) {
@@ -153,6 +166,7 @@ bool __wrap_gmap_devices_find(const char* expression, uint32_t flags, amxc_var_t
         assert_non_null(devices_list);
         amxc_var_set_type(ret, AMXC_VAR_ID_LIST);
         amxc_var_add(amxc_llist_t, ret, devices_list);
+        amxc_var_delete(&devices_var_list);
         return true;
     }
 }
@@ -162,78 +176,12 @@ char* __wrap_gmap_devices_findByMac(const char* mac) {
     return (char*) mock();
 }
 
-bool __wrap_gmap_device_setTag(const char* key, UNUSED const char* tags, UNUSED const char* expression, UNUSED gmap_traverse_mode_t mode) {
+bool __wrap_gmap_device_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode) {
     check_expected(key);
     check_expected(tags);
     check_expected(expression);
     check_expected(mode);
     return true;
-}
-
-size_t __wrap_mnl_nlmsg_get_payload_len(UNUSED const struct nlmsghdr* nlh) {
-    size_t len = 0;
-    return len;
-}
-
-void* __wrap_mnl_nlmsg_get_payload(UNUSED const struct nlmsghdr* nlh) {
-    return NULL;
-}
-
-int __wrap_mnl_attr_parse(UNUSED const struct nlmsghdr* nlh,
-                          UNUSED unsigned int offset,
-                          UNUSED mnl_attr_cb_t cb,
-                          UNUSED void* data) {
-    return 0;
-}
-
-void* __wrap_mnl_attr_get_payload(UNUSED const struct nlattr* attr) {
-    return NULL;
-}
-
-struct mnl_socket* __wrap_mnl_socket_open(UNUSED int bus) {
-    return NULL;
-}
-
-int __wrap_mnl_socket_bind(UNUSED struct mnl_socket* nl,
-                           UNUSED unsigned int groups,
-                           UNUSED pid_t pid) {
-    return 0;
-}
-
-int __wrap_mnl_socket_close(UNUSED struct mnl_socket* nl) {
-    return 0;
-}
-
-int __wrap_mnl_socket_get_fd(UNUSED const struct mnl_socket* nl) {
-    return 0;
-}
-
-int __wrap_mnl_attr_type_valid(UNUSED const struct nlattr* attr,
-                               UNUSED uint16_t maxtype) {
-    return 0;
-}
-
-ssize_t __wrap_mnl_socket_recvfrom(UNUSED const struct mnl_socket* nl,
-                                   UNUSED void* buf,
-                                   UNUSED size_t siz) {
-    ssize_t size = 0;
-    return size;
-}
-
-ssize_t __wrap_mnl_socket_sendto(UNUSED const struct mnl_socket* nl,
-                                 UNUSED const void* req,
-                                 UNUSED size_t siz) {
-    ssize_t size = 0;
-    return size;
-}
-
-int __wrap_mnl_cb_run(UNUSED const void* buf,
-                      UNUSED size_t numbytes,
-                      UNUSED unsigned int seq,
-                      UNUSED unsigned int portid,
-                      UNUSED mnl_cb_t cb_data,
-                      UNUSED void* data) {
-    return 0;
 }
 
 bool __wrap_gmap_devices_setLink(const char* upper,
@@ -242,7 +190,14 @@ bool __wrap_gmap_devices_setLink(const char* upper,
     check_expected(upper);
     check_expected(lower);
     check_expected(type);
-    return false;
+    return true;
+}
+
+void mock_gmap_expect_devices_setLink(const char* upper, const char* lower, const char* type) {
+    expect_string(__wrap_gmap_devices_setLink, upper, upper);
+    expect_string(__wrap_gmap_devices_setLink, lower, lower);
+    assert_true(type != NULL && (0 == strcmp("ethernet", type) || 0 == strcmp("wifi", type)));
+    expect_string(__wrap_gmap_devices_setLink, type, type);
 }
 
 bool __wrap_gmap_devices_unlink(const char* upper,
@@ -276,4 +231,28 @@ amxb_bus_ctx_t* __wrap_amxb_be_who_has(UNUSED const char* object_path) {
     amxb_bus_ctx_t* rv = NULL;
     rv = (amxb_bus_ctx_t*) mock();
     return rv;
+}
+
+
+bool __wrap_gmap_device_setActive(const char* key, bool value) {
+    bool rv = mock();
+    check_expected(key);
+    check_expected(value);
+    return rv;
+}
+
+void mock_gmap_expect_setActive(const char* expect_key, bool expect_value, bool return_value) {
+
+    expect_string(__wrap_gmap_device_setActive, key, expect_key);
+    expect_value(__wrap_gmap_device_setActive, value, expect_value);
+
+    will_return(__wrap_gmap_device_setActive, return_value);
+}
+
+bool __wrap_gmap_device_clearTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode) {
+    check_expected(key);
+    check_expected(tags);
+    check_expected(expression);
+    check_expected(mode);
+    return true;
 }

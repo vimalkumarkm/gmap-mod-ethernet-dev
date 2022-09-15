@@ -68,7 +68,6 @@ You could install all tools needed for testing and developing on your local mach
 - [libamxp](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxp)
 - [libamxb](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxb)
 - [libamxo](https://gitlab.com/prpl-foundation/components/ambiorix/libraries/libamxo)
-- [libmnl](https://git.netfilter.org/libmnl/)
 - [libgmap-client](https://gitlab.com/prpl-foundation/components/gmap/libraries/libgmap-client)
 - [libsahtrace](https://gitlab.com/soft.at.home/logging/libsahtrace)
 
@@ -95,7 +94,6 @@ You could install all tools needed for testing and developing on your local mach
     sudo apt install libamxp
     sudo apt install libamxb
     sudo apt install libamxo
-    sudo apt install libmnl-dev
     sudo apt install libgmap-client
     sudo apt install sah-lib-sahtrace-dev
     ```
@@ -120,4 +118,4 @@ cd ~/amx/gmap/applications/gmap-mod-ethernet-dev
 sudo -E make install
 ```
 ## Startup script
-gmap-mod-ethernet-dev will be started by the startup script of gmap-server
+gmap-mod-ethernet-dev will be started by the startup script of gmap-client

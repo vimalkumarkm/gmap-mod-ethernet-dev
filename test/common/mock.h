@@ -71,9 +71,7 @@ extern "C" {
 #include <amxb/amxb_be.h>
 #include <amxo/amxo.h>
 
-#include <libmnl/libmnl.h>
 #include <gmap/gmap.h>
-#include <linux/netlink.h>
 #include <stdint.h>
 #include <unistd.h>
 
@@ -105,6 +103,7 @@ typedef struct {
     bool will_return_success;
     const char* expected_key1;
     const char* expected_value_string1;
+    const char* expected_tags;
 } mock_gmap_devices_createDeviceOrGetKey_mockdata_t;
 
 /**
@@ -128,7 +127,7 @@ bool __wrap_gmap_devices_createDevice_ext(const char* key,
 
 /**
  *
- * `mock()` value is of type @ref mock_gmap_devices_createDeviceOrGetKey_mockdata_t.
+ * `mock()` value is of type @ref mock_gmap_devices_createDeviceOrGetKey_mockdata_t and freed by callee.
  */
 bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
                                               bool* target_exists,
@@ -137,9 +136,11 @@ bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
                                               const char* tags, bool persistent,
                                               const char* default_name, amxc_var_t* values);
 
+void mock_gmap_expect_createDeviceOrGetKey(const char* mac, const mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata);
+
 /**
  *
- * `mock()` value is copied and must be of type @ref amxc_var_t of type @ref AMXC_VAR_ID_LIST with
+ * `mock()` value is freed and must be of type @ref amxc_var_t of type @ref AMXC_VAR_ID_LIST with
  *   items of type @ref AMXC_VAR_ID_CSTRING.
  *
  * Contrary to the above but consistent with actual implementation,
@@ -152,36 +153,20 @@ char* __wrap_gmap_devices_findByMac(const char* mac);
 
 bool __wrap_gmap_device_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
-size_t __wrap_mnl_nlmsg_get_payload_len(UNUSED const struct nlmsghdr* nlh);
-void* __wrap_mnl_nlmsg_get_payload(UNUSED const struct nlmsghdr* nlh);
-int __wrap_mnl_attr_parse(UNUSED const struct nlmsghdr* nlh,
-                          UNUSED unsigned int offset, UNUSED mnl_attr_cb_t cb,
-                          UNUSED void* data);
-void* __wrap_mnl_attr_get_payload(UNUSED const struct nlattr* attr);
-struct mnl_socket* __wrap_mnl_socket_open(UNUSED int bus);
-int __wrap_mnl_socket_bind(UNUSED struct mnl_socket* nl,
-                           UNUSED unsigned int groups, UNUSED pid_t pid);
-int __wrap_mnl_socket_close(UNUSED struct mnl_socket* nl);
-int __wrap_mnl_socket_get_fd(UNUSED const struct mnl_socket* nl);
-int __wrap_mnl_attr_type_valid(UNUSED const struct nlattr* attr,
-                               UNUSED uint16_t maxtype);
-ssize_t __wrap_mnl_socket_recvfrom(UNUSED const struct mnl_socket* nl,
-                                   UNUSED void* buf, UNUSED size_t siz);
-ssize_t __wrap_mnl_socket_sendto(UNUSED const struct mnl_socket* nl,
-                                 UNUSED const void* req, UNUSED size_t siz);
-int __wrap_mnl_cb_run(UNUSED const void* buf, UNUSED size_t numbytes,
-                      UNUSED unsigned int seq, UNUSED unsigned int portid,
-                      UNUSED mnl_cb_t cb_data, UNUSED void* data);
 bool __wrap_gmap_devices_setLink(UNUSED const char* upper,
                                  UNUSED const char* lower,
                                  UNUSED const char* type);
+void mock_gmap_expect_devices_setLink(const char* upper, const char* lower, const char* type);
 bool __wrap_gmap_devices_unlink(const char* upper,
                                 const char* lower);
 gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, const char* name,
                                          gmap_query_cb_t fn, void* user_data);
 void __wrap_gmap_query_close(gmap_query_t* query);
 amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, uint32_t family, const char* address);
+bool __wrap_gmap_device_setActive(const char* key, bool value);
+void mock_gmap_expect_setActive(const char* expect_key, bool expect_value, bool return_value);
 amxb_bus_ctx_t* __wrap_amxb_be_who_has(UNUSED const char* object_path);
+bool __wrap_gmap_device_clearTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
 #ifdef __cplusplus
 }
