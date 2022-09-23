@@ -60,35 +60,66 @@
 **
 ****************************************************************************/
 
-#include "gmap_eth_dev_priv.h"
-#include <amxc/amxc_htable.h>
+#include "gmap_eth_dev_util.h"
+#include "gmap_eth_dev_includes.h"
+#include <amxc/amxc_macros.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+#include <string.h>
 
-void ip_macBytes2macString(const unsigned char* mac, char* mac_str) {
+void gmap_eth_dev_util_mac_bytes_to_string(const unsigned char* mac, char* mac_str) {
     snprintf(mac_str, 18, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2],
              mac[3], mac[4], mac[5]);
 }
 
-bool ip_device_is_reachable(const amxc_htable_t* device GMAP_ETH_DEV_UNUSED,
-                            uint32_t family_id GMAP_ETH_DEV_UNUSED,
-                            const char* address GMAP_ETH_DEV_UNUSED) {
-    return true;
+static char* s_netdev_index_to_gmap_key(uint32_t netdev_index) {
+    amxc_var_t ret;
+    bool ok = false;
+    int snprintf_ret = -1;
+    char query[64] = {0};
+    const char* key_const = NULL;
+    char* key = NULL;
+    amxc_var_init(&ret);
+
+    when_false(netdev_index != 0, exit);
+
+    snprintf_ret = snprintf(query, sizeof(query), "self interface && (eth || wifi) && .NetDevIndex == %" PRIu32, netdev_index);
+    ok = snprintf_ret >= 0 && snprintf_ret < (int) sizeof(query);
+    when_false_trace(ok, exit, ERROR, "Error formatting query");
+
+    ok = gmap_devices_find(query, GMAP_NO_ACTIONS, &ret);
+    when_false_trace(ok, exit, ERROR, "Gmap function invocation failed");
+
+    key_const = amxc_var_constcast(cstring_t, GETI_ARG(GETI_ARG(&ret, 0), 0));
+    when_null(key_const, exit);
+    key = strdup(key_const);
+
+exit:
+    amxc_var_clean(&ret);
+    return key;
 }
 
+amxc_var_t* gmap_eth_dev_util_get_gmap_device_fields(uint32_t netdev_index) {
+    char* key = NULL;
+    amxc_var_t* devlist = NULL;
+    amxc_var_t* dev_params_var = NULL;
+    when_false_trace(netdev_index > 0, exit, ERROR, "Invalid netdevidx %" PRIu32, netdev_index)
 
+    key = s_netdev_index_to_gmap_key(netdev_index);
+    if(key == NULL) {
+        return NULL;
+    }
 
-/*
- * copied from lib_gmap-extensions ipaddress.c
- */
-void ip_verify_address(const char* key GMAP_ETH_DEV_UNUSED,
-                       uint32_t ip_family GMAP_ETH_DEV_UNUSED,
-                       const char* ipaddress GMAP_ETH_DEV_UNUSED) {
+    devlist = gmap_device_get(key,
+                              GMAP_INCLUDE_LINKS |
+                              GMAP_NO_ACTIONS |
+                              GMAP_INCLUDE_ALTERNATIVES);
+    when_null_trace(devlist, exit, ERROR, "Error retrieving device fields. netdevidx=%" PRIu32, netdev_index)
+
+    dev_params_var = amxc_var_get_index(devlist, 0, AMXC_VAR_FLAG_COPY);
+
+exit:
+    amxc_var_delete(&devlist);
+    free(key);
+    return dev_params_var;
 }
-
-/*
- * copied from lib_gmap-extensions ipaddress.c
- */
-void ip_verify_addresses(const amxc_htable_t* device GMAP_ETH_DEV_UNUSED,
-                         uint32_t ip_family GMAP_ETH_DEV_UNUSED,
-                         const char* exclude_ip_address GMAP_ETH_DEV_UNUSED) {
-}
-

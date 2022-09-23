@@ -66,7 +66,7 @@
 #include <cmocka.h>
 
  #include <fcntl.h>
-#include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev_entrypoint.h"
 #include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h
 #include "amxj/amxj_variant.h"
 #include "amxd/amxd_object_event.h"
@@ -75,7 +75,7 @@
 
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
-#include "../common/mock.h"
+#include "../common/mock_gmap.h"
 #include "test_scenario_lease.h"
 
 void test_gmap_eth_dev_scenario_lease_new(UNUSED void** state) {

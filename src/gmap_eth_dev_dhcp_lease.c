@@ -66,8 +66,8 @@
 
 #include <string.h>
 
-#include "gmap_eth_dev_priv.h"
 #include "gmap_eth_dev_dhcp_lease.h"
+#include "gmap_eth_dev_includes.h"
 #include <gmap/gmap_devices.h>
 #include <ctype.h>
 #include <debug/sahtrace.h>
@@ -76,6 +76,9 @@
 #include <amxb/amxb.h>
 #include <arpa/inet.h>
 #include <v4v6option.h>
+#include <stdlib.h>
+#include <gmap/gmap.h>
+#include <gmap/gmap_devices_flags.h>
 
 /**********************************************************
 * Macro definitions
@@ -132,6 +135,8 @@
 #ifndef when_null_status
 #define when_null_status(x, l, c) if((x) == NULL) { c; goto l; }
 #endif
+
+#define ME_DHCP ME
 
 /**********************************************************
 * Type definitions

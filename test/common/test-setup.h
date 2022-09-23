@@ -64,6 +64,7 @@
 #include <amxc/amxc_lqueue.h>
 #include <amxp/amxp_signal.h>
 #include <amxd/amxd_dm.h>
+#include <amxp/amxp_slot.h> // needed by amxb_types.h.
 #include <amxb/amxb_types.h>
 #include <amxb/amxb_register.h>
 #include <amxc/amxc.h>

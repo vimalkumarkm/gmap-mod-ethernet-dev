@@ -85,7 +85,11 @@ void PRIVATE gmap_eth_dev_netdev_create_or_update_device(gmap_eth_dev_netdev_t* 
  * @return htable: key is device's mac, value is port's netdev-index. Can return NULL on error.
  */
 amxc_htable_t* PRIVATE gmap_eth_dev_netdev_macs_for_port(uint32_t port_netdev_index);
-uint32_t gmap_eth_dev_netdev_index_of_path(const char* path_string);
+
+/**
+ * Convert e.g. "NetDev.Link.11.BridgeTable.1." into 11.
+ */
+uint32_t PRIVATE gmap_eth_dev_netdev_index_of_path(const char* path_string);
 
 #ifdef __cplusplus
 }

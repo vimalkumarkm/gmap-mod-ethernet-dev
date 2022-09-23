@@ -76,10 +76,10 @@
 #include <setjmp.h>
 #include <unistd.h>
 #include <cmocka.h>
-#include "gmap_eth_dev_priv.h"
 #include "gmap_eth_dev_netdev.h"
 #include "test-setup.h"
 #include <string.h>
+#include <gmap/gmap_devices_flags.h>
 
 void test_util_handle_events() {
     while(amxp_signal_read() == 0) {

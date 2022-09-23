@@ -66,10 +66,11 @@
 #include <cmocka.h>
 #include <debug/sahtrace.h>
 
-#include "mock.h"
+#include "dummy_backend.h"
+#include "dummy.h"
 #include "test-setup.h"
 #include "test-util.h"
-#include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev.h"
 
 
 static amxd_dm_t dm;

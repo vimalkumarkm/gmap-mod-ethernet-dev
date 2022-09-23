@@ -63,12 +63,12 @@
 #include <setjmp.h>
 #include <unistd.h>
 #include <cmocka.h>
-#include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev.h"
 
 #include "../common/test-setup.h"
 #include "test_start_stop.h"
 
-void test_gmap_eth_dev_init_success(GMAP_ETH_DEV_UNUSED void** state) {
+void test_gmap_eth_dev_init_success(UNUSED void** state) {
 
     test_setup_without_component_init(state);
 

@@ -60,9 +60,10 @@
 **
 ****************************************************************************/
 
-#include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev.h"
 #include "gmap_eth_dev_netdev.h"
 #include "gmap_eth_dev_dhcp.h"
+#include "gmap_eth_dev_includes.h"
 
 #include <amxb/amxb_be_mngr.h>
 #include <amxb/amxb_connect.h>
@@ -85,7 +86,7 @@
 #include <string.h>
 
 
-typedef struct _gmap_eth_dev {
+typedef struct {
     amxd_dm_t* gmap_eth_dev_dm;     /** the gmap_eth_dev data model object */
     amxo_parser_t* parser;          /** the odl parser */
     amxb_bus_ctx_t* ctx;
@@ -94,60 +95,24 @@ typedef struct _gmap_eth_dev {
 
 static gmap_eth_dev_t gmap_eth_dev;
 
-static void gmap_eth_dev_on_delete_fd(GMAP_ETH_DEV_UNUSED const char* sig_name,
-                                      const amxc_var_t* const data,
-                                      GMAP_ETH_DEV_UNUSED void* const priv) {
-    int fd = -1;
-    if(amxc_var_type_of(data) != AMXC_VAR_ID_FD) {
-        goto leave;
-    }
-
-    fd = amxc_var_dyncast(fd_t, data);
-    if(fd != amxb_get_fd(gmap_eth_dev.ctx)) {
-        goto leave;
-    }
-
-    SAH_TRACEZ_WARNING(ME, "Current active connection is closed");
-    gmap_eth_dev.ctx = amxb_be_who_has("Devices.Device");
-    gmap_client_init(gmap_eth_dev.ctx);
-    if(gmap_eth_dev.ctx == NULL) {
-        SAH_TRACEZ_ERROR(ME, "No connection can provide 'Devices.Device'");
-    } else {
-        amxo_connection_t* con = amxo_connection_get(gmap_eth_dev.parser, amxb_get_fd(gmap_eth_dev.ctx));
-        (void) con;
-        SAH_TRACEZ_INFO(ME, "Switched to connection uri = %s", con->uri);
-    }
-
-leave:
-    return;
-}
-
 int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
-    int retval = 0;
-    amxo_connection_t* con = NULL;
+    int retval = -1;
+
+    when_false_trace(gmap_eth_dev.ctx == NULL, leave, ERROR, "Double init");
+
+    gmap_eth_dev.ctx = amxb_be_who_has("Devices.Device");
+    when_null_trace(gmap_eth_dev.ctx, leave, ERROR, "gMap data model not found 'Devices.Device' "
+                    "is gmap-server running?");
 
     gmap_eth_dev.gmap_eth_dev_dm = dm;
     gmap_eth_dev.parser = parser;
 
-    // register handler for remote-side connection closure.
-    amxp_slot_connect(NULL, "connection-deleted", NULL, gmap_eth_dev_on_delete_fd, NULL);
-
-    gmap_eth_dev.ctx = amxb_be_who_has("Devices.Device");
-    if(gmap_eth_dev.ctx == NULL) {
-        SAH_TRACEZ_ERROR(ME, "gMap data model not found 'Devices.Device'");
-        SAH_TRACEZ_ERROR(ME, "is gmap-server running?");
-        retval = -1;
-        goto leave;
-    }
-    con = amxo_connection_get(parser, amxb_get_fd(gmap_eth_dev.ctx));
-    (void) con;
-    SAH_TRACEZ_INFO(ME, "Connection uri = %s", con->uri);
-
     gmap_client_init(gmap_eth_dev.ctx);
 
-    gmap_dhcp_init();
+    gmap_eth_dev_dhcp_init();
 
     gmap_eth_dev_netdev_new(&gmap_eth_dev.netdev);
+    retval = 0;
 
 leave:
     return retval;
@@ -155,6 +120,10 @@ leave:
 
 void gmap_eth_dev_cleanup(void) {
     gmap_eth_dev_netdev_delete(&gmap_eth_dev.netdev);
+    gmap_eth_dev_dhcp_cleanup();
+    gmap_eth_dev.ctx = NULL;
+    gmap_eth_dev.gmap_eth_dev_dm = NULL;
+    gmap_eth_dev.parser = NULL;
 }
 
 amxd_dm_t* gmap_eth_dev_get_dm(void) {
@@ -170,57 +139,8 @@ amxb_bus_ctx_t* gmap_eth_dev_get_ctx(void) {
 }
 
 amxc_var_t* gmap_eth_dev_get_config(void) {
-    return &(gmap_eth_dev.parser->config);
-}
-
-static char* s_netdev_index_to_gmap_key(uint32_t netdev_index) {
-    amxc_var_t ret;
-    bool ok = false;
-    int snprintf_ret = -1;
-    char query[64] = {0};
-    const char* key_const = NULL;
-    char* key = NULL;
-    amxc_var_init(&ret);
-
-    when_false(netdev_index != 0, exit);
-
-    snprintf_ret = snprintf(query, sizeof(query), "self interface && (eth || wifi) && .NetDevIndex == %" PRIu32, netdev_index);
-    ok = snprintf_ret >= 0 && snprintf_ret < (int) sizeof(query);
-    when_false_trace(ok, exit, ERROR, "Error formatting query");
-
-    ok = gmap_devices_find(query, GMAP_NO_ACTIONS, &ret);
-    when_false_trace(ok, exit, ERROR, "Gmap function invocation failed");
-
-    key_const = amxc_var_constcast(cstring_t, GETI_ARG(GETI_ARG(&ret, 0), 0));
-    when_null(key_const, exit);
-    key = strdup(key_const);
-
-exit:
-    amxc_var_clean(&ret);
-    return key;
-}
-
-amxc_var_t* gmap_eth_dev_get_interface(uint32_t index) {
-    char* key = NULL;
-    amxc_var_t* devlist = NULL;
-    amxc_var_t* dev_params_var = NULL;
-    when_false_trace(index > 0, exit, ERROR, "Invalid netdevidx %" PRIu32, index)
-
-    key = s_netdev_index_to_gmap_key(index);
-    if(key == NULL) {
+    if(gmap_eth_dev.parser == NULL) {
         return NULL;
     }
-
-    devlist = gmap_device_get(key,
-                              GMAP_INCLUDE_LINKS |
-                              GMAP_NO_ACTIONS |
-                              GMAP_INCLUDE_ALTERNATIVES);
-    when_null_trace(devlist, exit, ERROR, "Error retrieving device fields. netdevidx=%" PRIu32, index)
-
-    dev_params_var = amxc_var_get_index(devlist, 0, AMXC_VAR_FLAG_COPY);
-
-exit:
-    amxc_var_delete(&devlist);
-    free(key);
-    return dev_params_var;
+    return &(gmap_eth_dev.parser->config);
 }

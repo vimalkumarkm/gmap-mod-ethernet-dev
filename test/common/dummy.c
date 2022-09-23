@@ -60,12 +60,14 @@
 **
 ****************************************************************************/
 
+#include "dummy.h"
 #include <stdio.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
 
 #include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
 #include <amxp/amxp.h>
 
 #include <amxd/amxd_dm.h>
@@ -75,9 +77,6 @@
 #include <amxo/amxo.h>
 
 #include "test-util.h"
-#include "mock.h"
-
-#define UNUSED __attribute__((unused))
 
 typedef struct _dummy_app {
     amxd_dm_t* dm;

@@ -62,11 +62,14 @@
 
 #include "gmap_eth_dev_linker.h"
 #include "gmap_eth_dev_netdev.h"
+#include "gmap_eth_dev_includes.h"
+#include <amxc/amxc.h>
 #include <amxc/amxc_variant.h>
 #include <amxc/amxc_macros.h>
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 #include <stdbool.h>
+#include <gmap/gmap.h>
 
 struct gmap_eth_dev_linker {
     gmap_query_t* query;
@@ -164,7 +167,7 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
     if(port_fields_cached != NULL) {
         port_fields = port_fields_cached;
     } else {
-        port_fields_fresh = gmap_eth_dev_get_interface(port_netdev_idx);
+        port_fields_fresh = gmap_eth_dev_util_get_gmap_device_fields(port_netdev_idx);
         // It's possible the port exists in netdev but not yet in gmap.
         // In that case, we cannot link in gmap yet, so exit here.
         when_null(port_fields_fresh, exit);
@@ -195,7 +198,7 @@ void gmap_eth_dev_linker_unlink(gmap_eth_dev_linker_t* linker, uint32_t port_net
     when_str_empty_trace(dev_key, exit, ERROR, "EMPTY");
     when_false_trace(port_netdev_idx != 0, exit, ERROR, "Invalid argument");
 
-    port_fields = gmap_eth_dev_get_interface(port_netdev_idx);
+    port_fields = gmap_eth_dev_util_get_gmap_device_fields(port_netdev_idx);
     // Note: this can happen legitimately if gmap-mod-self has not populated the port in gmap yet.
     when_null_trace(port_fields, exit, WARNING, "Unlinking from non-existing port netdevidx=%" PRIu32, port_netdev_idx);
     port_key = GET_CHAR(port_fields, "Key");

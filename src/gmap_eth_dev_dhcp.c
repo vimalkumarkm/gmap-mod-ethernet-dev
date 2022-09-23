@@ -64,54 +64,54 @@
 * Include files
 **********************************************************/
 
-#include "gmap_eth_dev_priv.h"
 #include "gmap_eth_dev_dhcp.h"
+#include "gmap_eth_dev.h"
 #include "gmap_eth_dev_dhcp_lease.h"
+#include "gmap_eth_dev_includes.h"
 #include <amxb/amxb_subscribe.h>
 #include <amxd/amxd_object_event.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+#include <amxb/amxb.h>
 
-/**********************************************************
-* Macro definitions
-**********************************************************/
+static bool s_is_initialized = false;
 
-/**********************************************************
-* Type definitions
-**********************************************************/
+static void s_lease_new_callback(UNUSED const char* const sig_name, const amxc_var_t* const data, UNUSED void* const priv);
 
-/**********************************************************
-* Function Prototypes
-**********************************************************/
-
-static void gmap_dhcp_lease_new_callback(UNUSED const char* const sig_name, const amxc_var_t* const data, UNUSED void* const priv);
-
-/**********************************************************
-* Functions
-**********************************************************/
-
-int gmap_dhcp_init(void) {
-
+int gmap_eth_dev_dhcp_init(void) {
     int status = -1;
     const char* expression = "notification in ['lease:new', 'lease:remove']";
 
-    /* SUBSCRIBE */
-    if(gmap_eth_dev_get_ctx() == NULL) {
-        SAH_TRACEZ_ERROR(ME_DHCP, "No gmap ctx found, cannot subscribe");
-        goto exit;
-    }
+    when_false_trace(!s_is_initialized, exit, ERROR, "Double init");
 
-    status = amxb_subscribe(gmap_eth_dev_get_ctx(), "DHCPv4.Server.", expression, gmap_dhcp_lease_new_callback, NULL);
+    /* SUBSCRIBE */
+    when_null_trace(gmap_eth_dev_get_ctx(), exit, ERROR, "No gmap ctx found, cannot subscribe");
+
+    status = amxb_subscribe(gmap_eth_dev_get_ctx(), "DHCPv4.Server.", expression, s_lease_new_callback, NULL);
     if(status == AMXB_STATUS_OK) {
-        SAH_TRACEZ_INFO(ME_DHCP, "Successfully subscribed to DHCPv4.Server");
+        SAH_TRACEZ_INFO(ME, "Successfully subscribed to DHCPv4.Server");
+        s_is_initialized = true;
     } else {
-        SAH_TRACEZ_ERROR(ME_DHCP, "Failt to subscribe to DHCPv4.Server, exit error: %i", status);
+        SAH_TRACEZ_ERROR(ME, "Failed to subscribe to DHCPv4.Server, exit error: %i", status);
     }
 exit:
     return status;
 }
 
-static void gmap_dhcp_lease_new_callback(UNUSED const char* const sig_name,
-                                         const amxc_var_t* const data,
-                                         UNUSED void* const priv) {
+void gmap_eth_dev_dhcp_cleanup(void) {
+    when_false(s_is_initialized, exit);
+
+    amxb_unsubscribe(gmap_eth_dev_get_ctx(), "DHCPv4.Server.", s_lease_new_callback, NULL);
+
+    s_is_initialized = false;
+
+exit:
+    return;
+}
+
+static void s_lease_new_callback(UNUSED const char* const sig_name,
+                                 const amxc_var_t* const data,
+                                 UNUSED void* const priv) {
 
     if(data != NULL) {
         gmap_dhcp_handle_lease_msg(data, true);

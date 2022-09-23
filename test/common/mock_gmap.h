@@ -57,8 +57,8 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#if !defined(__GMAP_ETH_DEV_MOCK_H__)
-#define __GMAP_ETH_DEV_MOCK_H__
+#if !defined(__GMAP_ETH_DEV_MOCK_GMAP_H__)
+#define __GMAP_ETH_DEV_MOCK_GMAP_H__
 
 #ifdef __cplusplus
 extern "C" {
@@ -79,19 +79,6 @@ extern "C" {
 #include <stddef.h>
 #include <setjmp.h>
 #include <cmocka.h>
-
-#define UNUSED __attribute__((unused))
-
-// dummy backend functions
-int test_register_dummy_be(void);
-int test_unregister_dummy_be(void);
-void connection_read(UNUSED int fd, UNUSED void* priv);
-
-int _dummy_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
-amxd_status_t dummy_function(UNUSED amxd_object_t* object,
-                             amxd_function_t* func, UNUSED amxc_var_t* args,
-                             amxc_var_t* ret);
-void dummy_set_file(const char* function, const char* file);
 
 /**
  * Transparent type.
@@ -153,23 +140,30 @@ char* __wrap_gmap_devices_findByMac(const char* mac);
 
 bool __wrap_gmap_device_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
-bool __wrap_gmap_devices_setLink(UNUSED const char* upper,
-                                 UNUSED const char* lower,
-                                 UNUSED const char* type);
+bool __wrap_gmap_devices_setLink(const char* upper,
+                                 const char* lower,
+                                 const char* type);
+
 void mock_gmap_expect_devices_setLink(const char* upper, const char* lower, const char* type);
+
 bool __wrap_gmap_devices_unlink(const char* upper,
                                 const char* lower);
+
 gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, const char* name,
                                          gmap_query_cb_t fn, void* user_data);
+
 void __wrap_gmap_query_close(gmap_query_t* query);
+
 amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, uint32_t family, const char* address);
+
 bool __wrap_gmap_device_setActive(const char* key, bool value);
+
 void mock_gmap_expect_setActive(const char* expect_key, bool expect_value, bool return_value);
-amxb_bus_ctx_t* __wrap_amxb_be_who_has(UNUSED const char* object_path);
+
 bool __wrap_gmap_device_clearTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __GMAP_ETH_DEV_MOCK_H__
+#endif

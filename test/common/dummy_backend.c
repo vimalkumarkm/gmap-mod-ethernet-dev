@@ -59,9 +59,9 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdlib.h>
 
-#include "mock.h"
+#include "dummy_backend.h"
+#include <stdlib.h>
 #include <amxc/amxc_macros.h>
 #include "test-setup.h"
 
@@ -219,4 +219,10 @@ int test_unregister_dummy_be(void) {
 
 void connection_read(UNUSED int fd, UNUSED void* priv) {
     // Do nothing
+}
+
+amxb_bus_ctx_t* __wrap_amxb_be_who_has(UNUSED const char* object_path) {
+    amxb_bus_ctx_t* rv = NULL;
+    rv = (amxb_bus_ctx_t*) mock();
+    return rv;
 }

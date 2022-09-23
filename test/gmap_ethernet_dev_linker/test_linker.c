@@ -66,7 +66,6 @@
 #include <cmocka.h>
 
  #include <fcntl.h>
-#include "gmap_eth_dev_priv.h"
 #include "gmap_eth_dev_linker.h"
 #include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h
 #include "amxj/amxj_variant.h"
@@ -77,7 +76,7 @@
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
 #include "test_linker.h"
-#include "../common/mock.h"
+#include "../common/mock_gmap.h"
 
 static gmap_eth_dev_linker_t* s_create_linker(gmap_query_t* query) {
     gmap_eth_dev_linker_t* linker = NULL;

@@ -65,7 +65,6 @@
 #include <stddef.h>
 #include <cmocka.h>
 
-#include "../common/mock.h"
 #include "../common/test-setup.h"
 
 #include "test_start_stop.h"

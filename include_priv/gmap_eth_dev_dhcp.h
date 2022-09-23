@@ -69,7 +69,8 @@ extern "C" {
 
 #include <amxc/amxc_macros.h>
 
-int PRIVATE gmap_dhcp_init(void);
+int PRIVATE gmap_eth_dev_dhcp_init(void);
+void PRIVATE gmap_eth_dev_dhcp_cleanup(void);
 
 #ifdef __cplusplus
 }

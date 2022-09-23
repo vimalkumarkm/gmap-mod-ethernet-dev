@@ -64,7 +64,8 @@
 #include <debug/sahtrace.h>
 #include <stdio.h>
 
-#include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev_entrypoint.h"
+#include "gmap_eth_dev.h"
 
 int _gmap_eth_dev_main(int reason,
                        amxd_dm_t* dm,

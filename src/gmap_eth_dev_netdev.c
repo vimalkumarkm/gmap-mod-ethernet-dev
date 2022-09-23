@@ -61,8 +61,9 @@
 ****************************************************************************/
 
 #include "gmap_eth_dev_netdev.h"
-#include "gmap_eth_dev_priv.h"
 #include "gmap_eth_dev_linker.h"
+#include "gmap_eth_dev.h"
+#include "gmap_eth_dev_includes.h"
 
 #include <features.h>
 #include <amxc/amxc_htable.h>
@@ -74,6 +75,8 @@
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 #include <amxc/amxc_macros.h>
+
+#define GMAP_DISCOVERY_SOURCE_BRIDGE "bridge"
 
 struct gmap_eth_dev_netdev {
     amxb_subscription_t* subscription;

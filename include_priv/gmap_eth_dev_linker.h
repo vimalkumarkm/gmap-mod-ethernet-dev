@@ -67,8 +67,10 @@ extern "C"
 {
 #endif
 
-#include "gmap_eth_dev_priv.h"
-#include "amxc/amxc_macros.h"
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <stdlib.h>
+#include "gmap_eth_dev_util.h"
 
 /**
  * @file Links the devices (laptop, ...) to the port (ethernet port or wifi access point).

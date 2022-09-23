@@ -59,7 +59,10 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+
+#include "mock_gmap.h"
 #include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
 
 #include <amxp/amxp.h>
 #include <amxp/amxp_signal.h>
@@ -69,8 +72,6 @@
 #include <amxb/amxb_types.h>
 #include <unistd.h>
 #include <malloc.h>
-
-#include "mock.h"
 
 
 amxc_var_t* __wrap_gmap_device_get(const char* key,
@@ -226,14 +227,6 @@ amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, UNUSED uint3
     check_expected(address);
     return mock();
 }
-
-amxb_bus_ctx_t* __wrap_amxb_be_who_has(UNUSED const char* object_path) {
-    amxb_bus_ctx_t* rv = NULL;
-    rv = (amxb_bus_ctx_t*) mock();
-    return rv;
-}
-
-
 bool __wrap_gmap_device_setActive(const char* key, bool value) {
     bool rv = mock();
     check_expected(key);

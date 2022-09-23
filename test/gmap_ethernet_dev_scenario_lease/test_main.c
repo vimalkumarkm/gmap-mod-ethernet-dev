@@ -65,7 +65,6 @@
 #include <unistd.h> // needed for cmocka
 #include <cmocka.h>
 
-#include "../common/mock.h"
 #include "../common/test-setup.h"
 
 #include "test_scenario_lease.h"

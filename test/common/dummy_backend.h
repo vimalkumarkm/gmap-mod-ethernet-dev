@@ -1,8 +1,6 @@
 /****************************************************************************
 **
-** SPDX-License-Identifier: BSD-2-Clause-Patent
-**
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -59,71 +57,38 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-
-#include <amxc/amxc_htable.h>
-#if !defined(__GMAP_ETH_DEV_PRIV_H__)
-#define __GMAP_ETH_DEV_PRIV_H__
+#if !defined(__GMAP_ETH_DEV_DUMMY_BACKEND_H__)
+#define __GMAP_ETH_DEV_DUMMY_BACKEND_H__
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#include <stdio.h>
-#include <stdlib.h>
-
-#define GMAP_ETH_DEV_UNUSED __attribute__((unused))
-#define ME "gmap-mod-ethernet-dev"
-
 #include <amxc/amxc.h>
-
-
 #include <amxp/amxp.h>
-#include <amxp/amxp_expression.h>
-#include <amxp/amxp_signal.h>
-#include <amxp/amxp_slot.h>
-
-
 #include <amxd/amxd_types.h>
+#include <amxb/amxb_types.h>
+#include <amxb/amxb_be.h>
 #include <amxo/amxo.h>
 
-#include <amxb/amxb_types.h>
-#include <amxb/amxb_be_mngr.h>
-#include <amxb/amxb_be.h>
-#include <amxb/amxb_connect.h>
-
 #include <gmap/gmap.h>
-#include <gmap/gmap_devices_flags.h>
+#include <stdint.h>
+#include <unistd.h>
 
+#include <stdarg.h>
+#include <stddef.h>
+#include <setjmp.h>
+#include <cmocka.h>
 
-#include <debug/sahtrace.h>
+// dummy backend functions
+int test_register_dummy_be(void);
+int test_unregister_dummy_be(void);
+void connection_read(int fd, void* priv);
 
-#define GMAP_ETH_DEV_PRIVATE __attribute__((visibility("hidden")))
-#define GMAP_DISCOVERY_SOURCE_BRIDGE "bridge"
-
-int _gmap_eth_dev_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
-
-int GMAP_ETH_DEV_PRIVATE gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser);
-void GMAP_ETH_DEV_PRIVATE gmap_eth_dev_cleanup(void);
-
-amxd_dm_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_dm(void);
-amxo_parser_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_parser(void);
-amxb_bus_ctx_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_ctx(void);
-amxc_var_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_config(void);
-amxc_llist_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_interfaces(void);
-
-/**
- *
- * @return of type @ref AMXC_VAR_ID_HTABLE, or NULL if not found.
- */
-amxc_var_t* GMAP_ETH_DEV_PRIVATE gmap_eth_dev_get_interface(uint32_t index);
-
-void GMAP_ETH_DEV_PRIVATE ip_macBytes2macString(const unsigned char* mac, char* mac_str);
-bool GMAP_ETH_DEV_PRIVATE ip_device_is_reachable(const amxc_htable_t* device, uint32_t family_id, const char* address);
-void GMAP_ETH_DEV_PRIVATE ip_verify_address(const char* key, uint32_t ip_family, const char* ipaddress);
-void GMAP_ETH_DEV_PRIVATE ip_verify_addresses(const amxc_htable_t* device, uint32_t ip_family, const char* exclude_ip_address);
+amxb_bus_ctx_t* __wrap_amxb_be_who_has(const char* object_path);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __GMAP_ETH_DEV_PRIV_H__
+#endif

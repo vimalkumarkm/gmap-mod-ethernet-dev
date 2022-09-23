@@ -66,7 +66,8 @@
 #include <cmocka.h>
 
  #include <fcntl.h>
-#include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev.h"
+#include "gmap_eth_dev_util.h"
 #include "amxd/amxd_object_event.h"
 #include "amxo/amxo.h"
 #include <string.h>
@@ -88,7 +89,7 @@ void test_gmap_eth_dev_get_interface__normal(UNUSED void** state) {
     test_util_expect_search_port("myport", port_fields_input);
 
     // WHEN asking the fields of the gmap port with that index
-    port_fields_output = gmap_eth_dev_get_interface(port_netdev_idx);
+    port_fields_output = gmap_eth_dev_util_get_gmap_device_fields(port_netdev_idx);
 
     // THEN we get the fields
     assert_non_null(port_fields_output);
@@ -108,7 +109,7 @@ void test_gmap_eth_dev_get_interface__notFound(UNUSED void** state) {
     test_util_expect_search_port(NULL, NULL);
 
     // WHEN asking the fields of the gmap port with that index
-    port_fields_output = gmap_eth_dev_get_interface(port_netdev_idx);
+    port_fields_output = gmap_eth_dev_util_get_gmap_device_fields(port_netdev_idx);
 
     // THEN we get nothing back
     assert_null(port_fields_output);
@@ -126,7 +127,7 @@ void test_gmap_eth_dev_get_interface__error_in_find(UNUSED void** state) {
     will_return(__wrap_gmap_devices_find, NULL);  // <-- the error
 
     // WHEN asking the fields of the gmap port with that index
-    port_fields_output = gmap_eth_dev_get_interface(port_netdev_idx);
+    port_fields_output = gmap_eth_dev_util_get_gmap_device_fields(port_netdev_idx);
 
     // THEN we get nothing back
     assert_null(port_fields_output);
@@ -150,7 +151,7 @@ void test_gmap_eth_dev_get_interface__error_in_get(UNUSED void** state) {
     will_return(__wrap_gmap_device_get, NULL); // <-- the error
 
     // WHEN asking the fields of the gmap port with that index
-    port_fields_output = gmap_eth_dev_get_interface(port_netdev_idx);
+    port_fields_output = gmap_eth_dev_util_get_gmap_device_fields(port_netdev_idx);
 
     // THEN we get nothing back
     assert_null(port_fields_output);

@@ -67,9 +67,10 @@
 extern "C" {
 #endif
 
+#include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
-
-#define ME_DHCP "gmap-eth_dhcp_lease"
+#include <amxp/amxp.h> // needed by amxd_types.h.
+#include <amxd/amxd_types.h>
 
 amxd_status_t PRIVATE gmap_dhcp_handle_lease_msg(const amxc_var_t* const lease, bool active);
 

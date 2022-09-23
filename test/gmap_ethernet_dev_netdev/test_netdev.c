@@ -66,7 +66,7 @@
 #include <cmocka.h>
 
  #include <fcntl.h>
-#include "gmap_eth_dev_priv.h"
+#include "gmap_eth_dev.h"
 #include "gmap_eth_dev_netdev.h"
 #include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h
 #include "amxj/amxj_variant.h"
@@ -77,7 +77,7 @@
 
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
-#include "../common/mock.h"
+#include "../common/mock_gmap.h"
 #include "test_netdev.h"
 
 #define MAC_DEVICE "11:22:AA:BB:CC:DD"
