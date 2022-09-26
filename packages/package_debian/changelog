@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.2.1) unstable; urgency=medium
+
+  * fix dhcp: no IP addresses created on new lease
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 26 Sep 2022 12:43:24 +0000
+
 gmap-mod-ethernet-dev (1.2.0) unstable; urgency=medium
 
   * Various cleanup

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.1 - 2022-09-26(12:43:24 +0000)
+
+### Other
+
+- fix dhcp: no IP addresses created on new lease
+
 ## Release v1.2.0 - 2022-09-23(07:11:36 +0000)
 
 ### Other
