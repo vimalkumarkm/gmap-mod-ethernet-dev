@@ -72,6 +72,7 @@
 #include "amxd/amxd_object_event.h"
 #include "amxo/amxo.h"
 #include <string.h>
+#include <sys/socket.h>
 
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
@@ -103,6 +104,10 @@ void test_gmap_eth_dev_scenario_lease_new(UNUSED void** state) {
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     expect_any(__wrap_gmap_device_set, values);
     mock_gmap_expect_setActive("id1", true, true);
+    // EXPECT that the ip address initially does not exist in gmap
+    mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.113", NULL);
+    // EXPECT that the ip address is added
+    mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.113", "global", "reachable", "DHCP", false, amxd_status_ok);
 
     // WHEN a new lease happens
     amxd_object_t* obj = amxd_dm_findf(dm, "DHCPv4.Server.");

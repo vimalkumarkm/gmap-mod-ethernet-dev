@@ -498,11 +498,7 @@ static amxd_status_t add_ip_addr_object(const lease_info_t* lease_info) {
         status_value = (lease_info->active ? GMAP_IP_STATUS_REACHABLE : GMAP_IP_STATUS_NOT_REACHABLE);
     }
 
-    status = gmap_ip_device_get_address(amxc_string_get(lease_info->identifier_key, 0), lease_info->family, lease_info->ip_value, &ip);
-    if(status != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME_DHCP, "Could not get the object with id %s", amxc_string_get(lease_info->identifier_key, 0));
-        goto exit;
-    }
+    gmap_ip_device_get_address(amxc_string_get(lease_info->identifier_key, 0), lease_info->family, lease_info->ip_value, &ip);
 
     if(amxc_var_is_null(&ip)) {
         status = gmap_ip_device_add_address(amxc_string_get(lease_info->identifier_key, 0), lease_info->family, lease_info->ip_value, scope_string, status_value, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, lease_info->reserved);

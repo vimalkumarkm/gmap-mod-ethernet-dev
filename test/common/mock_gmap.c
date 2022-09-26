@@ -249,3 +249,58 @@ bool __wrap_gmap_device_clearTag(const char* key, const char* tags, const char* 
     check_expected(mode);
     return true;
 }
+
+bool __wrap_gmap_device_setName(const char* key UNUSED,
+                                const char* name UNUSED,
+                                const char* source UNUSED) {
+
+    return true;
+}
+
+amxd_status_t __wrap_gmap_ip_device_add_address(const char* key, uint32_t family, const char* address,
+                                                const char* scope, const char* status_value, const char* address_source, bool reserved) {
+    check_expected(key);
+    check_expected(family);
+    check_expected(address);
+    check_expected(scope);
+    check_expected(status_value);
+    check_expected(address_source);
+    check_expected(reserved);
+    return mock();
+}
+
+void mock_gmap_expect_ip_device_add_address(const char* key, uint32_t family, const char* address,
+                                            const char* scope, const char* status_value, const char* address_source, bool reserved,
+                                            amxd_status_t return_value) {
+
+    expect_string(__wrap_gmap_ip_device_add_address, key, key);
+    expect_value(__wrap_gmap_ip_device_add_address, family, family);
+    expect_string(__wrap_gmap_ip_device_add_address, address, address);
+    expect_string(__wrap_gmap_ip_device_add_address, scope, scope);
+    expect_string(__wrap_gmap_ip_device_add_address, status_value, status_value);
+    expect_string(__wrap_gmap_ip_device_add_address, address_source, address_source);
+    expect_value(__wrap_gmap_ip_device_add_address, reserved, reserved);
+
+    will_return(__wrap_gmap_ip_device_add_address, return_value);
+}
+
+
+amxd_status_t __wrap_gmap_ip_device_get_address(const char* key, uint32_t family,
+                                                const char* address, amxc_var_t* const ret_object UNUSED) {
+    check_expected(key);
+    check_expected(family);
+    check_expected(address);
+    amxc_var_t* ret = (amxc_var_t*) mock();
+    if(ret != NULL) {
+        fail_msg("Not supported yet in mocking");
+    }
+    return amxd_status_object_not_found;
+}
+
+void mock_gmap_expect_ip_device_get_address(const char* key, uint32_t family,
+                                            const char* address, amxc_var_t* const ret_object) {
+    expect_string(__wrap_gmap_ip_device_get_address, key, key);
+    expect_value(__wrap_gmap_ip_device_get_address, family, family);
+    expect_string(__wrap_gmap_ip_device_get_address, address, address);
+    will_return(__wrap_gmap_ip_device_get_address, ret_object);
+}

@@ -33,12 +33,15 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_devices_createDeviceOrGetKey \
             gmap_device_setTag \
             gmap_ip_device_delete_address \
+            gmap_ip_device_add_address \
+            gmap_ip_device_get_address \
             gmap_devices_find \
             gmap_devices_findByMac \
             gmap_query_open_ext \
             gmap_query_close \
             gmap_device_setActive \
             gmap_device_clearTag \
+            gmap_device_setName \
 			amxb_be_who_has \
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

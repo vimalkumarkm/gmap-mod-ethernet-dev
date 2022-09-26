@@ -162,6 +162,22 @@ void mock_gmap_expect_setActive(const char* expect_key, bool expect_value, bool 
 
 bool __wrap_gmap_device_clearTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
+bool __wrap_gmap_device_setName(const char* key,
+                                const char* name,
+                                const char* source);
+
+amxd_status_t __wrap_gmap_ip_device_add_address(const char* key, uint32_t family, const char* address,
+                                                const char* scope, const char* status_value, const char* address_source, bool reserved);
+
+void mock_gmap_expect_ip_device_add_address(const char* key, uint32_t family, const char* address,
+                                            const char* scope, const char* status_value, const char* address_source, bool reserved, amxd_status_t return_value);
+
+amxd_status_t __wrap_gmap_ip_device_get_address(const char* key, uint32_t family,
+                                                const char* address, amxc_var_t* const ret_object);
+
+void mock_gmap_expect_ip_device_get_address(const char* key, uint32_t family,
+                                            const char* address, amxc_var_t* const ret_object);
+
 #ifdef __cplusplus
 }
 #endif
