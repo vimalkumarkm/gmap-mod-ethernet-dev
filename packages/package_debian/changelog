@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.2.2) unstable; urgency=medium
+
+  * Fix fail to subscribe to DHCPv4 at boot
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 27 Sep 2022 11:30:43 +0000
+
 gmap-mod-ethernet-dev (1.2.1) unstable; urgency=medium
 
   * fix dhcp: no IP addresses created on new lease

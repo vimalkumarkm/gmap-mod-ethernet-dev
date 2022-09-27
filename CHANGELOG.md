@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.2 - 2022-09-27(11:30:43 +0000)
+
+### Other
+
+- Fix fail to subscribe to DHCPv4 at boot
+
 ## Release v1.2.1 - 2022-09-26(12:43:24 +0000)
 
 ### Other
