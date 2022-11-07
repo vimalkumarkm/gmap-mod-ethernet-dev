@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.0 - 2022-11-07(15:26:17 +0000)
+
+### Other
+
+- Talk to standard TR-181 DHCPv4 datamodel instead of custom notifications
+
 ## Release v1.2.2 - 2022-09-27(11:30:43 +0000)
 
 ### Other
