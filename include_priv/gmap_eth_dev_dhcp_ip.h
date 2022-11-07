@@ -60,23 +60,27 @@
 **
 ****************************************************************************/
 
-#include <stdarg.h> // needed for cmocka
-#include <setjmp.h> // needed for cmocka
-#include <unistd.h> // needed for cmocka
-#include <cmocka.h>
+#if !defined(__GMAP_ETH_DEV_DHCP_IP_H__)
+#define __GMAP_ETH_DEV_DHCP_IP_H__
 
-#include "../common/test-setup.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-#include "test_common.h"
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
 
+void PRIVATE gmap_eth_dev_dhcp_ip_on_delete(const char* ip);
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_get_interface__normal, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_get_interface__notFound, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_get_interface__error_in_get, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_get_interface__error_in_find, test_setup, test_teardown),
-    };
+void PRIVATE gmap_eth_dev_dhcp_ip_on_add_or_update(const char* mac, bool dhcp_ip_active, bool dhcp_is_static, const char* ip_old, const char* ip);
 
-    return cmocka_run_group_tests(tests, NULL, NULL);
+void PRIVATE gmap_eth_dev_dhcp_ip_on_static(const char* mac, const char* ip, bool static_enabled,
+                                            bool is_instance_removed, bool dhcp_is_ip_assigned_to_mac);
+
+void PRIVATE gmap_eth_dev_dhcp_ip_on_active_change(const char* mac, const char* ip, bool dhcp_ip_active);
+
+#ifdef __cplusplus
 }
+#endif
+
+#endif

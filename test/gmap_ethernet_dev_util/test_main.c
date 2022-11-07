@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,20 +60,27 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_TEST_SCENARIO_LEASE_H__)
-#define __GMAP_ETH_DEV_TEST_TEST_SCONARIO_LEASE_H__
+#include <stdarg.h> // needed for cmocka
+#include <setjmp.h> // needed for cmocka
+#include <unistd.h> // needed for cmocka
+#include <cmocka.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-
+#include "test_util.h"
 #include "../common/test-setup.h"
-void test_gmap_eth_dev_scenario_lease_new(void** state);
-void test_gmap_eth_dev_scenario_lease_remove(void** state);
-void test_gmap_eth_dev_scenario_lease_remove_unknown(void** state);
 
-#ifdef __cplusplus
+
+int main(void) {
+    const struct CMUnitTest tests[] = {
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path__null_left_part, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path__null_right_part, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path__null_parts, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__normal, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__notFound, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_str_starts_with, NULL, NULL),
+    };
+
+    return cmocka_run_group_tests(tests, NULL, NULL);
 }
-#endif
-
-#endif

@@ -1,0 +1,30 @@
+
+%populate {
+    object DHCPv4.Server.Pool {
+        object "1" {
+            object StaticAddress {
+                instance add() {
+                    parameter Enable = true;
+                    parameter Chaddr = "01:02:03:04:05:01";
+                    parameter Yiaddr = "192.168.1.1";
+                }
+                instance add() {
+                    parameter Enable = true;
+                    parameter Chaddr = "01:02:03:04:04:04"; /* wrong mac */
+                    parameter Yiaddr = "192.168.1.2";
+                }
+                instance add() {
+                    parameter Enable = true;
+                    parameter Chaddr = "01:02:03:04:05:03";
+                    parameter Yiaddr = "192.168.40.4"; /* wrong ip */
+                }
+                instance add() {
+                    parameter Enable = false; /* disabled */
+                    parameter Chaddr = "01:02:03:04:05:04";
+                    parameter Yiaddr = "192.168.1.4";
+                }
+                /* no entry for 192.168.1.5 */
+            }
+        }
+    }
+}

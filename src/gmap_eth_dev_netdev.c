@@ -208,7 +208,7 @@ static amxc_htable_t* s_get_bridgetable(const char* expression) {
     int status = -1;
     const amxc_htable_t* ret_table = NULL;
     amxc_var_init(&ret_list_of_tables);
-    status = amxb_get(gmap_eth_dev_get_ctx_netdev(), expression, 10, &ret_list_of_tables, 10);
+    status = amxb_get(gmap_eth_dev_get_ctx_netdev(), expression, 10, &ret_list_of_tables, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
     when_failed_trace(status, exit, ERROR, "Error retrieving bridgestables '%s': %i", expression, status);
     ret_table = amxc_var_constcast(amxc_htable_t, amxc_var_get_index(&ret_list_of_tables, 0, AMXC_VAR_FLAG_DEFAULT));
     amxc_htable_new(&bridgetable, 8);

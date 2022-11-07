@@ -1,0 +1,14 @@
+
+%populate {
+    object DHCPv4.Server.Pool {
+        object "1" {
+            object StaticAddress {
+                instance add() {
+                    parameter Enable = false;
+                    parameter Chaddr = "00:e0:4c:36:10:E3";
+                    parameter Yiaddr = "192.168.1.183";
+                }
+            }
+        }
+    }
+}

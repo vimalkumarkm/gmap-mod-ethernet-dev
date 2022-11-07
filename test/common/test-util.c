@@ -182,3 +182,21 @@ int test_util_check_fields(const LargestIntegralType value,
         return 0;
     }
 }
+
+int test_util_equals_ignorecase(LargestIntegralType fun_arg_untyped,
+                                LargestIntegralType expected_value_untyped) {
+    const char* actual_value = (void*) fun_arg_untyped;
+    const char* expected_value = (void*) expected_value_untyped;
+
+    if((actual_value == NULL) && (expected_value == NULL)) {
+        return 1;
+    }
+
+    if(0 != strcasecmp(actual_value, expected_value)) {
+        printf("%s: expected '%s' but got '%s'\n",
+               __FUNCTION__, expected_value, actual_value);
+        return 0;
+    }
+
+    return 1;
+}

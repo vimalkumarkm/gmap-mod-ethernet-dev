@@ -64,12 +64,14 @@
 #define __GMAP_ETH_DEV_INCLUDES_H__
 
 /**
- * @brief File to be included by all .c files.
+ * @file File to be included by all .c files.
  *
  * Only contains what every .c file will need.
  */
 
 #define ME "eth-dev"
+
+#define GMAP_ETH_DEV_BUS_TIMEOUT_SEC 10
 
 
 #endif

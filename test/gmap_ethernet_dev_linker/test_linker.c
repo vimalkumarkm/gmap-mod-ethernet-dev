@@ -230,8 +230,7 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
 
     // EXPECT the device to be linked to the port in gmap
     // find:
-    expect_string(__wrap_gmap_devices_findByMac, mac, "66:55:44:33:22:11");
-    will_return(__wrap_gmap_devices_findByMac, strdup("mydev"));
+    mock_gmap_expect_findByMac("66:55:44:33:22:11", "mydev");
     // set tag:
     expect_string(__wrap_gmap_device_setTag, key, "mydev");
     expect_string(__wrap_gmap_device_setTag, tags, "wifi");

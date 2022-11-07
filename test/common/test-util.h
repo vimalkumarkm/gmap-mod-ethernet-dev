@@ -97,6 +97,17 @@ void test_util_parse_odl(const char* odl_file_name);
 int test_util_check_fields(const LargestIntegralType value,
                            const LargestIntegralType check_value_data);
 
+/**
+ * Cmocka matcher for string comparison ignoring case
+ *
+ * Usage example:
+ * ```
+ * expect_check(__wrap_is_valid_month_name, month, test_util_equals_ignorecase, "JaNuArY");
+ * ```
+ */
+int test_util_equals_ignorecase(LargestIntegralType fun_arg_untyped,
+                                LargestIntegralType expected_value_untyped);
+
 #ifdef __cplusplus
 }
 #endif

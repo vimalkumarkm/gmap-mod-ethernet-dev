@@ -79,10 +79,8 @@ void PRIVATE gmap_eth_dev_cleanup(void);
 
 amxd_dm_t* PRIVATE gmap_eth_dev_get_dm(void);
 amxo_parser_t* PRIVATE gmap_eth_dev_get_parser(void);
-amxb_bus_ctx_t* PRIVATE gmap_eth_dev_get_ctx_gmap(void);
 amxb_bus_ctx_t* PRIVATE gmap_eth_dev_get_ctx_dhcp(void);
 amxb_bus_ctx_t* PRIVATE gmap_eth_dev_get_ctx_netdev(void);
-amxc_var_t* PRIVATE gmap_eth_dev_get_config(void);
 
 #ifdef __cplusplus
 }

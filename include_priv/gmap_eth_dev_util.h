@@ -99,7 +99,23 @@ extern "C" {
  */
 amxc_var_t * PRIVATE gmap_eth_dev_util_get_gmap_device_fields(uint32_t index);
 
-void PRIVATE gmap_eth_dev_util_mac_bytes_to_string(const unsigned char* mac, char* mac_str);
+/**
+ * Split e.g. "abc.def.ghi.jkl" into e.g. "abc.def" and "ghi.jkl".
+ *
+ * @param path Input path.
+ * @param nb_items Number of dot-separated items to be kept in the "left" part of the path.
+ * @param tgt_left: will point to "abc.def" in the example above, or to NULL on error.
+ *   To be freed by caller.
+ * @param tgt_right: will point to "ghi.jkl" in the example above, or to NULL on error
+ *   To be freed by caller.
+ * @return true on success, false on error.
+ *   On error, both tgt_left (if not NULL) and tgt_right (if not null) will point to NULL.
+ */
+bool gmap_eth_dev_util_split_path(char** tgt_left, char** tgt_right, const char* path, size_t nb_items);
+
+void gmap_eth_dev_util_str_to_upper(char* const cstr);
+
+bool gmap_eth_dev_util_str_starts_with(const char* string, const char* potential_prefix);
 
 #ifdef __cplusplus
 }

@@ -62,7 +62,7 @@
 
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_netdev.h"
-#include "gmap_eth_dev_dhcp.h"
+#include "gmap_eth_dev_dhcp_reader.h"
 #include "gmap_eth_dev_includes.h"
 
 #include <amxb/amxb_be_mngr.h>
@@ -89,16 +89,17 @@
 typedef struct {
     amxd_dm_t* gmap_eth_dev_dm;     /** the gmap_eth_dev data model object */
     amxo_parser_t* parser;          /** the odl parser */
-    amxb_bus_ctx_t* ctx_gmap;
     amxb_bus_ctx_t* ctx_dhcp;
     amxb_bus_ctx_t* ctx_netdev;
     gmap_eth_dev_netdev_t* netdev;
+    gmap_eth_dev_dhcp_reader_t* dhcp;
 } gmap_eth_dev_t;
 
 static gmap_eth_dev_t gmap_eth_dev;
 
 int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = -1;
+    amxb_bus_ctx_t* ctx_gmap = NULL;
 
     when_false_trace(gmap_eth_dev.ctx_dhcp == NULL, leave, ERROR, "Double init");
 
@@ -117,8 +118,8 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
      *  9. failure since DHCPv4 is currently not available over ubus
      * 10. DHCPv4 connects to ubus
      */
-    gmap_eth_dev.ctx_gmap = amxb_be_who_has("Devices.Device");
-    when_null_trace(gmap_eth_dev.ctx_gmap, leave, ERROR, "gMap data model not found 'Devices.Device' "
+    ctx_gmap = amxb_be_who_has("Devices.Device");
+    when_null_trace(ctx_gmap, leave, ERROR, "gMap data model not found 'Devices.Device' "
                     "is gmap-server running?");
     gmap_eth_dev.ctx_dhcp = amxb_be_who_has("DHCPv4.Server");
     when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found 'DHCPv4.Server' "
@@ -130,11 +131,10 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     gmap_eth_dev.gmap_eth_dev_dm = dm;
     gmap_eth_dev.parser = parser;
 
-    gmap_client_init(gmap_eth_dev.ctx_gmap);
-
-    gmap_eth_dev_dhcp_init();
-
+    gmap_client_init(ctx_gmap);
+    gmap_eth_dev_dhcp_reader_new(&gmap_eth_dev.dhcp);
     gmap_eth_dev_netdev_new(&gmap_eth_dev.netdev);
+
     retval = 0;
 
 leave:
@@ -143,8 +143,7 @@ leave:
 
 void gmap_eth_dev_cleanup(void) {
     gmap_eth_dev_netdev_delete(&gmap_eth_dev.netdev);
-    gmap_eth_dev_dhcp_cleanup();
-    gmap_eth_dev.ctx_gmap = NULL;
+    gmap_eth_dev_dhcp_reader_delete(&gmap_eth_dev.dhcp);
     gmap_eth_dev.ctx_netdev = NULL;
     gmap_eth_dev.ctx_dhcp = NULL;
     gmap_eth_dev.gmap_eth_dev_dm = NULL;
@@ -159,21 +158,10 @@ amxo_parser_t* gmap_eth_dev_get_parser(void) {
     return gmap_eth_dev.parser;
 }
 
-amxb_bus_ctx_t* gmap_eth_dev_get_ctx_gmap(void) {
-    return gmap_eth_dev.ctx_gmap;
-}
-
 amxb_bus_ctx_t* gmap_eth_dev_get_ctx_dhcp(void) {
     return gmap_eth_dev.ctx_dhcp;
 }
 
 amxb_bus_ctx_t* gmap_eth_dev_get_ctx_netdev(void) {
     return gmap_eth_dev.ctx_netdev;
-}
-
-amxc_var_t* gmap_eth_dev_get_config(void) {
-    if(gmap_eth_dev.parser == NULL) {
-        return NULL;
-    }
-    return &(gmap_eth_dev.parser->config);
 }

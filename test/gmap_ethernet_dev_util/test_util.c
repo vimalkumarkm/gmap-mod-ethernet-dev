@@ -66,17 +66,97 @@
 #include <cmocka.h>
 
  #include <fcntl.h>
-#include "gmap_eth_dev.h"
 #include "gmap_eth_dev_util.h"
+#include "test_util.h"
+#include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h
+#include "amxj/amxj_variant.h"
 #include "amxd/amxd_object_event.h"
 #include "amxo/amxo.h"
+#include "amxd/amxd_object.h"
 #include <string.h>
 
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
-#include "test_common.h"
+#include "../common/mock_gmap.h"
+#include "test_util.h"
 
-void test_gmap_eth_dev_get_interface__normal(UNUSED void** state) {
+static void s_check_split_path(const char* path, uint32_t items, const char* expect_left, const char* expect_right) {
+    char* actual_left = "a trap";
+    char* actual_right = "another trap";
+    bool actual_ok = gmap_eth_dev_util_split_path(&actual_left, &actual_right, path, items);
+    bool expect_ok = expect_left != NULL && expect_right != NULL;
+    if(expect_ok) {
+        assert_true(actual_ok);
+        assert_string_equal(expect_right, actual_right);
+        assert_string_equal(expect_left, actual_left);
+        free(actual_left);
+        free(actual_right);
+    } else {
+        assert_false(actual_ok);
+        assert_null(expect_right);
+        assert_null(actual_right);
+    }
+}
+
+void test_gmap_eth_dev_util_split_path(UNUSED void** state) {
+    s_check_split_path("abc.def.uvw.xyz", 2, "abc.def.", "uvw.xyz");
+    s_check_split_path("abc.def.uvw.xyz", 1, "abc.", "def.uvw.xyz");
+    s_check_split_path("abc.def.uvw.xyz", 0, NULL, NULL);
+    s_check_split_path("abc.def.uvw.xyz", 0, NULL, NULL);
+    s_check_split_path(NULL, 0, NULL, NULL);
+    s_check_split_path(NULL, 2, NULL, NULL);
+    s_check_split_path("abc", 2, NULL, NULL);
+    s_check_split_path("abc.def", 2, NULL, NULL);
+    s_check_split_path("abc.def.xyz", 2, "abc.def.", "xyz");
+    s_check_split_path(".", 1, ".", "");
+    s_check_split_path("abc.def.", 1, "abc.", "def.");
+    s_check_split_path("abc.def.", 2, "abc.def.", "");
+}
+
+void test_gmap_eth_dev_util_split_path__null_left_part(UNUSED void** state) {
+    // GIVEN only a pointer to the right part
+    char* actual_right = NULL;
+
+    // WHEN asking only the right part and not the left
+    bool actual_ok = gmap_eth_dev_util_split_path(NULL, &actual_right, "abc.def.uvw.xyz", 2);
+
+    // THEN we got the right part (left is ignored)
+    assert_true(actual_ok);
+    assert_string_equal(actual_right, "uvw.xyz");
+
+    free(actual_right);
+}
+
+void test_gmap_eth_dev_util_split_path__null_right_part(UNUSED void** state) {
+    // GIVEN only a pointer to the left part
+    char* actual_left = NULL;
+
+    // WHEN asking only the left part and not the right
+    bool actual_ok = gmap_eth_dev_util_split_path(&actual_left, NULL, "abc.def.uvw.xyz", 2);
+
+    // THEN we got the left part (right is ignored)
+    assert_true(actual_ok);
+    assert_string_equal(actual_left, "abc.def.");
+
+    free(actual_left);
+}
+
+void test_gmap_eth_dev_util_split_path__null_parts(UNUSED void** state) {
+    // GIVEN nothing
+
+    // WHEN asking neither the left part nor the right
+    bool actual_splittable = gmap_eth_dev_util_split_path(NULL, NULL, "abc.def.uvw.xyz", 2);
+    bool actual_splittable1 = gmap_eth_dev_util_split_path(NULL, NULL, NULL, 2);
+    bool actual_splittable2 = gmap_eth_dev_util_split_path(NULL, NULL, "abc.def.uvw.xyz", 5);
+
+    // THEN we get correct reply if it is splittable
+    assert_true(actual_splittable);
+    assert_false(actual_splittable1);
+    assert_false(actual_splittable2);
+}
+
+
+void test_gmap_eth_dev_util_get_gmap_device_fields__normal(UNUSED void** state) {
     amxc_var_t* port_fields_output = NULL;
 
     // GIVEN a netdev index and a port
@@ -99,7 +179,7 @@ void test_gmap_eth_dev_get_interface__normal(UNUSED void** state) {
     amxc_var_delete(&port_fields_input);
 }
 
-void test_gmap_eth_dev_get_interface__notFound(UNUSED void** state) {
+void test_gmap_eth_dev_util_get_gmap_device_fields__notFound(UNUSED void** state) {
     amxc_var_t* port_fields_output = NULL;
 
     // GIVEN a netdev index but no port
@@ -115,7 +195,7 @@ void test_gmap_eth_dev_get_interface__notFound(UNUSED void** state) {
     assert_null(port_fields_output);
 }
 
-void test_gmap_eth_dev_get_interface__error_in_find(UNUSED void** state) {
+void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find(UNUSED void** state) {
     amxc_var_t* port_fields_output = NULL;
 
     // GIVEN a netdev index but no port
@@ -133,7 +213,7 @@ void test_gmap_eth_dev_get_interface__error_in_find(UNUSED void** state) {
     assert_null(port_fields_output);
 }
 
-void test_gmap_eth_dev_get_interface__error_in_get(UNUSED void** state) {
+void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get(UNUSED void** state) {
     amxc_var_t* list_of_ports;
     amxc_var_t* port_fields_output = NULL;
 
@@ -155,4 +235,16 @@ void test_gmap_eth_dev_get_interface__error_in_get(UNUSED void** state) {
 
     // THEN we get nothing back
     assert_null(port_fields_output);
+}
+
+void test_gmap_eth_dev_util_str_starts_with(UNUSED void** state) {
+    assert_true(gmap_eth_dev_util_str_starts_with("abcdefg", "abc"));
+    assert_true(gmap_eth_dev_util_str_starts_with("abcdefg", ""));
+    assert_true(gmap_eth_dev_util_str_starts_with("abc", "abc"));
+    assert_true(gmap_eth_dev_util_str_starts_with("", ""));
+    assert_false(gmap_eth_dev_util_str_starts_with("abc", "bc"));
+    assert_false(gmap_eth_dev_util_str_starts_with("abc", "abcdefg"));
+    assert_false(gmap_eth_dev_util_str_starts_with("abcdefg", "ABC"));
+    assert_false(gmap_eth_dev_util_str_starts_with("abcdefg", NULL));
+    assert_false(gmap_eth_dev_util_str_starts_with(NULL, "abc"));
 }

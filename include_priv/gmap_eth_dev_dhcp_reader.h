@@ -60,22 +60,47 @@
 **
 ****************************************************************************/
 
-#include <stdarg.h> // needed for cmocka
-#include <setjmp.h> // needed for cmocka
-#include <unistd.h> // needed for cmocka
-#include <cmocka.h>
+#if !defined(__GMAP_ETH_DEV_DHCP_READER_H__)
+#define __GMAP_ETH_DEV_DHCP_READER_H__
 
-#include "../common/test-setup.h"
-
-#include "test_scenario_lease.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_scenario_lease_new, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_scenario_lease_remove, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_scenario_lease_remove_unknown, test_setup, test_teardown),
-    };
+/**
+ * @file Reads from TR-181 DHCPv4 datamodel and translates that to C function calls
+ *
+ * The responsibility of this file is to fetch and listen to changes under `DHCPv4.Server.Pool.`
+ * and to translate that information to appropriate C function calls like
+ * @ref gmap_eth_dev_dhcp_ip_on_delete(), @ref gmap_eth_dev_dhcp_option_on_add_or_change(), etc.
+ *
+ * Note that the responsibility is strictly limited to performing this translation, i.e.
+ * interpreting what is going on in TR-181 DHCPv4's datamodel. Any decicion making or
+ * calls to lib_gmap-client / gmap-server is therefore not a responsibility of this file.
+ * That is the responsibility of `gmap_eth_dev_dhcp_ip.c` and `gmap_eth_dev_dhcp_option.c`.
+ */
 
-    return cmocka_run_group_tests(tests, NULL, NULL);
+
+#include <amxc/amxc_macros.h>
+#include <stdbool.h>
+
+typedef struct gmap_eth_dev_dhcp_reader gmap_eth_dev_dhcp_reader_t;
+
+void PRIVATE gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** dhcp);
+void PRIVATE gmap_eth_dev_dhcp_reader_delete(gmap_eth_dev_dhcp_reader_t** dhcp);
+
+bool PRIVATE gmap_eth_dev_dhcp_reader_is_static_address(const char* lease_path, const char* ip, const char* mac);
+
+/**
+ * Gets the IP that the DHCP server has assigned to given MAC.
+ *
+ * This is unrelated to whether the client is inactive or unreachable.
+ */
+bool PRIVATE gmap_eth_dev_dhcp_reader_ip_of_mac(char** tgt_ip, const char* pool_path, const char* mac);
+
+#ifdef __cplusplus
 }
+#endif
+
+#endif

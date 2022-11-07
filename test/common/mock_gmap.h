@@ -138,7 +138,12 @@ bool __wrap_gmap_devices_find(const char* expression, uint32_t flags, amxc_var_t
 
 char* __wrap_gmap_devices_findByMac(const char* mac);
 
+void mock_gmap_expect_findByMac(const char* mac, const char* expected_key);
+
+char* __wrap_gmap_devices_findByIp(const char* mac);
+
 bool __wrap_gmap_device_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
+void mock_gmap_expect_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
 bool __wrap_gmap_devices_setLink(const char* upper,
                                  const char* lower,
@@ -171,6 +176,14 @@ amxd_status_t __wrap_gmap_ip_device_add_address(const char* key, uint32_t family
 
 void mock_gmap_expect_ip_device_add_address(const char* key, uint32_t family, const char* address,
                                             const char* scope, const char* status_value, const char* address_source, bool reserved, amxd_status_t return_value);
+
+amxd_status_t __wrap_gmap_ip_device_set_address(const char* key, uint32_t family,
+                                                const char* address, const char* scope, const char* status_value, const char* address_source,
+                                                bool reserved);
+
+void mock_gmap_expect_ip_device_set_address(const char* key, uint32_t family, const char* address,
+                                            const char* scope, const char* status_value, const char* address_source, bool reserved,
+                                            amxd_status_t return_value);
 
 amxd_status_t __wrap_gmap_ip_device_get_address(const char* key, uint32_t family,
                                                 const char* address, amxc_var_t* const ret_object);

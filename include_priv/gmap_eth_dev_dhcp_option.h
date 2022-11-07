@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,8 +60,8 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_DHCP_LEASE_H__)
-#define __GMAP_ETH_DEV_DHCP_LEASE_H__
+#if !defined(__GMAP_ETH_DEV_DHCP_OPTION_H__)
+#define __GMAP_ETH_DEV_DHCP_OPTION_H__
 
 #ifdef __cplusplus
 extern "C" {
@@ -69,13 +69,13 @@ extern "C" {
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
-#include <amxp/amxp.h> // needed by amxd_types.h.
-#include <amxd/amxd_types.h>
 
-amxd_status_t PRIVATE gmap_dhcp_handle_lease_msg(const amxc_var_t* const lease, bool active);
+void PRIVATE gmap_eth_dev_dhcp_option_on_add_or_change(const char* mac, uint32_t option_tag, const char* option_raw_text);
+
+void PRIVATE gmap_eth_dev_dhcp_option_to_dev_fields(amxc_var_t* target_device_fields, const char** target_device_tags, uint32_t option_tag, const char* option_raw_text);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __GMAP_ETH_DEV_DHCP_LEASE_H__
+#endif

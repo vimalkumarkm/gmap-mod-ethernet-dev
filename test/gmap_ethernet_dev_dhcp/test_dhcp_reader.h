@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,60 +60,48 @@
 **
 ****************************************************************************/
 
-/**********************************************************
-* Include files
-**********************************************************/
+#if !defined(__GMAP_ETH_DEV_TEST_DHCP_H__)
+#define __GMAP_ETH_DEV_TEST_TEST_DHCP_H__
 
-#include "gmap_eth_dev_dhcp.h"
-#include "gmap_eth_dev.h"
-#include "gmap_eth_dev_dhcp_lease.h"
-#include "gmap_eth_dev_includes.h"
-#include <amxb/amxb_subscribe.h>
-#include <amxd/amxd_object_event.h>
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
-#include <amxb/amxb.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-static bool s_is_initialized = false;
+void test_gmap_eth_dev_dhcp_reader_is_static_address(void** state);
+void test_gmap_eth_dev_dhcp_reader_ip_of_mac__active_lease(void** state);
+void test_gmap_eth_dev_dhcp_reader_ip_of_mac__not_leased(void** state);
+void test_gmap_eth_dev_dhcp_reader_ip_of_mac__inactive_lease(void** state);
+void test_gmap_eth_dev_dhcp_reader__new_lease(void** state);
+void test_gmap_eth_dev_dhcp_reader__new_lease_ip_exists(void** state);
+void test_gmap_eth_dev_dhcp_reader__new_lease_device_exists(void** state);
+void test_gmap_eth_dev_dhcp_reader__new_static_lease(void** state);
+void test_gmap_eth_dev_dhcp_reader__vendorclass(void** state);
+void test_gmap_eth_dev_dhcp_reader__userclassid(void** state);
+void test_gmap_eth_dev_dhcp_reader__remove_nonstatic_lease(void** state);
+void test_gmap_eth_dev_dhcp_reader__static_lease_becomes_inactive(void** state);
+void test_gmap_eth_dev_dhcp_reader__active_lease_becomes_static  (void** state);
+void test_gmap_eth_dev_dhcp_reader__static_lease_becomes_nonstatic_through_delete(void** state);
+void test_gmap_eth_dev_dhcp_reader__static_lease_becomes_nonstatic_through_flag(void** state);
+void test_gmap_eth_dev_dhcp_reader__static_lease_enabled(void** state);
+void test_gmap_eth_dev_dhcp_reader__inactive_lease_becomes_static(void** state);
+void test_gmap_eth_dev_dhcp_reader__deleted_lease_becomes_static(void** state);
+void test_gmap_eth_dev_dhcp_reader__nonstatic_lease_becomes_inactive(void** state);
+void test_gmap_eth_dev_dhcp_reader__nonstatic_lease_becomes_active(void** state);
+void test_gmap_eth_dev_dhcp_reader__remove_static_lease(void** state);
+void test_gmap_eth_dev_dhcp_reader__lease_fieldchange_does_not_make_unreachable(void** state);
+void test_gmap_eth_dev_dhcp_reader__lease_fieldchange_does_not_make_reachable(void** state);
+void test_gmap_eth_dev_dhcp_reader__ip_fieldchange_does_not_make_unreachable(void** state);
+void test_gmap_eth_dev_dhcp_reader__ip_fieldchange_does_not_make_reachable(void** state);
+void test_gmap_eth_dev_dhcp_reader__remove_ip(void** state);
+void test_gmap_eth_dev_dhcp_reader__option_changes(void** state);
+void test_gmap_eth_dev_dhcp_reader__option_changes_including_tag(void** state);
+void test_gmap_eth_dev_dhcp_reader__ip_changes(void** state);
+void test_gmap_eth_dev_dhcp_reader__ip_changes_inactive(void** state);
+void test_gmap_eth_dev_dhcp_reader__initial_fetch(void** state);
+void test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options(void** state);
 
-static void s_lease_new_callback(UNUSED const char* const sig_name, const amxc_var_t* const data, UNUSED void* const priv);
-
-int gmap_eth_dev_dhcp_init(void) {
-    int status = -1;
-    const char* expression = "notification in ['lease:new', 'lease:remove']";
-
-    when_false_trace(!s_is_initialized, exit, ERROR, "Double init");
-
-    /* SUBSCRIBE */
-    when_null_trace(gmap_eth_dev_get_ctx_dhcp(), exit, ERROR, "No dhcp ctx found, cannot subscribe");
-
-    status = amxb_subscribe(gmap_eth_dev_get_ctx_dhcp(), "DHCPv4.Server.", expression, s_lease_new_callback, NULL);
-    if(status == AMXB_STATUS_OK) {
-        SAH_TRACEZ_INFO(ME, "Successfully subscribed to DHCPv4.Server");
-        s_is_initialized = true;
-    } else {
-        SAH_TRACEZ_ERROR(ME, "Failed to subscribe to DHCPv4.Server, exit error: %i", status);
-    }
-exit:
-    return status;
+#ifdef __cplusplus
 }
+#endif
 
-void gmap_eth_dev_dhcp_cleanup(void) {
-    when_false(s_is_initialized, exit);
-
-    amxb_unsubscribe(gmap_eth_dev_get_ctx_dhcp(), "DHCPv4.Server.", s_lease_new_callback, NULL);
-
-    s_is_initialized = false;
-
-exit:
-    return;
-}
-
-static void s_lease_new_callback(UNUSED const char* const sig_name,
-                                 const amxc_var_t* const data,
-                                 UNUSED void* const priv) {
-
-    if(data != NULL) {
-        gmap_dhcp_handle_lease_msg(data, true);
-    }
-}
+#endif

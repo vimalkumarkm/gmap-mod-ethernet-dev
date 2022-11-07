@@ -67,8 +67,7 @@
 extern "C" {
 #endif
 
-#include "../common/test-setup.h"
-void test_gmap_eth_dev_init_success(UNUSED void** state);
+void test_gmap_eth_dev__start_stop(void** state);
 
 #ifdef __cplusplus
 }

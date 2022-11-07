@@ -66,11 +66,7 @@
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 #include <string.h>
-
-void gmap_eth_dev_util_mac_bytes_to_string(const unsigned char* mac, char* mac_str) {
-    snprintf(mac_str, 18, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2],
-             mac[3], mac[4], mac[5]);
-}
+#include <ctype.h>
 
 static char* s_netdev_index_to_gmap_key(uint32_t netdev_index) {
     amxc_var_t ret;
@@ -122,4 +118,88 @@ exit:
     amxc_var_delete(&devlist);
     free(key);
     return dev_params_var;
+}
+
+/**
+ * Example:
+ * ```
+ * path="abc.def.ghi.jkl" nb_items=2, so target_pos will be 8, i.e. index of "ghi.jkl".
+ *               ^
+ * ```
+ */
+static bool s_find_right_part_pos(size_t* target_right_pos, const char* path, size_t nb_items) {
+    const char* part = path;
+    when_null_trace(target_right_pos, error, ERROR, "NULL");
+    when_null_trace(path, error, ERROR, "NULL");
+    when_false_trace(nb_items != 0, error, ERROR, "Invalid argument");
+
+    for(size_t i = 0; i < nb_items; i++) {
+        part = strchr(part, '.');
+        when_null(part, error);
+        part++;
+    }
+    *target_right_pos = part - path;
+    return true;
+
+error:
+    return false;
+}
+
+bool gmap_eth_dev_util_split_path(char** tgt_left, char** tgt_right, const char* path, size_t nb_items) {
+    bool ok = false;
+    size_t right_idx = 0;
+    if(tgt_left != NULL) {
+        *tgt_left = NULL;
+    }
+    if(tgt_right != NULL) {
+        *tgt_right = NULL;
+    }
+    when_str_empty_trace(path, error, ERROR, "EMPTY");
+    when_false_trace(nb_items != 0, error, ERROR, "Invalid argument");
+
+    ok = s_find_right_part_pos(&right_idx, path, nb_items);
+    when_false(ok, error);
+
+    if(tgt_left != NULL) {
+        *tgt_left = strdup(path);
+        when_null_trace(*tgt_left, error, ERROR, "Out of mem");
+        (*tgt_left)[right_idx] = '\0';
+    }
+
+    if(tgt_right != NULL) {
+        *tgt_right = strdup(path + right_idx);
+        when_null_trace(*tgt_right, error, ERROR, "Out of mem");
+    }
+
+    return true;
+
+error:
+    if(tgt_left != NULL) {
+        free(*tgt_left);
+        *tgt_left = NULL;
+    }
+    if(tgt_right != NULL) {
+        free(*tgt_right);
+        *tgt_right = NULL;
+    }
+    return false;
+}
+
+void gmap_eth_dev_util_str_to_upper(char* const cstr) {
+    if(cstr && *cstr) {
+        char* str = cstr;
+        for(; *str; str++) {
+            *str = toupper(*str);
+        }
+    }
+}
+
+bool gmap_eth_dev_util_str_starts_with(const char* string, const char* potential_prefix) {
+    when_null_trace(string, error, ERROR, "NULL");
+    when_null_trace(potential_prefix, error, ERROR, "NULL");
+
+    return 0 == strncmp(string, potential_prefix, strlen(potential_prefix));
+
+error:
+    return false;
 }

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -67,13 +67,17 @@
 extern "C" {
 #endif
 
-#include <amxc/amxc_macros.h>
+/**
+ * @file Common declarations/definitions that are DHCPv4 related.
+ *
+ * For a "start point" for the interaction with DHCPv4, look at `gmap_eth_dev_dhcp_reader.h`
+ */
 
-int PRIVATE gmap_eth_dev_dhcp_init(void);
-void PRIVATE gmap_eth_dev_dhcp_cleanup(void);
+
+/** Value for `Devices.Device.<key>.DiscoverySource` if device discovery through DHCP */
+#define GMAP_DISCOVERY_SOURCE_DEVICE_DHCP "dhcp"
 
 #ifdef __cplusplus
 }
 #endif
-
-#endif // __GMAP_ETH_DEV_DHCP_H__
+#endif

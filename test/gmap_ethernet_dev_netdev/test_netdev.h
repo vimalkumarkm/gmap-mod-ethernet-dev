@@ -67,8 +67,6 @@
 extern "C" {
 #endif
 
-#include "../common/test-setup.h"
-
 void test_gmap_eth_dev_netdev_create_or_update_device__nonexist_inactive(void** state);
 void test_gmap_eth_dev_netdev_create_or_update_device__nonexist_active_wifi(void** state);
 void test_gmap_eth_dev_netdev_create_or_update_device__nonexist_active_eth(void** state);

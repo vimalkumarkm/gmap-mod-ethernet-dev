@@ -59,16 +59,20 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdarg.h>
-#include <setjmp.h>
-#include <unistd.h>
+
+#include "test_start_stop.h"
+
+#include <stdarg.h> // needed for cmocka
+#include <setjmp.h> // needed for cmocka
+#include <unistd.h> // needed for cmocka
 #include <cmocka.h>
+
+#include "gmap_eth_dev_entrypoint.h"
 #include "gmap_eth_dev.h"
 
 #include "../common/test-setup.h"
-#include "test_start_stop.h"
 
-void test_gmap_eth_dev_init_success(UNUSED void** state) {
+void test_gmap_eth_dev__start_stop(UNUSED void** state) {
 
     test_setup_without_component_init(state);
 
@@ -81,13 +85,13 @@ void test_gmap_eth_dev_init_success(UNUSED void** state) {
 
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, NULL);
-    assert_int_equal(gmap_eth_dev_init(dm, parser), 0);
+    assert_int_equal(_gmap_eth_dev_main(AMXO_START, dm, parser), 0);
 
-    assert_ptr_equal(gmap_eth_dev_get_ctx_gmap(), bus_ctx);
     assert_ptr_equal(gmap_eth_dev_get_ctx_netdev(), bus_ctx);
-    assert_ptr_equal(gmap_eth_dev_get_ctx_dhcp(), bus_ctx);
     assert_ptr_equal(gmap_eth_dev_get_dm(), dm);
     assert_ptr_equal(gmap_eth_dev_get_parser(), parser);
+
+    assert_int_equal(_gmap_eth_dev_main(AMXO_STOP, dm, parser), 0);
 
     test_teardown(NULL);
 }

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,18 +60,22 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_TEST_COMMON_H__)
-#define __GMAP_ETH_DEV_TEST_TEST_COMMON_H__
+#if !defined(__GMAP_ETH_DEV_TEST_UTIL_H__)
+#define __GMAP_ETH_DEV_TEST_TEST_UTIL_H__
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#include "../common/test-setup.h"
-void test_gmap_eth_dev_get_interface__normal(void** state);
-void test_gmap_eth_dev_get_interface__notFound(void** state);
-void test_gmap_eth_dev_get_interface__error_in_get(void** state);
-void test_gmap_eth_dev_get_interface__error_in_find(void** state);
+void test_gmap_eth_dev_util_split_path(void** state);
+void test_gmap_eth_dev_util_split_path__null_left_part(void** state);
+void test_gmap_eth_dev_util_split_path__null_right_part(void** state);
+void test_gmap_eth_dev_util_split_path__null_parts(void** state);
+void test_gmap_eth_dev_util_get_gmap_device_fields__normal(void** state);
+void test_gmap_eth_dev_util_get_gmap_device_fields__notFound(void** state);
+void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get(void** state);
+void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find(void** state);
+void test_gmap_eth_dev_util_str_starts_with(void** state);
 
 #ifdef __cplusplus
 }
