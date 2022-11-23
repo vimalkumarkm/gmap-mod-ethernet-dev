@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.1 - 2022-11-23(13:42:10 +0000)
+
+### Other
+
+- Add DHCP option 12 HostName
+
 ## Release v1.3.0 - 2022-11-07(15:26:17 +0000)
 
 ### Other
