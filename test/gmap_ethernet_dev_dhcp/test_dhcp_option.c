@@ -75,22 +75,35 @@
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
 
-static void s_testhelper_to_dev_fields_char(uint32_t dhcp_flag, const char* dhcp_raw_option, const char* expected_dev_field_name, const char* expected_dev_field_value, const char* expected_dev_tags) {
+static void s_testhelper_to_dev_fields_char(uint32_t dhcp_flag, const char* dhcp_raw_option,
+                                            const char* expected_dev_field_name,
+                                            const char* expected_dev_field_value,
+                                            const char* expected_dev_name_source,
+                                            const char* expected_dev_name_value,
+                                            const char* expected_dev_tags
+                                            ) {
     char* actual_gmap_field_value = NULL;
     const char* actual_dev_tags = NULL;
     amxc_var_t actual_dev_fields;
+    amxc_var_t actual_dev_names;
     amxc_var_init(&actual_dev_fields);
+    amxc_var_init(&actual_dev_names);
+    amxc_var_set_type(&actual_dev_names, AMXC_VAR_ID_HTABLE);
     amxc_var_set_type(&actual_dev_fields, AMXC_VAR_ID_HTABLE);
 
     // WHEN converting to gmap-fields
-    gmap_eth_dev_dhcp_option_to_dev_fields(&actual_dev_fields, &actual_dev_tags, dhcp_flag, dhcp_raw_option);
+    gmap_eth_dev_dhcp_option_to_dev_fields(&actual_dev_fields, &actual_dev_tags, &actual_dev_names, dhcp_flag, dhcp_raw_option);
 
-    // THEN the expected gmap field is found
-    actual_gmap_field_value = amxc_var_dyncast(cstring_t, GET_ARG(&actual_dev_fields, expected_dev_field_name));
-    assert_non_null(actual_gmap_field_value);
-    assert_string_equal(expected_dev_field_value, actual_gmap_field_value);
-    // THEN no other fields are present
-    assert_int_equal(1, amxc_htable_size(amxc_var_constcast(amxc_htable_t, &actual_dev_fields)));
+    // THEN the expected gmap field is found (or no gmap fields if no expected)
+    if(expected_dev_field_name != NULL) {
+        assert_int_equal(1, amxc_htable_size(amxc_var_constcast(amxc_htable_t, &actual_dev_fields)));
+        actual_gmap_field_value = amxc_var_dyncast(cstring_t, GET_ARG(&actual_dev_fields, expected_dev_field_name));
+        assert_non_null(actual_gmap_field_value);
+        assert_string_equal(expected_dev_field_value, actual_gmap_field_value);
+    } else {
+        assert_null(expected_dev_field_value);
+        assert_int_equal(0, amxc_htable_size(amxc_var_constcast(amxc_htable_t, &actual_dev_fields)));
+    }
     // THEN gmap tags as expected
     if(expected_dev_tags != NULL) {
         assert_non_null(actual_dev_tags);
@@ -98,22 +111,43 @@ static void s_testhelper_to_dev_fields_char(uint32_t dhcp_flag, const char* dhcp
     } else {
         assert_null(actual_dev_tags);
     }
-
+    // THEN name is as expected
+    if(expected_dev_name_source != NULL) {
+        amxc_htable_it_t* hit = amxc_htable_get_first(amxc_var_constcast(amxc_htable_t, &actual_dev_names));
+        assert_non_null(hit);
+        assert_non_null(expected_dev_name_value);
+        assert_string_equal(expected_dev_name_source, amxc_htable_it_get_key(hit));
+        assert_string_equal(expected_dev_name_value, amxc_var_constcast(cstring_t, amxc_htable_it_get_data(hit, amxc_var_t, hit)));
+    } else {
+        // No names set:
+        assert_null(expected_dev_name_value);
+        assert_int_equal(0, amxc_htable_size(amxc_var_constcast(amxc_htable_t, &actual_dev_names)));
+    }
 
     free(actual_gmap_field_value);
     amxc_var_clean(&actual_dev_fields);
+    amxc_var_clean(&actual_dev_names);
 }
 
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__client_id(UNUSED void** state) {
-    s_testhelper_to_dev_fields_char(61, "0100e04c3610e3", "ClientID", "00E04C3610E3", NULL);
+    s_testhelper_to_dev_fields_char(61, "0100e04c3610e3",
+                                    "ClientID", "00E04C3610E3",
+                                    NULL, NULL,
+                                    NULL);
 }
 
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__option55(UNUSED void** state) {
-    s_testhelper_to_dev_fields_char(55, "0102060c0f1a1c79032128292a77f9fc11", "DHCPOption55", "1,2,6,12,15,26,28,121,3,33,40,41,42,119,249,252,17", NULL);
+    s_testhelper_to_dev_fields_char(55, "0102060c0f1a1c79032128292a77f9fc11",
+                                    "DHCPOption55", "1,2,6,12,15,26,28,121,3,33,40,41,42,119,249,252,17",
+                                    NULL, NULL,
+                                    NULL);
 }
 
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__vendorclass(UNUSED void** state) {
-    s_testhelper_to_dev_fields_char(60, "766572792066616e637920736d61727470686f6e65", "VendorClassID", "very fancy smartphone", NULL);
+    s_testhelper_to_dev_fields_char(60, "766572792066616e637920736d61727470686f6e65",
+                                    "VendorClassID", "very fancy smartphone",
+                                    NULL, NULL,
+                                    NULL);
 }
 
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__userclass(UNUSED void** state) {
@@ -121,18 +155,31 @@ void test_gmap_eth_dev_dhcp_option_to_dev_fields__userclass(UNUSED void** state)
     // Add `send user-class "myuserclass";` to /etc/dhcp/dhclient.conf
     // Run `sudo dhclient -v -d`
 
-    s_testhelper_to_dev_fields_char(77, "6d7975736572636c617373", "UserClassID", "myuserclass", NULL);
+    s_testhelper_to_dev_fields_char(77, "6d7975736572636c617373",
+                                    "UserClassID", "myuserclass",
+                                    "UserClassID", "myuserclass",
+                                    NULL);
+}
+
+void test_gmap_eth_dev_dhcp_option_to_dev_fields__hostname(UNUSED void** state) {
+    s_testhelper_to_dev_fields_char(12, "6162636465666768",
+                                    NULL, NULL,
+                                    "HostName", "abcdefgh",
+                                    NULL);
 }
 
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__specific_info(UNUSED void** state) {
     // GIVEN nothing worthmentioning
     amxc_var_t dev_fields;
+    amxc_var_t dev_names;
     amxc_var_init(&dev_fields);
+    amxc_var_init(&dev_names);
     amxc_var_set_type(&dev_fields, AMXC_VAR_ID_HTABLE);
+    amxc_var_set_type(&dev_names, AMXC_VAR_ID_HTABLE);
     const char* dev_tags = NULL;
 
     // WHEN converting DHCP option 125 to to gmap-fields
-    gmap_eth_dev_dhcp_option_to_dev_fields(&dev_fields, &dev_tags, 125, "00000de92501063138383342460210312e30573137313941303030303131350309574c2d5354572d3030");
+    gmap_eth_dev_dhcp_option_to_dev_fields(&dev_fields, &dev_tags, &dev_names, 125, "00000de92501063138383342460210312e30573137313941303030303131350309574c2d5354572d3030");
 
     // THEN it contains the OUI
     assert_string_equal("1883BF", GET_CHAR(&dev_fields, "OUI"));
@@ -145,8 +192,11 @@ void test_gmap_eth_dev_dhcp_option_to_dev_fields__specific_info(UNUSED void** st
     assert_int_equal(3, amxc_htable_size(amxc_var_constcast(amxc_htable_t, &dev_fields)));
     // THEN the tag is set to "manageable"
     assert_string_equal(dev_tags, "manageable");
+    // THEN no names are set
+    assert_int_equal(0, amxc_htable_size(amxc_var_constcast(amxc_htable_t, &dev_names)));
 
     amxc_var_clean(&dev_fields);
+    amxc_var_clean(&dev_names);
 }
 
 

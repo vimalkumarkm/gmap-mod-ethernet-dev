@@ -72,7 +72,7 @@ extern "C" {
 
 void PRIVATE gmap_eth_dev_dhcp_option_on_add_or_change(const char* mac, uint32_t option_tag, const char* option_raw_text);
 
-void PRIVATE gmap_eth_dev_dhcp_option_to_dev_fields(amxc_var_t* target_device_fields, const char** target_device_tags, uint32_t option_tag, const char* option_raw_text);
+void PRIVATE gmap_eth_dev_dhcp_option_to_dev_fields(amxc_var_t* target_device_fields, const char** target_device_tags, amxc_var_t* target_device_names, uint32_t option_tag, const char* option_raw_text);
 
 #ifdef __cplusplus
 }

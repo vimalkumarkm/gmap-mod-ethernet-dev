@@ -138,16 +138,28 @@ exit:
 }
 
 /** Convert DHCP Option 77 into which fields have to be set in gmap's device */
-static void s_userclassid_to_dev_fields(amxc_var_t* target_device_fields, amxc_var_t* option_parsed) {
+static void s_userclassid_to_dev_fields(amxc_var_t* target_device_fields, amxc_var_t* target_device_names, amxc_var_t* option_parsed) {
     const char* user_class_first_value = GETI_CHAR(option_parsed, 0);
     if(user_class_first_value != NULL) {
         amxc_var_add_key(cstring_t, target_device_fields, "UserClassID", user_class_first_value);
+        amxc_var_add_key(cstring_t, target_device_names, "UserClassID", user_class_first_value);
     }
 }
 
-/** Convert a DHCP Option into which fields have to be set in gmap's device */
+/** Convert DHCP Option 12 into which data has to be set in gmap's device */
+static void s_hostname_to_dev_fields(amxc_var_t* target_device_fields UNUSED, amxc_var_t* target_device_names, amxc_var_t* option_parsed) {
+    const char* name = amxc_var_constcast(cstring_t, option_parsed);
+    when_null_trace(name, exit, ERROR, "NULL");
+    amxc_var_add_key(cstring_t, target_device_names, "HostName", name);
+exit:
+    return;
+}
+
+/** Convert a DHCP Option into which fields (and other info) have to be set in gmap's device */
 void gmap_eth_dev_dhcp_option_to_dev_fields(amxc_var_t* target_device_fields,
-                                            const char** target_device_tags, uint32_t option_tag, const char* option_raw_text) {
+                                            const char** target_device_tags,
+                                            amxc_var_t* target_device_names,
+                                            uint32_t option_tag, const char* option_raw_text) {
 
     unsigned char* option_raw_binary = NULL;
     uint32_t option_raw_binary_length = 0;
@@ -169,13 +181,16 @@ void gmap_eth_dev_dhcp_option_to_dev_fields(amxc_var_t* target_device_fields,
         s_move_keyvalue(target_device_fields, "VendorClassID", option_parsed);
         break;
     case 77:     // User Class ID
-        s_userclassid_to_dev_fields(target_device_fields, option_parsed);
+        s_userclassid_to_dev_fields(target_device_fields, target_device_names, option_parsed);
         break;
     case 61:     // Client ID
         s_clientid_to_dev_fields(target_device_fields, option_parsed);
         break;
     case 125:     // Vendor specific information
         s_vendor_specific_info_to_dev_fields(target_device_fields, target_device_tags, option_parsed);
+        break;
+    case 12:     // Host Name
+        s_hostname_to_dev_fields(target_device_fields, target_device_names, option_parsed);
         break;
     default:
         SAH_TRACEZ_INFO(ME, "Option %d not handled", option_tag);
@@ -190,10 +205,11 @@ void gmap_eth_dev_dhcp_option_on_add_or_change(const char* mac, uint32_t option_
     bool ok = false;
     bool already_exists = false;
     char* device_key = NULL;
-    const char* user_class_id = NULL;
     amxc_var_t device_fields;
+    amxc_var_t device_names;
     const char* device_tags = NULL;
     amxc_var_init(&device_fields);
+    amxc_var_init(&device_names);
     when_null_trace(mac, exit, ERROR, "NULL");
     when_null_trace(option_raw_text, exit, ERROR, "DHCP option raw text missing");
 
@@ -211,22 +227,28 @@ void gmap_eth_dev_dhcp_option_on_add_or_change(const char* mac, uint32_t option_
     }
 
     amxc_var_set_type(&device_fields, AMXC_VAR_ID_HTABLE);
-    gmap_eth_dev_dhcp_option_to_dev_fields(&device_fields, &device_tags, option_tag, option_raw_text);
+    amxc_var_set_type(&device_names, AMXC_VAR_ID_HTABLE);
+    gmap_eth_dev_dhcp_option_to_dev_fields(&device_fields, &device_tags, &device_names, option_tag, option_raw_text);
     if(!amxc_htable_is_empty(amxc_var_constcast(amxc_htable_t, &device_fields))) {
         gmap_device_set(device_key, &device_fields);
     }
     if(device_tags != NULL) {
         gmap_device_setTag(device_key, device_tags, NULL, gmap_traverse_this);
     }
-
-    // Name:
-    user_class_id = GETP_CHAR(&device_fields, "UserClassID");
-    if(user_class_id != NULL) {
-        gmap_device_setName(device_key, user_class_id, "UserClassID");
+    amxc_htable_for_each(it, amxc_var_constcast(amxc_htable_t, &device_names)) {
+        const char* name_source = amxc_htable_it_get_key(it);
+        const char* name = amxc_var_constcast(cstring_t, amxc_htable_it_get_data(it, amxc_var_t, hit));
+        when_null_trace(name_source, exit, ERROR, "NULL");
+        when_null_trace(name, exit, ERROR, "NULL");
+        ok = gmap_device_setName(device_key, name, name_source);
+        if(!ok) {
+            SAH_TRACEZ_ERROR(ME, "Error setting name %s %s %s", device_key, name, name_source);
+        }
     }
 
 exit:
     amxc_var_clean(&device_fields);
+    amxc_var_clean(&device_names);
     free(device_key);
     return;
 }

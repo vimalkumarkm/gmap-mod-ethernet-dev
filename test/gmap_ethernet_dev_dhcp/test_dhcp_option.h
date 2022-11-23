@@ -71,6 +71,7 @@ void test_gmap_eth_dev_dhcp_option_to_dev_fields__client_id(void** state);
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__option55(void** state);
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__vendorclass(void** state);
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__userclass(void** state);
+void test_gmap_eth_dev_dhcp_option_to_dev_fields__hostname(void** state);
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__specific_info(void** state);
 
 #ifdef __cplusplus

@@ -76,6 +76,7 @@ int main(void) {
         cmocka_unit_test(test_gmap_eth_dev_dhcp_option_to_dev_fields__option55),
         cmocka_unit_test(test_gmap_eth_dev_dhcp_option_to_dev_fields__vendorclass),
         cmocka_unit_test(test_gmap_eth_dev_dhcp_option_to_dev_fields__userclass),
+        cmocka_unit_test(test_gmap_eth_dev_dhcp_option_to_dev_fields__hostname),
         cmocka_unit_test(test_gmap_eth_dev_dhcp_option_to_dev_fields__specific_info),
 
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader_is_static_address, test_setup, test_teardown),
