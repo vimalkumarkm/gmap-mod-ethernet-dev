@@ -150,7 +150,7 @@ static void s_userclassid_to_dev_fields(amxc_var_t* target_device_fields, amxc_v
 static void s_hostname_to_dev_fields(amxc_var_t* target_device_fields UNUSED, amxc_var_t* target_device_names, amxc_var_t* option_parsed) {
     const char* name = amxc_var_constcast(cstring_t, option_parsed);
     when_null_trace(name, exit, ERROR, "NULL");
-    amxc_var_add_key(cstring_t, target_device_names, "HostName", name);
+    amxc_var_add_key(cstring_t, target_device_names, "dhcp", name);
 exit:
     return;
 }

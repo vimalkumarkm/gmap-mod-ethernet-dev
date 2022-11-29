@@ -164,7 +164,7 @@ void test_gmap_eth_dev_dhcp_option_to_dev_fields__userclass(UNUSED void** state)
 void test_gmap_eth_dev_dhcp_option_to_dev_fields__hostname(UNUSED void** state) {
     s_testhelper_to_dev_fields_char(12, "6162636465666768",
                                     NULL, NULL,
-                                    "HostName", "abcdefgh",
+                                    "dhcp", "abcdefgh",
                                     NULL);
 }
 
