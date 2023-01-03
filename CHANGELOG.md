@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.0 - 2023-01-03(09:21:24 +0000)
+
+### Other
+
+- Create IP in gmap device on gratuitous ARP
+
 ## Release v1.4.0 - 2022-11-29(14:13:45 +0000)
 
 ### Other

@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.5.0) unstable; urgency=medium
+
+  * Create IP in gmap device on gratuitous ARP
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 03 Jan 2023 09:21:24 +0000
+
 gmap-mod-ethernet-dev (1.4.0) unstable; urgency=medium
 
   * Rename name source 'HostName'->'dhcp'
