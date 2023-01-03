@@ -63,6 +63,7 @@
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_netdev.h"
 #include "gmap_eth_dev_dhcp_reader.h"
+#include "gmap_eth_dev_arping.h"
 #include "gmap_eth_dev_includes.h"
 
 #include <amxb/amxb_be_mngr.h>
@@ -85,7 +86,6 @@
 #include <unistd.h>
 #include <string.h>
 
-
 typedef struct {
     amxd_dm_t* gmap_eth_dev_dm;     /** the gmap_eth_dev data model object */
     amxo_parser_t* parser;          /** the odl parser */
@@ -93,6 +93,7 @@ typedef struct {
     amxb_bus_ctx_t* ctx_netdev;
     gmap_eth_dev_netdev_t* netdev;
     gmap_eth_dev_dhcp_reader_t* dhcp;
+    gmap_eth_dev_arping_t* arping;
 } gmap_eth_dev_t;
 
 static gmap_eth_dev_t gmap_eth_dev;
@@ -134,6 +135,7 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     gmap_client_init(ctx_gmap);
     gmap_eth_dev_dhcp_reader_new(&gmap_eth_dev.dhcp);
     gmap_eth_dev_netdev_new(&gmap_eth_dev.netdev);
+    gmap_eth_dev_arping_new(&gmap_eth_dev.arping, parser);
 
     retval = 0;
 
@@ -144,6 +146,7 @@ leave:
 void gmap_eth_dev_cleanup(void) {
     gmap_eth_dev_netdev_delete(&gmap_eth_dev.netdev);
     gmap_eth_dev_dhcp_reader_delete(&gmap_eth_dev.dhcp);
+    gmap_eth_dev_arping_delete(&gmap_eth_dev.arping);
     gmap_eth_dev.ctx_netdev = NULL;
     gmap_eth_dev.ctx_dhcp = NULL;
     gmap_eth_dev.gmap_eth_dev_dm = NULL;

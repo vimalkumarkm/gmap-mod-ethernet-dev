@@ -1,0 +1,428 @@
+/****************************************************************************
+**
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or
+** without modification, are permitted provided that the following
+** conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright
+** notice, this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above
+** copyright notice, this list of conditions and the following
+** disclaimer in the documentation and/or other materials provided
+** with the distribution.
+**
+** Subject to the terms and conditions of this license, each
+** copyright holder and contributor hereby grants to those receiving
+** rights under this license a perpetual, worldwide, non-exclusive,
+** no-charge, royalty-free, irrevocable (except for failure to
+** satisfy the conditions of this license) patent license to make,
+** have made, use, offer to sell, sell, import, and otherwise
+** transfer this software, where such license applies only to those
+** patent claims, already acquired or hereafter acquired, licensable
+** by such copyright holder or contributor that are necessarily
+** infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright
+** holders and non-copyrightable additions of contributors, in
+** source or binary form) alone; or
+**
+** (b) combination of their Contribution(s) with the work of
+** authorship to which such Contribution(s) was added by such
+** copyright holder or contributor, if, at the time the Contribution
+** is added, such addition causes such combination to be necessarily
+** infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any
+** copyright holder or contributor is granted under this license,
+** whether expressly, by implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+** CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+** INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+** MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+** CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+** SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+** LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+** USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+** AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+** LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+** ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+** POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+
+#include <stdarg.h> // needed for cmocka
+#include <setjmp.h> // needed for cmocka
+#include <unistd.h> // needed for cmocka
+#include <cmocka.h>
+
+ #include <fcntl.h>
+#include "gmap_eth_dev.h"
+#include "gmap_eth_dev_arping.h"
+#include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h
+#include "amxj/amxj_variant.h"
+#include "amxd/amxd_object_event.h"
+#include "amxo/amxo.h"
+#include "amxd/amxd_object.h"
+#include <string.h>
+#include <amxd/amxd_transaction.h>
+#include <arpa/inet.h>
+
+#include "../common/test-setup.h"
+#include "../common/test-util.h"
+#include "../common/mock_gmap.h"
+#include "test_arping.h"
+#include "../common/mock_gmap_ext_arping.h"
+
+static gmap_eth_dev_arping_t* s_testhelper_new_arping(gmap_query_t* query_mac) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    expect_string(__wrap_gmap_query_open_ext, expression, "bridge && .PhysAddress != ''");
+    will_return(__wrap_gmap_query_open_ext, query_mac);
+    gmap_eth_dev_arping_new(&arping, get_dummy_parser());
+    assert_non_null(arping);
+    return arping;
+}
+
+/** construct result that gmap_device_get will return */
+static amxc_var_t* s_gmap_get_res(const char* key, const char* netdev_name, const char* mac) {
+    amxc_var_t* dev;
+    amxc_var_new(&dev);
+    amxc_var_set_type(dev, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, dev, "Key", key);
+    amxc_var_add_key(cstring_t, dev, "PhysAddress", mac);
+    amxc_var_add_key(cstring_t, dev, "NetDevName", netdev_name);
+    return dev;
+}
+
+static gmap_eth_dev_arping_t* s_testhelper_new_arping_ext(gmap_query_t* query_mac,
+                                                          mock_gmap_ext_arping_t* mock_ext_arping, bool has_mac) {
+    gmap_eth_dev_arping_t* arping = NULL;
+
+    will_return(__wrap_gmap_ext_arping_new, mock_ext_arping);
+    gmap_client_init(get_dummy_bus_ctx());
+    arping = s_testhelper_new_arping(query_mac);
+    test_util_parse_odl("dummy-gmap.odl");
+    test_util_parse_odl("gmap-mockdata-bridge.odl");
+    if(has_mac) {
+        test_util_parse_odl("gmap-mockdata-bridge-mac.odl");
+    }
+    test_util_handle_events();
+
+    return arping;
+}
+
+void test_gmap_eth_dev_arping__bridge_new_ip(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+
+    // GIVEN an arping and a gmap bridge without IP
+    arping = s_testhelper_new_arping_ext(&query_mac, &mock_ext_arping, true);
+
+    // WHEN the bridge receives a new IP
+    expect_string(__wrap_gmap_device_get, key, "bridge1");
+    gmap_bridge = s_gmap_get_res("bridge1", "bridge_netdevname", "0b:07:01:0d:09:03");
+    will_return(__wrap_gmap_device_get, gmap_bridge);
+    test_util_parse_odl("gmap-mockdata-bridge-ip.odl");
+    test_util_handle_events();
+
+    // THEN it started listening on incoming ARP messages
+    mock_gmap_ext_arping_assert(&mock_ext_arping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", "192.168.1.1");
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__bridge_new_ip_no_mac(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+
+    // GIVEN an arping and a gmap bridge without IP and without mac
+    arping = s_testhelper_new_arping_ext(&query_mac, &mock_ext_arping, false);
+
+    // WHEN the bridge receives a new IP
+    expect_string(__wrap_gmap_device_get, key, "bridge1");
+    gmap_bridge = s_gmap_get_res("bridge1", "bridge_netdevname", NULL);
+    will_return(__wrap_gmap_device_get, gmap_bridge);
+    test_util_parse_odl("gmap-mockdata-bridge-ip.odl");
+    test_util_handle_events();
+
+    // THEN it does not start listening on incoming ARP messages yet
+    mock_gmap_ext_arping_assert(&mock_ext_arping, 0, 0, NULL, NULL, NULL);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__bridge_new_mac_no_ip(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+
+    // GIVEN an arping and a gmap bridge without IP and without mac
+    arping = s_testhelper_new_arping_ext(&query_mac, &mock_ext_arping, false);
+
+    // WHEN the bridge receives a new MAC
+    amxc_var_delete(&gmap_bridge);
+    gmap_bridge = s_gmap_get_res("bridge1", "bridge_netdevname", "0b:07:01:0d:09:03");
+    test_util_parse_odl("gmap-mockdata-bridge-mac.odl");
+    test_util_handle_events();
+
+    // THEN it does not start listening on incoming ARP messages yet
+    mock_gmap_ext_arping_assert(&mock_ext_arping, 0, 0, NULL, NULL, NULL);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__bridge_new_mac_only_ipv6(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+
+    // GIVEN an arping and a gmap bridge with only ipv6 (no ipv4) and without mac
+    arping = s_testhelper_new_arping_ext(&query_mac, &mock_ext_arping, false);
+    test_util_parse_odl("gmap-mockdata-bridge-ipv6.odl"); // <-- ipv6
+    test_util_handle_events();
+
+    // WHEN the bridge receives a new MAC
+    amxc_var_delete(&gmap_bridge);
+    gmap_bridge = s_gmap_get_res("bridge1", "bridge_netdevname", "0b:07:01:0d:09:03");
+    test_util_parse_odl("gmap-mockdata-bridge-mac.odl");
+    test_util_handle_events();
+
+    // THEN it does not start listening on incoming ARP messages yet
+    mock_gmap_ext_arping_assert(&mock_ext_arping, 0, 0, NULL, NULL, NULL);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__bridge_new_mac_already_has_ip(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+    amxc_var_t bridge_query_fields;
+
+    // GIVEN an arping and a gmap bridge with IP and without mac
+    arping = s_testhelper_new_arping_ext(&query_mac, &mock_ext_arping, false);
+    expect_string(__wrap_gmap_device_get, key, "bridge1");
+    gmap_bridge = s_gmap_get_res("bridge1", "bridge_netdevname", NULL);
+    will_return(__wrap_gmap_device_get, gmap_bridge);
+    test_util_parse_odl("gmap-mockdata-bridge-ip.odl");
+    test_util_handle_events();
+
+    // WHEN the bridge receives a new MAC
+    test_util_parse_odl("gmap-mockdata-bridge-mac.odl");
+    amxc_var_init(&bridge_query_fields);
+    amxc_var_set_type(&bridge_query_fields, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &bridge_query_fields, "Key", "bridge1");
+    amxc_var_add_key(cstring_t, &bridge_query_fields, "PhysAddress", "0b:07:01:0d:09:03");
+    amxc_var_add_key(cstring_t, &bridge_query_fields, "NetDevName", "bridge_netdevname");
+    query_mac.fn(&query_mac, "bridge1", &bridge_query_fields, gmap_query_expression_start_matching);
+    test_util_handle_events();
+
+    // THEN it started listening on incoming ARP messages
+    mock_gmap_ext_arping_assert(&mock_ext_arping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", "192.168.1.1");
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+    amxc_var_clean(&bridge_query_fields);
+}
+
+void test_gmap_eth_dev_arping__bridge_already_had_ip(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = s_gmap_get_res("bridge1", "bridge_netdevname", "0b:07:01:0d:09:03");
+    will_return(__wrap_gmap_ext_arping_new, &mock_ext_arping);
+
+    // GIVEN a gmap bridge with IP
+    gmap_client_init(get_dummy_bus_ctx());
+    test_util_parse_odl("dummy-gmap.odl");
+    test_util_parse_odl("gmap-mockdata-bridge.odl");
+    test_util_parse_odl("gmap-mockdata-bridge-mac.odl");
+    test_util_parse_odl("gmap-mockdata-bridge-ip.odl");
+    test_util_handle_events();
+
+    // WHEN starting arping
+    expect_string(__wrap_gmap_device_get, key, "bridge1");
+    will_return(__wrap_gmap_device_get, gmap_bridge);
+    arping = s_testhelper_new_arping(&query_mac);
+
+    // THEN it started listening on incoming ARP messages
+    mock_gmap_ext_arping_assert(&mock_ext_arping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", "192.168.1.1");
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+
+static void s_create_bridge_and_arping(mock_gmap_ext_arping_t* mock_ext_arping, amxc_var_t** gmap_bridge, gmap_eth_dev_arping_t** arping, gmap_query_t* query_mac) {
+    *gmap_bridge = s_gmap_get_res("bridge1", "bridge_netdevname", "0b:07:01:0d:09:03");
+    will_return(__wrap_gmap_ext_arping_new, mock_ext_arping);
+    gmap_client_init(get_dummy_bus_ctx());
+    test_util_parse_odl("dummy-gmap.odl");
+    test_util_parse_odl("gmap-mockdata-bridge.odl");
+    test_util_parse_odl("gmap-mockdata-bridge-mac.odl");
+    test_util_parse_odl("gmap-mockdata-bridge-ip.odl");
+    test_util_handle_events();
+    expect_string(__wrap_gmap_device_get, key, "bridge1");
+    will_return(__wrap_gmap_device_get, *gmap_bridge);
+    *arping = s_testhelper_new_arping(query_mac);
+    mock_gmap_ext_arping_assert(mock_ext_arping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", "192.168.1.1");
+}
+
+void test_gmap_eth_dev_arping__bridge_ip_removed(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+    amxd_trans_t trans;
+
+    // GIVEN an arping with opened "arp socket":
+    s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
+
+    // WHEN the ip of the bridge is removed
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "Devices.Device.bridge1.IPv4Address.");
+    amxd_trans_del_inst(&trans, 1, NULL);
+    assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
+    amxd_trans_clean(&trans);
+    expect_string(__wrap_gmap_device_get, key, "bridge1");
+    will_return(__wrap_gmap_device_get, gmap_bridge);
+    test_util_handle_events();
+
+    // THEN it stopped listening on incoming ARP messages
+    mock_gmap_ext_arping_assert(&mock_ext_arping, 1, 1, NULL, NULL, NULL);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+
+void test_gmap_eth_dev_arping__bridge_ip_changes(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+    amxd_trans_t trans;
+
+    // GIVEN an arping with opened "arp socket":
+    s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
+
+    // WHEN the IP changes
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "Devices.Device.bridge1.IPv4Address.1.");
+    amxd_trans_set_cstring_t(&trans, "Address", "192.168.1.2");
+    assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
+    amxd_trans_clean(&trans);
+    expect_string(__wrap_gmap_device_get, key, "bridge1");
+    will_return(__wrap_gmap_device_get, gmap_bridge);
+    expect_string(__wrap_gmap_device_get, key, "bridge1");
+    will_return(__wrap_gmap_device_get, gmap_bridge);
+    test_util_handle_events();
+
+    // THEN it closed and opened the ARP socket, with the new IP
+    mock_gmap_ext_arping_assert(&mock_ext_arping, 2, 1, "bridge_netdevname", "0b:07:01:0d:09:03", "192.168.1.2");
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+static void s_test_arp_up(const char* ip, const char* expected_address_scope, const char* expected_address_source) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+
+    // GIVEN an arping with opened "arp socket":
+    s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
+
+    // EXPECT the device to be created
+    mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6",
+    }));
+    // EXPECT the IP to be added to the device
+    mock_gmap_expect_ip_device_get_address("id1", AF_INET, ip, NULL);
+    mock_gmap_expect_ip_device_add_address("id1", AF_INET, ip, expected_address_scope, "reachable", expected_address_source, false, amxd_status_ok);
+    // EXPECT the device to be set active
+    mock_gmap_expect_setActive("id1", true, true);
+
+    // WHEN an IP is reachable according to arping
+    mock_ext_arping.cb(ip, AF_INET, "00:11:22:ff:ee:dd", mock_ext_arping.userdata);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__ip_arp_up(UNUSED void** state) {
+    s_test_arp_up("192.168.1.100", "global", "Static");
+}
+
+void test_gmap_eth_dev_arping__ip_arp_up_autoip(UNUSED void** state) {
+    s_test_arp_up("169.254.42.120", "link", "AutoIP");
+}
+
+void test_gmap_eth_dev_arping__ip_arp_up_twice(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+    amxc_var_t* address_data = NULL;
+
+    // GIVEN an arping that already received that an IP is up
+    s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
+    mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6",
+    }));
+    mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.100", NULL);
+    mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.100", "global", "reachable", "Static", false, amxd_status_ok);
+    mock_gmap_expect_setActive("id1", true, true);
+    mock_ext_arping.cb("192.168.1.100", AF_INET, "00:11:22:ff:ee:dd", mock_ext_arping.userdata);
+
+    // EXPECT the device to be already exist
+    mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = true,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6",
+    }));
+    mock_gmap_expect_setTag("id1", "ipv4 ipv6", NULL, gmap_traverse_this);
+    // EXPECT the IP to already exist:
+    amxc_var_new(&address_data);
+    amxc_var_set_type(address_data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, address_data, "Status", "not reachable");
+    amxc_var_add_key(bool, address_data, "Reserved", true);
+    mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.100", address_data);
+    // EXPECT the IP to be updated
+    mock_gmap_expect_ip_device_set_address("id1", AF_INET, "192.168.1.100", NULL, "reachable", NULL, true, amxd_status_ok);
+    mock_gmap_expect_setActive("id1", true, true);
+
+    // WHEN an IP is announced again as reachable:
+    mock_ext_arping.cb("192.168.1.100", AF_INET, "00:11:22:ff:ee:dd", mock_ext_arping.userdata);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}

@@ -72,26 +72,26 @@
 
 #include "../common/test-setup.h"
 
-void test_gmap_eth_dev__start_stop(UNUSED void** state) {
+void test_gmap_eth_dev__start_stop(void** state) {
+    amxb_bus_ctx_t* bus_ctx = NULL;
+    amxd_dm_t* dm = NULL;
+    amxo_parser_t* parser = NULL;
 
+    // GIVEN an environment with ambiorix etc.
     test_setup_without_component_init(state);
-
-    amxb_bus_ctx_t* bus_ctx = get_dummy_bus_ctx();
+    bus_ctx = get_dummy_bus_ctx();
     assert_ptr_not_equal(bus_ctx, NULL);
-    will_return_always(__wrap_amxb_be_who_has, bus_ctx);
+    dm = get_dummy_dm();
+    parser = get_dummy_parser();
 
-    amxd_dm_t* dm = get_dummy_dm();
-    amxo_parser_t* parser = get_dummy_parser();
+    // WHEN starting the component
+    test_setup_component_init(state);
 
-    expect_any(__wrap_gmap_query_open_ext, expression);
-    will_return(__wrap_gmap_query_open_ext, NULL);
-    assert_int_equal(_gmap_eth_dev_main(AMXO_START, dm, parser), 0);
-
+    // THEN globals that we unfortunately are still stuck with are correct
     assert_ptr_equal(gmap_eth_dev_get_ctx_netdev(), bus_ctx);
     assert_ptr_equal(gmap_eth_dev_get_dm(), dm);
     assert_ptr_equal(gmap_eth_dev_get_parser(), parser);
 
     assert_int_equal(_gmap_eth_dev_main(AMXO_STOP, dm, parser), 0);
-
-    test_teardown(NULL);
+    test_teardown(state);
 }

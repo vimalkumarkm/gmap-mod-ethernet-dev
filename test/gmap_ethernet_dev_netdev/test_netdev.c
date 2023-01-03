@@ -383,7 +383,7 @@ void test_gmap_eth_dev_netdev_macs_for_port__ok(UNUSED void** state) {
     amxc_htable_delete(&macs, variant_htable_it_free);
 }
 
-void test_gmap_eth_dev_netdev_scenario_macs_at_startup(UNUSED void** state) {
+void test_gmap_eth_dev_netdev_scenario_macs_at_startup(void** state) {
     // GIVEN a port in NetDev and in gmap
     amxc_var_t* eth2_gmap = test_util_create_port("gmap-eth2", NULL);
     test_util_parse_odl("netdev-dm.odl");
@@ -427,10 +427,7 @@ void test_gmap_eth_dev_netdev_scenario_macs_at_startup(UNUSED void** state) {
     mock_gmap_expect_setActive("id2", true, true);
 
     // WHEN starting gmap-mod-ethernet-dev
-    will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
-    expect_any(__wrap_gmap_query_open_ext, expression);
-    will_return(__wrap_gmap_query_open_ext, NULL);
-    assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));
+    test_setup_component_init(state);
     test_util_handle_events();
 
     amxc_var_delete(&eth2_gmap);

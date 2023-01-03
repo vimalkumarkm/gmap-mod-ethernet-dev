@@ -330,13 +330,21 @@ void mock_gmap_expect_ip_device_set_address(const char* key, uint32_t family, co
     expect_string(__wrap_gmap_ip_device_set_address, key, key);
     expect_value(__wrap_gmap_ip_device_set_address, family, family);
     expect_string(__wrap_gmap_ip_device_set_address, address, address);
-    expect_string(__wrap_gmap_ip_device_set_address, scope, scope);
+    if(scope == NULL) {
+        expect_value(__wrap_gmap_ip_device_set_address, scope, scope);
+    } else {
+        expect_string(__wrap_gmap_ip_device_set_address, scope, scope);
+    }
     if(status_value == NULL) {
         expect_value(__wrap_gmap_ip_device_set_address, status_value, status_value);
     } else {
         expect_string(__wrap_gmap_ip_device_set_address, status_value, status_value);
     }
-    expect_string(__wrap_gmap_ip_device_set_address, address_source, address_source);
+    if(address_source == NULL) {
+        expect_value(__wrap_gmap_ip_device_set_address, address_source, address_source);
+    } else {
+        expect_string(__wrap_gmap_ip_device_set_address, address_source, address_source);
+    }
     expect_value(__wrap_gmap_ip_device_set_address, reserved, reserved);
 
     will_return(__wrap_gmap_ip_device_set_address, return_value);

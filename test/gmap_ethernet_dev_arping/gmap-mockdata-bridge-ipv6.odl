@@ -1,0 +1,13 @@
+
+%populate {
+    object Devices.Device.bridge1 {
+        object IPv6Address {
+            instance add(){
+                parameter Address = "2a02:1802:94:43c0::1";
+                parameter Status = "reachable";
+                parameter Scope = "global";
+                parameter AddressSource = "self";
+            }
+        }
+    }
+}

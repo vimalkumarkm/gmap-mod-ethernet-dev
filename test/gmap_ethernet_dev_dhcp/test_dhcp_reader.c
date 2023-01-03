@@ -908,7 +908,7 @@ void test_gmap_eth_dev_dhcp_reader__ip_changes_inactive(UNUSED void** state) {
     test_util_handle_events();
 }
 
-void test_gmap_eth_dev_dhcp_reader__initial_fetch(UNUSED void** state) {
+void test_gmap_eth_dev_dhcp_reader__initial_fetch(void** state) {
     // GIVEN a dhcp server with one lease
     test_util_parse_odl("dhcpv4-dm.odl");
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
@@ -927,13 +927,10 @@ void test_gmap_eth_dev_dhcp_reader__initial_fetch(UNUSED void** state) {
                                            "DHCP", false, amxd_status_ok);
 
     // WHEN starting gmap-mod-ethernet-dev
-    will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
-    expect_any(__wrap_gmap_query_open_ext, expression);
-    will_return(__wrap_gmap_query_open_ext, NULL);
-    assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));
+    test_setup_component_init(state);
 }
 
-void test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options(UNUSED void** state) {
+void test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options(void** state) {
     // GIVEN a dhcp server with one lease that has DHCP options
     test_util_parse_odl("dhcpv4-dm.odl");
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
@@ -965,8 +962,5 @@ void test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options(UNUSED void** sta
     expect_string(__wrap_gmap_device_setName, source, "UserClassID");
 
     // WHEN starting gmap-mod-ethernet-dev
-    will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
-    expect_any(__wrap_gmap_query_open_ext, expression);
-    will_return(__wrap_gmap_query_open_ext, NULL);
-    assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));
+    test_setup_component_init(state);
 }

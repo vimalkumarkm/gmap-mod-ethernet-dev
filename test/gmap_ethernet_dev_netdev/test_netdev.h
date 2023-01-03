@@ -60,8 +60,8 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_TEST_NETLINK_H__)
-#define __GMAP_ETH_DEV_TEST_TEST_NETLINK_H__
+#if !defined(__GMAP_ETH_DEV_TEST_NETDEV_H__)
+#define __GMAP_ETH_DEV_TEST_TEST_NETDEV_H__
 
 #ifdef __cplusplus
 extern "C" {

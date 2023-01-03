@@ -1,0 +1,14 @@
+
+%populate {
+    object Devices.Device.bridge1 {
+        object IPv4Address {
+            instance add(){
+                parameter Address = "192.168.1.1";
+                parameter Status = "reachable";
+                parameter Scope = "global";
+                parameter AddressSource = "self";
+                parameter Reserved = true;
+            }
+        }
+    }
+}

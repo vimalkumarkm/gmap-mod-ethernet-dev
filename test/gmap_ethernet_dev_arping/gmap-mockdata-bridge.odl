@@ -1,0 +1,8 @@
+
+%populate {
+    object Devices.Device {
+        instance add("bridge1"){
+            parameter Tags = "ipv4 ipv6 bridge interface";
+        }
+    }
+}

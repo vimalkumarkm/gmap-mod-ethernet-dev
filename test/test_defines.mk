@@ -19,7 +19,7 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
 		   -lamxc -lamxj -lamxp -lamxd -lamxo -lamxb \
-		   -lgmap-client -lsahtrace -ldhcpoptions\
+		   -lgmap-client -lsahtrace -ldhcpoptions -lgmap-ext \
 		   -ldl -lpthread
 
 WRAP_FUNC=-Wl,--wrap=
@@ -46,5 +46,11 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_device_clearTag \
             gmap_device_setName \
 			amxb_be_who_has \
+            gmap_ext_arping_new \
+            gmap_ext_arping_delete \
+            gmap_ext_arping_open \
+            gmap_ext_arping_close \
+            gmap_ext_arping_set_on_up_cb \
+            gmap_ext_arping_set_userdata \
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

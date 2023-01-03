@@ -1,0 +1,43 @@
+%define {
+    object Devices {
+        %persistent %read-only object Device[] {
+            %persistent %read-only string Key;
+
+            %unique %key string Alias;
+
+            %persistent ssv_string Tags;
+
+            string PhysAddress;
+
+
+            /** Note: normally behind ip mib */
+            object IPv4Address[] {
+                string Address;
+                string Status {
+                    default "not reachable";
+                    on action validate call check_enum ["reachable", "not reachable", "error"];
+                }
+                string Scope {
+                    default "unknown";
+                    on action validate call check_enum ["global", "link", "unknown"];
+                }
+                string AddressSource;
+                bool Reserved;
+            }
+
+            /** Note: normally behind ip mib */
+            object IPv6Address[] {
+                string Address;
+                string Status {
+                    default "not reachable";
+                    on action validate call check_enum ["reachable", "not reachable", "error"];
+                }
+                string Scope{
+                    default "unknown";
+                    on action validate call check_enum ["global", "site", "link", "unknown"];
+                }
+                string AddressSource;
+            }
+        }
+    }
+}
