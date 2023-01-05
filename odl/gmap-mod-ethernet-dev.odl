@@ -6,7 +6,7 @@
     name = "gmap-mod-ethernet-dev";
 
     // amxo parser config-options
-    import-dbg = true;
+    import-dbg = false;
 
     // Application specific settings
     // persistent storage location
