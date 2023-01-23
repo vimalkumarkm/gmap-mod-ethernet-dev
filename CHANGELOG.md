@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.0 - 2023-01-23(08:38:22 +0000)
+
+### Other
+
+- Support ARP IP down + start arping
+
 ## Release v1.6.0 - 2023-01-05(11:52:17 +0000)
 
 ### New
