@@ -161,6 +161,8 @@ void __wrap_gmap_query_close(gmap_query_t* query);
 
 amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, uint32_t family, const char* address);
 
+void mock_gmap_expect_ip_device_delete_address(const char* key, uint32_t family, const char* address, amxd_status_t will_return_status);
+
 bool __wrap_gmap_device_setActive(const char* key, bool value);
 
 void mock_gmap_expect_setActive(const char* expect_key, bool expect_value, bool return_value);
@@ -188,8 +190,13 @@ void mock_gmap_expect_ip_device_set_address(const char* key, uint32_t family, co
 amxd_status_t __wrap_gmap_ip_device_get_address(const char* key, uint32_t family,
                                                 const char* address, amxc_var_t* const ret_object);
 
+/**
+ *
+ * @param ret_object Data to be copied to `ret_object` parameter of @ref gmap_ip_device_get_address.
+ *   Caller (i.e. unittest) must not free this. Will be freed by mock function.
+ */
 void mock_gmap_expect_ip_device_get_address(const char* key, uint32_t family,
-                                            const char* address, amxc_var_t* const ret_object);
+                                            const char* address, amxc_var_t* ret_object);
 
 #ifdef __cplusplus
 }

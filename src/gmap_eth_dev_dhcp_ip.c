@@ -73,6 +73,7 @@
 #include <amxd/amxd_path.h>
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_ipaddress.h>
+#include <gmap/extensions/gmap_ext_arping.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -156,14 +157,17 @@ static bool s_does_ip_exists_in_gmap(const char* dev_key, const char* ip) {
     return ip_exists_in_gmap;
 }
 
-void gmap_eth_dev_dhcp_ip_on_add_or_update(const char* mac, bool dhcp_client_active, bool dhcp_is_static, const char* ip_old, const char* ip) {
+void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_arping_t* arping, const char* mac,
+                                           bool dhcp_client_active, bool dhcp_is_static, const char* ip_old, const char* ip, bool recently) {
+
     bool ok = false;
     char* dev_key = NULL;
     bool dev_already_existed = false;
     bool ip_already_existed = false;
     bool reserved = s_is_reserved(true, dhcp_is_static);
-    when_null_trace(mac, exit, ERROR, "NULL");
-    when_null_trace(ip, exit, ERROR, "NULL");
+    when_null_trace(mac, exit, ERROR, "NULL argument");
+    when_null_trace(ip, exit, ERROR, "NULL argument");
+    when_null_trace(arping, exit, ERROR, "NULL argument");
     when_false_trace(0 != strcmp("0.0.0.0", ip), exit, ERROR, "Invalid IP");
 
     ok = gmap_devices_createDeviceOrGetKey(&dev_key, &dev_already_existed, mac, GMAP_DISCOVERY_SOURCE_DEVICE_DHCP,
@@ -178,30 +182,43 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(const char* mac, bool dhcp_client_act
         }
 
         if((ip_old != NULL) && (0 != strcasecmp(ip_old, ip))) {
-            gmap_ip_device_delete_address(dev_key, gmap_ip_family(ip_old), ip_old);
+            // Delete if determined by arping to be unreachable:
+            gmap_eth_dev_arping_verify(arping, ip_old, mac);
         }
     }
 
     // To not create 2 entries with the same IP, check if it exists first.
     // Note that this is not robust against other components adding IPs in the timeframe
-    // between call to gmap_ip_device_get_address() and call to gmap_ip_device_add_address().
+    // between call to gmap_ip_device_get_address() and call to gmap_ip_device_add_address() or
+    // to gmap_ip_device_add_address().
     ip_already_existed = s_does_ip_exists_in_gmap(dev_key, ip);
     if(!ip_already_existed) {
-        // This is low data quality and should be replaced by arping when that is implemented.
-        const char* dev_ip_status = dhcp_client_active ? GMAP_IP_STATUS_REACHABLE : GMAP_IP_STATUS_NOT_REACHABLE;
+        // If recently we know the status because we just talked to the IP for DHCP.
+        // Otherwise, we don't know, and we put "not reachable" until ARP tells us whether it's
+        // reachable.
+        const char* dev_ip_status =
+            dhcp_client_active && recently ? GMAP_IP_STATUS_REACHABLE
+            : GMAP_IP_STATUS_NOT_REACHABLE;
 
         amxd_status_t status = gmap_ip_device_add_address(dev_key, gmap_ip_family(ip), ip, s_scope_of_ip(ip), dev_ip_status, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, reserved);
         when_failed_trace(status, exit, ERROR, "Failed to add IPAddress %s (mib_ip inactive?)", ip);
         SAH_TRACEZ_INFO(ME, "%s: Added IPAddress %s", dev_key, ip);
+        if(recently) {
+            gmap_eth_dev_arping_mark_seen(arping, ip, mac);
+        } else {
+            gmap_eth_dev_arping_verify(arping, ip, mac);
+        }
     } else {
         // On update (i.e. `ip_exists_in_gmap`==true), `dev_ip_status` is NULL because it's not
-        // because a field in DHCPv4 datamodel changes that the IP would become reachable.
-        // This is still low data quality and should be replaced by arping when that is implemented.
-        const char* dev_ip_status = dhcp_client_active ? NULL : GMAP_IP_STATUS_NOT_REACHABLE;
+        // because a field in DHCPv4 datamodel changes that the IP would become reachable, so
+        // we do not mark it as reachable:
+        const char* dev_ip_status = NULL;
 
         amxd_status_t status = gmap_ip_device_set_address(dev_key, gmap_ip_family(ip), ip, s_scope_of_ip(ip), dev_ip_status, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, reserved);
         when_failed_trace(status, exit, ERROR, "Failed to update IPAddress %s (mib_ip inactive?)", ip);
         SAH_TRACEZ_INFO(ME, "%s: Updated/Set IPAddress %s", dev_key, ip);
+
+        gmap_eth_dev_arping_verify_if_unknown(arping, ip, mac);
     }
 
 exit:

@@ -133,9 +133,9 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     gmap_eth_dev.parser = parser;
 
     gmap_client_init(ctx_gmap);
-    gmap_eth_dev_dhcp_reader_new(&gmap_eth_dev.dhcp);
-    gmap_eth_dev_netdev_new(&gmap_eth_dev.netdev);
     gmap_eth_dev_arping_new(&gmap_eth_dev.arping, parser);
+    gmap_eth_dev_dhcp_reader_new(&gmap_eth_dev.dhcp, gmap_eth_dev.arping);
+    gmap_eth_dev_netdev_new(&gmap_eth_dev.netdev);
 
     retval = 0;
 

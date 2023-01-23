@@ -69,10 +69,12 @@ extern "C" {
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
+#include "gmap_eth_dev_arping.h"
 
 void PRIVATE gmap_eth_dev_dhcp_ip_on_delete(const char* ip);
 
-void PRIVATE gmap_eth_dev_dhcp_ip_on_add_or_update(const char* mac, bool dhcp_ip_active, bool dhcp_is_static, const char* ip_old, const char* ip);
+void PRIVATE gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_arping_t* arping, const char* mac,
+                                                   bool dhcp_ip_active, bool dhcp_is_static, const char* ip_old, const char* ip, bool recently);
 
 void PRIVATE gmap_eth_dev_dhcp_ip_on_static(const char* mac, const char* ip, bool static_enabled,
                                             bool is_instance_removed, bool dhcp_is_ip_assigned_to_mac);

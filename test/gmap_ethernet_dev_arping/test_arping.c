@@ -364,11 +364,9 @@ static void s_test_arp_up(const char* ip, const char* expected_address_scope, co
     // EXPECT the IP to be added to the device
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, ip, NULL);
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, ip, expected_address_scope, "reachable", expected_address_source, false, amxd_status_ok);
-    // EXPECT the device to be set active
-    mock_gmap_expect_setActive("id1", true, true);
 
     // WHEN an IP is reachable according to arping
-    mock_ext_arping.cb(ip, AF_INET, "00:11:22:ff:ee:dd", mock_ext_arping.userdata);
+    mock_ext_arping.up_cb(ip, AF_INET, "00:11:22:ff:ee:dd", mock_ext_arping.userdata);
 
     gmap_eth_dev_arping_delete(&arping);
     amxc_var_delete(&gmap_bridge);
@@ -399,8 +397,7 @@ void test_gmap_eth_dev_arping__ip_arp_up_twice(UNUSED void** state) {
     }));
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.100", NULL);
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.100", "global", "reachable", "Static", false, amxd_status_ok);
-    mock_gmap_expect_setActive("id1", true, true);
-    mock_ext_arping.cb("192.168.1.100", AF_INET, "00:11:22:ff:ee:dd", mock_ext_arping.userdata);
+    mock_ext_arping.up_cb("192.168.1.100", AF_INET, "00:11:22:ff:ee:dd", mock_ext_arping.userdata);
 
     // EXPECT the device to be already exist
     mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
@@ -418,10 +415,108 @@ void test_gmap_eth_dev_arping__ip_arp_up_twice(UNUSED void** state) {
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.100", address_data);
     // EXPECT the IP to be updated
     mock_gmap_expect_ip_device_set_address("id1", AF_INET, "192.168.1.100", NULL, "reachable", NULL, true, amxd_status_ok);
-    mock_gmap_expect_setActive("id1", true, true);
 
     // WHEN an IP is announced again as reachable:
-    mock_ext_arping.cb("192.168.1.100", AF_INET, "00:11:22:ff:ee:dd", mock_ext_arping.userdata);
+    mock_ext_arping.up_cb("192.168.1.100", AF_INET, "00:11:22:ff:ee:dd", mock_ext_arping.userdata);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__ip_arp_down_exist_not_owned(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+    amxc_var_t* address_data = NULL;
+
+    // GIVEN an arping
+    s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
+
+    // EXPECT device to be found
+    mock_gmap_expect_findByMac("00:11:22:AA:BB:cc", "mykey");
+    // EXPECT ip to exist
+    amxc_var_new(&address_data);
+    amxc_var_set_type(address_data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, address_data, "Status", "reachable");
+    amxc_var_add_key(cstring_t, address_data, "AddressSource", "DHCP");
+    amxc_var_add_key(bool, address_data, "Reserved", true);
+    mock_gmap_expect_ip_device_get_address("mykey", AF_INET, "192.168.1.123", address_data);
+    // EXPECT ip to be marked as unreachable
+    mock_gmap_expect_ip_device_set_address("mykey", AF_INET, "192.168.1.123", NULL,
+                                           "not reachable", NULL, true, amxd_status_ok);
+
+    // WHEN an IP goes down
+    mock_ext_arping.down_cb("192.168.1.123", AF_INET, "00:11:22:Aa:bB:cc", mock_ext_arping.userdata);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__ip_arp_down_exist_owned(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+    amxc_var_t* address_data = NULL;
+
+    // GIVEN an arping
+    s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
+
+    // EXPECT device to be found
+    mock_gmap_expect_findByMac("00:11:22:AA:BB:cc", "mykey");
+    // EXPECT ip to exist
+    amxc_var_new(&address_data);
+    amxc_var_set_type(address_data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, address_data, "Status", "reachable");
+    amxc_var_add_key(cstring_t, address_data, "AddressSource", "Static");
+    amxc_var_add_key(bool, address_data, "Reserved", true);
+    mock_gmap_expect_ip_device_get_address("mykey", AF_INET, "192.168.1.123", address_data);
+    // EXPECT ip to be deleted
+    mock_gmap_expect_ip_device_delete_address("mykey", AF_INET, "192.168.1.123", amxd_status_ok);
+
+    // WHEN an IP goes down
+    mock_ext_arping.down_cb("192.168.1.123", AF_INET, "00:11:22:Aa:bB:cc", mock_ext_arping.userdata);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__ip_arp_down_ip_does_not_exist(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+
+    // GIVEN an arping
+    s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
+
+    // EXPECT device to be found
+    mock_gmap_expect_findByMac("00:11:22:AA:BB:cc", "mykey");
+    // EXPECT ip to not exist, and nothing else to happen.
+    mock_gmap_expect_ip_device_get_address("mykey", AF_INET, "192.168.1.123", NULL);
+
+    // WHEN an IP goes down
+    mock_ext_arping.down_cb("192.168.1.123", AF_INET, "00:11:22:Aa:bB:cc", mock_ext_arping.userdata);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__ip_arp_down_device_does_not_exist(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+
+    // GIVEN an arping
+    s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
+
+    // EXPECT device to not be found, and nothing else to happen.
+    mock_gmap_expect_findByMac("00:11:22:AA:BB:cc", NULL);
+
+    // WHEN an IP goes down
+    mock_ext_arping.down_cb("192.168.1.123", AF_INET, "00:11:22:Aa:bB:cc", mock_ext_arping.userdata);
 
     gmap_eth_dev_arping_delete(&arping);
     amxc_var_delete(&gmap_bridge);

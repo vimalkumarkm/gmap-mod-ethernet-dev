@@ -70,6 +70,8 @@
 #include <malloc.h>
 #include <string.h>
 
+#include "test-util.h"
+
 bool __wrap_gmap_ext_arping_new(gmap_ext_arping_t** arping, amxo_parser_t* parser) {
     assert_non_null(arping);
     assert_ptr_equal(parser, get_dummy_parser());
@@ -133,7 +135,13 @@ bool __wrap_gmap_ext_arping_close(gmap_ext_arping_t* arping, const char* devname
 void __wrap_gmap_ext_arping_set_on_up_cb(gmap_ext_arping_t* arping, gmap_ext_arping_up_cb_t up_cb) {
     mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
     assert_non_null(mock);
-    mock->cb = up_cb;
+    mock->up_cb = up_cb;
+}
+
+void __wrap_gmap_ext_arping_set_on_down_cb(gmap_ext_arping_t* arping, gmap_ext_arping_down_cb_t down_cb) {
+    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
+    assert_non_null(mock);
+    mock->down_cb = down_cb;
 }
 
 void __wrap_gmap_ext_arping_set_userdata(gmap_ext_arping_t* arping, void* userdata) {
@@ -160,4 +168,28 @@ void mock_gmap_ext_arping_assert(mock_gmap_ext_arping_t* mock, int expected_open
     }
     assert_int_equal(expected_opencount, mock->open_count);
     assert_int_equal(expected_closecount, mock->close_count);
+}
+
+
+void __wrap_gmap_ext_arping_verify(gmap_ext_arping_t* arping, const char* ip, const char* mac) {
+    assert_non_null(arping);
+    check_expected(ip);
+    check_expected(mac);
+}
+
+void mock_gmap_ext_arping_expect_verify(const char* ip, const char* mac) {
+    expect_string(__wrap_gmap_ext_arping_verify, ip, ip);
+    expect_check(__wrap_gmap_ext_arping_verify, mac, test_util_equals_ignorecase, mac);
+}
+
+void __wrap_gmap_ext_arping_mark_seen(gmap_ext_arping_t* arping, const char* ip, const char* mac) {
+    assert_non_null(arping);
+    check_expected(ip);
+    check_expected(mac);
+    assert_non_null(mac);
+}
+
+void mock_gmap_ext_arping_expect_mark_seen(const char* ip, const char* mac) {
+    expect_string(__wrap_gmap_ext_arping_mark_seen, ip, ip);
+    expect_check(__wrap_gmap_ext_arping_mark_seen, mac, test_util_equals_ignorecase, mac);
 }

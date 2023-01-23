@@ -82,6 +82,7 @@
 struct gmap_eth_dev_dhcp_reader {
     amxb_subscription_t* subscription_client;
     amxb_subscription_t* subscription_static;
+    gmap_eth_dev_arping_t* arping;
 };
 
 static bool s_get_client_info(char** tgt_mac, bool* tgt_dhcp_client_active, const char* client_path) {
@@ -225,12 +226,17 @@ exit:
     return is_static_address;
 }
 
-static void s_on_dhcp_ip_add_or_change(const char* client_path, const amxc_var_t* const notification_data) {
+static void s_on_dhcp_ip_add_or_change(gmap_eth_dev_dhcp_reader_t* dhcp, const char* client_path,
+                                       const amxc_var_t* const notification_data) {
+
     char* mac = NULL;
     const char* ip_old = NULL;
     const char* ip = NULL;
     bool dhcp_client_active = false;
     bool dhcp_is_static = false;
+    when_null_trace(dhcp, exit, ERROR, "NULL argument");
+    when_null_trace(client_path, exit, ERROR, "NULL argument");
+    when_null_trace(notification_data, exit, ERROR, "NULL argument");
 
     ip_old = GETP_CHAR(notification_data, "parameters.IPAddress.from");
     if(ip_old != NULL) {
@@ -248,7 +254,7 @@ static void s_on_dhcp_ip_add_or_change(const char* client_path, const amxc_var_t
 
     dhcp_is_static = gmap_eth_dev_dhcp_reader_is_static_address(client_path, ip, mac);
 
-    gmap_eth_dev_dhcp_ip_on_add_or_update(mac, dhcp_client_active, dhcp_is_static, ip_old, ip);
+    gmap_eth_dev_dhcp_ip_on_add_or_update(dhcp->arping, mac, dhcp_client_active, dhcp_is_static, ip_old, ip, true);
 
 exit:
     free(mac);
@@ -322,15 +328,17 @@ exit:
  */
 static void s_subscription_client_callback(const char* const sig_name UNUSED,
                                            const amxc_var_t* const notification_data,
-                                           void* const priv UNUSED) {
+                                           void* const priv) {
     const char* path = GETP_CHAR(notification_data, "path");
     char* client_path = NULL;
     char* subpath = NULL;
     const char* notification = GETP_CHAR(notification_data, "notification");
     bool is_instance_removed = notification != NULL && 0 == strcmp(notification, "dm:instance-removed");
-    when_null_trace(notification_data, exit, ERROR, "NULL");
+    gmap_eth_dev_dhcp_reader_t* dhcp = priv;
+    when_null_trace(dhcp, exit, ERROR, "NULL argument");
+    when_null_trace(notification_data, exit, ERROR, "NULL argument");
     when_str_empty_trace(path, exit, ERROR, "Empty path");
-    when_null_trace(notification, exit, ERROR, "NULL");
+    when_null_trace(notification, exit, ERROR, "NULL argument");
 
     // example: path = "DHCPv4.Server.Pool.1.Client.1.Option."
     //   client_path = "DHCPv4.Server.Pool.1.Client.1."
@@ -343,7 +351,7 @@ static void s_subscription_client_callback(const char* const sig_name UNUSED,
         s_on_dhcp_ip_remove(notification_data);
 
     } else if(gmap_eth_dev_util_str_starts_with(subpath, "IPv4Address.") && !is_instance_removed) {
-        s_on_dhcp_ip_add_or_change(client_path, notification_data);
+        s_on_dhcp_ip_add_or_change(dhcp, client_path, notification_data);
 
     } else if(gmap_eth_dev_util_str_starts_with(subpath, "Option.") && !is_instance_removed) {
         s_on_dhcp_option_add_or_change(path, client_path, notification_data);
@@ -430,7 +438,7 @@ exit:
 
 static void s_subscribe(gmap_eth_dev_dhcp_reader_t* dhcp) {
     int rv = amxb_subscription_new(&dhcp->subscription_client, gmap_eth_dev_get_ctx_dhcp(), "DHCPv4.Server.Pool.*.Client.",
-                                   "notification in ['dm:instance-added', 'dm:instance-removed', 'dm:object-changed']", s_subscription_client_callback, NULL);
+                                   "notification in ['dm:instance-added', 'dm:instance-removed', 'dm:object-changed']", s_subscription_client_callback, dhcp);
     if(rv != AMXB_STATUS_OK) {
         SAH_TRACEZ_ERROR(ME, "Error subscribing to DHCPv4. Device info from DHCP won't appear in gMap.");
     }
@@ -441,7 +449,7 @@ static void s_subscribe(gmap_eth_dev_dhcp_reader_t* dhcp) {
     }
 }
 
-static void s_init_fetch(void) {
+static void s_init_fetch(gmap_eth_dev_dhcp_reader_t* reader) {
     int status = -1;
     amxc_var_t ret;
     const amxc_var_t* dhcp_dm = NULL;
@@ -467,7 +475,7 @@ static void s_init_fetch(void) {
             bool dhcp_client_active = GET_BOOL(GET_ARG(dhcp_dm, client_path), "Active");
             const char* ip = GET_CHAR(params, "IPAddress");
             bool dhcp_is_static = gmap_eth_dev_dhcp_reader_is_static_address(client_path, ip, mac);
-            gmap_eth_dev_dhcp_ip_on_add_or_update(mac, dhcp_client_active, dhcp_is_static, NULL, ip);
+            gmap_eth_dev_dhcp_ip_on_add_or_update(reader->arping, mac, dhcp_client_active, dhcp_is_static, NULL, ip, false);
 
         } else if((0 != strcmp("Option.", subpath)) && gmap_eth_dev_util_str_starts_with(subpath, "Option.")) {
             uint32_t option_tag = GET_UINT32(params, "Tag");
@@ -482,13 +490,15 @@ exit:
     amxc_var_clean(&ret);
 }
 
-void gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** reader) {
-    when_null_trace(reader, exit, ERROR, "NULL");
+void gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** reader, gmap_eth_dev_arping_t* arping) {
+    when_null_trace(reader, exit, ERROR, "NULL argument");
+    when_null_trace(arping, exit, ERROR, "NULL argument");
     *reader = calloc(1, sizeof(gmap_eth_dev_dhcp_reader_t));
     when_null_trace(*reader, exit, ERROR, "Out of mem");
 
+    (*reader)->arping = arping;
     s_subscribe(*reader);
-    s_init_fetch();
+    s_init_fetch(*reader);
 
 exit:
     return;

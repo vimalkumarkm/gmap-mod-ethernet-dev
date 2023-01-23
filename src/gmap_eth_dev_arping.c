@@ -75,12 +75,17 @@
 #include <gmap/gmap_devices_flags.h>
 #include <gmap/gmap_ipaddress.h>
 #include <arpa/inet.h>
+#include <string.h>
+#include <inttypes.h>
 
 /**
  * Value for `Devices.Device.<key>.DiscoverySource` if device discovery through ARP.
  * Note that this is the discovery source of the device and not of the IP.
  */
 #define GMAP_DISCOVERY_SOURCE_DEVICE_ARP "neigh"
+
+#define GMAP_DISCOVERY_SOURCE_IP_STATIC "Static"
+#define GMAP_DISCOVERY_SOURCE_IP_AUTO "AutoIP"
 
 
 struct gmap_eth_dev_arping {
@@ -231,16 +236,14 @@ static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac
         }
     }
 
-    ok = gmap_device_setActive(dev_key, true);
-    if(!ok) {
-        SAH_TRACEZ_ERROR(ME, "Error setting Active of %s", dev_key);
-    }
     status = gmap_ip_device_get_address(dev_key, family, dev_ip, &old_addr_data);
     if(status == amxd_status_ok) {
         bool old_reserved = GET_BOOL(&old_addr_data, "Reserved");
         gmap_ip_device_set_address(dev_key, family, dev_ip, NULL, GMAP_IP_STATUS_REACHABLE, NULL, old_reserved);
     } else {
-        const char* source = s_is_ip_address_auto(family, dev_ip) ? "AutoIP" : "Static";
+        const char* source =
+            s_is_ip_address_auto(family, dev_ip) ? GMAP_DISCOVERY_SOURCE_IP_AUTO
+            : GMAP_DISCOVERY_SOURCE_IP_STATIC;
         status = gmap_ip_device_add_address(dev_key, family, dev_ip, gmap_ip_address_scope2string(scope), GMAP_IP_STATUS_REACHABLE, source, false);
         when_failed_trace(status, exit, ERROR, "Error adding address %s %s", dev_key, dev_ip);
     }
@@ -248,6 +251,47 @@ static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac
 exit:
     amxc_var_clean(&old_addr_data);
     free(dev_key);
+}
+
+/**
+ * @implements gmap_ext_arping_down_cb_t
+ *
+ * Called when an IP was found to be down according to ARP reply timeout
+ */
+static void s_on_arp_down(const char* dev_ip, uint32_t family, const char* dev_mac, UNUSED void* userdata) {
+    char* dev_key = NULL;
+    const char* address_source = NULL;
+    amxc_var_t ip_data;
+    bool ip_owned = false;
+    amxc_var_init(&ip_data);
+    when_false_trace(family == AF_INET, exit, ERROR, "unexpected IP family %" PRIu32, family);
+    when_str_empty_trace(dev_ip, exit, ERROR, "NULL/Empty ip");
+    when_str_empty_trace(dev_mac, exit, ERROR, "NULL/Empty mac");
+
+    dev_key = gmap_devices_findByMac(dev_mac);
+    when_null_trace(dev_key, exit, ERROR, "IP down but for unknown MAC %s %s", dev_ip, dev_mac);
+
+    gmap_ip_device_get_address(dev_key, gmap_ip_family(dev_ip), dev_ip, &ip_data);
+    address_source = GETP_CHAR(&ip_data, "AddressSource");
+    when_null_trace(address_source, exit, ERROR, "NULL address source");
+
+    // If the IP is detected/owned by arping, delete it.
+    // Otherwise, mark as unreachable (owner can then delete it, e.g. on dhcp lease expire)
+    ip_owned = 0 == strcmp(address_source, GMAP_DISCOVERY_SOURCE_IP_AUTO)
+        || 0 == strcmp(address_source, GMAP_DISCOVERY_SOURCE_IP_STATIC);
+    if(ip_owned) {
+        amxd_status_t status = gmap_ip_device_delete_address(dev_key, family, dev_ip);
+        when_failed_trace(status, exit, ERROR, "Failed deleting %s %s", dev_ip, dev_mac);
+    } else {
+        bool reserved = GET_BOOL(&ip_data, "Reserved");
+        amxd_status_t status = gmap_ip_device_set_address(dev_key, family, dev_ip, NULL,
+                                                          GMAP_IP_STATUS_NOT_REACHABLE, NULL, reserved);
+        when_failed_trace(status, exit, ERROR, "Failed set %s %s unreachable", dev_ip, dev_mac);
+    }
+
+exit:
+    free(dev_key);
+    amxc_var_clean(&ip_data);
 }
 
 void gmap_eth_dev_arping_new(gmap_eth_dev_arping_t** arping, amxo_parser_t* parser) {
@@ -260,15 +304,20 @@ void gmap_eth_dev_arping_new(gmap_eth_dev_arping_t** arping, amxo_parser_t* pars
     when_null_trace((*arping)->ext_arping, error, ERROR, "Error initializing arping");
     gmap_ext_arping_set_userdata((*arping)->ext_arping, *arping);
     gmap_ext_arping_set_on_up_cb((*arping)->ext_arping, s_on_arp_up);
+    gmap_ext_arping_set_on_down_cb((*arping)->ext_arping, s_on_arp_down);
 
     // Note: when gmap_query_open adds support for talking about IP adresess, then the following
     //       two queries can be merged into one.
 
     (*arping)->macquery = gmap_query_open_ext("bridge && .PhysAddress != ''", "eth_dev_bridge_mac", s_on_bridge_mac_add_or_remove, *arping);
-    when_null_trace((*arping)->macquery, error, ERROR, "Error initializing MAC query");
+    if((*arping)->macquery == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Error initializing MAC query");
+    }
 
     gmap_ipquery_new(&(*arping)->ipquery, AF_INET, "bridge", "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *arping);
-    when_null_trace((*arping)->ipquery, error, ERROR, "Error initializing ipquery");
+    if((*arping)->ipquery == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Error initializing ipquery");
+    }
 
     return;
 error:
@@ -284,4 +333,29 @@ void gmap_eth_dev_arping_delete(gmap_eth_dev_arping_t** arping) {
     gmap_ipquery_delete(&(*arping)->ipquery);
     free(*arping);
     *arping = NULL;
+}
+
+void gmap_eth_dev_arping_mark_seen(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac) {
+    when_null_trace(arping, exit, ERROR, "NULL argument");
+    gmap_ext_arping_mark_seen(arping->ext_arping, ip, mac);
+exit:
+    return;
+}
+
+void gmap_eth_dev_arping_verify(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac) {
+    when_null_trace(arping, exit, ERROR, "NULL argument");
+    gmap_ext_arping_verify(arping->ext_arping, ip, mac);
+exit:
+    return;
+}
+
+void gmap_eth_dev_arping_verify_if_unknown(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac) {
+    when_null_trace(arping, exit, ERROR, "NULL argument");
+
+    if(!gmap_ext_arping_is_watching(arping->ext_arping, ip, mac)) {
+        gmap_ext_arping_verify(arping->ext_arping, ip, mac);
+    }
+
+exit:
+    return;
 }

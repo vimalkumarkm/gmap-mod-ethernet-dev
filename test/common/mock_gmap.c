@@ -242,11 +242,20 @@ void __wrap_gmap_query_close(gmap_query_t* query) {
     check_expected(query);
 }
 
-amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, UNUSED uint32_t family, const char* address) {
+amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, uint32_t family, const char* address) {
     check_expected(key);
     check_expected(address);
+    check_expected(family);
     return mock();
 }
+
+void mock_gmap_expect_ip_device_delete_address(const char* key, uint32_t family, const char* address, amxd_status_t will_return_status) {
+    expect_string(__wrap_gmap_ip_device_delete_address, key, key);
+    expect_value(__wrap_gmap_ip_device_delete_address, family, family);
+    expect_string(__wrap_gmap_ip_device_delete_address, address, address);
+    will_return(__wrap_gmap_ip_device_delete_address, will_return_status);
+}
+
 bool __wrap_gmap_device_setActive(const char* key, bool value) {
     bool rv = mock();
     check_expected(key);
@@ -367,7 +376,7 @@ amxd_status_t __wrap_gmap_ip_device_get_address(const char* key, uint32_t family
 }
 
 void mock_gmap_expect_ip_device_get_address(const char* key, uint32_t family,
-                                            const char* address, amxc_var_t* const ret_object) {
+                                            const char* address, amxc_var_t* ret_object) {
     expect_string(__wrap_gmap_ip_device_get_address, key, key);
     expect_value(__wrap_gmap_ip_device_get_address, family, family);
     expect_string(__wrap_gmap_ip_device_get_address, address, address);

@@ -72,10 +72,11 @@ typedef struct {
     char* mac;
     /** currently open one, otherwise NULL */
     char* ip;
-    int open_count;
+    int32_t open_count;
     /** only actual closes (does not count when closing while not opened) */
     int close_count;
-    gmap_ext_arping_up_cb_t cb;
+    gmap_ext_arping_up_cb_t up_cb;
+    gmap_ext_arping_up_cb_t down_cb;
     void* userdata;
     void* leak_canary;
 } mock_gmap_ext_arping_t;
@@ -88,8 +89,16 @@ bool __wrap_gmap_ext_arping_close(gmap_ext_arping_t* arping, const char* netdevn
 
 void __wrap_gmap_ext_arping_set_on_up_cb(gmap_ext_arping_t* arping, gmap_ext_arping_up_cb_t up_cb);
 
+void __wrap_gmap_ext_arping_set_on_down_cb(gmap_ext_arping_t* arping, gmap_ext_arping_down_cb_t down_cb);
+
 void __wrap_gmap_ext_arping_set_userdata(gmap_ext_arping_t* arping, void* userdata);
 
 void mock_gmap_ext_arping_assert(mock_gmap_ext_arping_t* mock, int expected_opencount, int expected_closecount, const char* expected_devname, const char* expected_mac, const char* expected_ip);
+
+void __wrap_gmap_ext_arping_verify(gmap_ext_arping_t* arping, const char* ip, const char* mac);
+void mock_gmap_ext_arping_expect_verify(const char* ip, const char* mac);
+
+void __wrap_gmap_ext_arping_mark_seen(gmap_ext_arping_t* arping, const char* ip, const char* mac);
+void mock_gmap_ext_arping_expect_mark_seen(const char* ip, const char* mac);
 
 #endif
