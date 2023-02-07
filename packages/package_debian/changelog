@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.7.1) unstable; urgency=medium
+
+  * Mark colliding IPs with Status=error
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 07 Feb 2023 08:59:41 +0000
+
 gmap-mod-ethernet-dev (1.7.0) unstable; urgency=medium
 
   * Support ARP IP down + start arping
