@@ -81,8 +81,6 @@ void PRIVATE gmap_eth_dev_arping_new(gmap_eth_dev_arping_t** arping, amxo_parser
 
 void PRIVATE gmap_eth_dev_arping_delete(gmap_eth_dev_arping_t** arping);
 
-void PRIVATE gmap_eth_dev_arping_mark_seen(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac);
-
 void PRIVATE gmap_eth_dev_arping_verify(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac);
 
 void PRIVATE gmap_eth_dev_arping_verify_if_unknown(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac);

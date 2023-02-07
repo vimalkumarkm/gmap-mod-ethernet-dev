@@ -208,11 +208,11 @@ error:
 }
 
 /**
- * @implements gmap_ext_arping_up_cb_t
  *
- * Called when an IP was found to be up according to ARP reply or gratuitous ARP.
+ * @param family Only @ref AF_INET currently supported.
+ * @param ip_status One of @ref GMAP_IP_STATUS_REACHABLE, @ref GMAP_IP_STATUS_ERROR, etc.
  */
-static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac, UNUSED void* userdata) {
+static void s_add_or_update_ip(const char* dev_ip, uint32_t family, const char* dev_mac, const char* ip_status) {
     char* dev_key = NULL;
     bool already_exists = false;
     bool ok = false;
@@ -221,6 +221,8 @@ static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac
     amxc_var_t old_addr_data;
     amxc_var_init(&old_addr_data);
     when_false_trace(family == AF_INET, exit, ERROR, "unexpected IP family");
+    when_str_empty_trace(ip_status, exit, ERROR, "Invalid argument");
+    when_str_empty_trace(dev_mac, exit, ERROR, "Invalid argument");
 
     status = gmap_ip_addressScope(family, dev_ip, &scope);
     when_failed_trace(status, exit, ERROR, "Error getting scope of '%s'", dev_ip);
@@ -239,18 +241,42 @@ static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac
     status = gmap_ip_device_get_address(dev_key, family, dev_ip, &old_addr_data);
     if(status == amxd_status_ok) {
         bool old_reserved = GET_BOOL(&old_addr_data, "Reserved");
-        gmap_ip_device_set_address(dev_key, family, dev_ip, NULL, GMAP_IP_STATUS_REACHABLE, NULL, old_reserved);
+        status = gmap_ip_device_set_address(dev_key, family, dev_ip, NULL, ip_status, NULL, old_reserved);
+        when_failed_trace(status, exit, ERROR, "Error setting address %s %s", dev_key, dev_ip);
     } else {
         const char* source =
             s_is_ip_address_auto(family, dev_ip) ? GMAP_DISCOVERY_SOURCE_IP_AUTO
             : GMAP_DISCOVERY_SOURCE_IP_STATIC;
-        status = gmap_ip_device_add_address(dev_key, family, dev_ip, gmap_ip_address_scope2string(scope), GMAP_IP_STATUS_REACHABLE, source, false);
+        status = gmap_ip_device_add_address(dev_key, family, dev_ip, gmap_ip_address_scope2string(scope), ip_status, source, false);
         when_failed_trace(status, exit, ERROR, "Error adding address %s %s", dev_key, dev_ip);
     }
 
 exit:
     amxc_var_clean(&old_addr_data);
     free(dev_key);
+}
+
+/**
+ * @implements gmap_ext_arping_up_cb_t
+ *
+ * Called when an IP was found to be up (not collision) according to ARP reply or gratuitous ARP.
+ */
+static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac, UNUSED void* userdata) {
+    s_add_or_update_ip(dev_ip, family, dev_mac, GMAP_IP_STATUS_REACHABLE);
+}
+
+/**
+ * @implements gmap_ext_arping_collision_cb_t
+ *
+ * Called when an IP was found to be claimed by 2 or more MAC addresses.
+ */
+static void s_on_arp_collision(const char* dev_ip, uint32_t family, const amxc_var_t* dev_mac_list,
+                               UNUSED void* userdata) {
+
+    amxc_var_for_each(mac_var, dev_mac_list) {
+        const char* dev_mac = amxc_var_constcast(cstring_t, mac_var);
+        s_add_or_update_ip(dev_ip, family, dev_mac, GMAP_IP_STATUS_ERROR);
+    }
 }
 
 /**
@@ -305,11 +331,12 @@ void gmap_eth_dev_arping_new(gmap_eth_dev_arping_t** arping, amxo_parser_t* pars
     gmap_ext_arping_set_userdata((*arping)->ext_arping, *arping);
     gmap_ext_arping_set_on_up_cb((*arping)->ext_arping, s_on_arp_up);
     gmap_ext_arping_set_on_down_cb((*arping)->ext_arping, s_on_arp_down);
+    gmap_ext_arping_set_on_collision_cb((*arping)->ext_arping, s_on_arp_collision);
 
     // Note: when gmap_query_open adds support for talking about IP adresess, then the following
     //       two queries can be merged into one.
 
-    (*arping)->macquery = gmap_query_open_ext("bridge && .PhysAddress != ''", "eth_dev_bridge_mac", s_on_bridge_mac_add_or_remove, *arping);
+    (*arping)->macquery = gmap_query_open_ext("bridge mac nemo && .PhysAddress != '' && .NetDevName != ''", "eth_dev_bridge_mac", s_on_bridge_mac_add_or_remove, *arping);
     if((*arping)->macquery == NULL) {
         SAH_TRACEZ_ERROR(ME, "Error initializing MAC query");
     }
@@ -333,13 +360,6 @@ void gmap_eth_dev_arping_delete(gmap_eth_dev_arping_t** arping) {
     gmap_ipquery_delete(&(*arping)->ipquery);
     free(*arping);
     *arping = NULL;
-}
-
-void gmap_eth_dev_arping_mark_seen(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac) {
-    when_null_trace(arping, exit, ERROR, "NULL argument");
-    gmap_ext_arping_mark_seen(arping->ext_arping, ip, mac);
-exit:
-    return;
 }
 
 void gmap_eth_dev_arping_verify(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac) {

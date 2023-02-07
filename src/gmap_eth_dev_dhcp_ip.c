@@ -200,14 +200,12 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_arping_t* arping, const 
             dhcp_client_active && recently ? GMAP_IP_STATUS_REACHABLE
             : GMAP_IP_STATUS_NOT_REACHABLE;
 
+        // Already create before arping callback to fill in address discovery source.
         amxd_status_t status = gmap_ip_device_add_address(dev_key, gmap_ip_family(ip), ip, s_scope_of_ip(ip), dev_ip_status, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, reserved);
         when_failed_trace(status, exit, ERROR, "Failed to add IPAddress %s (mib_ip inactive?)", ip);
         SAH_TRACEZ_INFO(ME, "%s: Added IPAddress %s", dev_key, ip);
-        if(recently) {
-            gmap_eth_dev_arping_mark_seen(arping, ip, mac);
-        } else {
-            gmap_eth_dev_arping_verify(arping, ip, mac);
-        }
+
+        gmap_eth_dev_arping_verify(arping, ip, mac);
     } else {
         // On update (i.e. `ip_exists_in_gmap`==true), `dev_ip_status` is NULL because it's not
         // because a field in DHCPv4 datamodel changes that the IP would become reachable, so

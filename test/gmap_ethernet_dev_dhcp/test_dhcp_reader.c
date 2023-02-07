@@ -115,7 +115,7 @@ static void s_testhelper_create_active_lease(void) {
     }));
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.183", NULL);
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.183", "global", "reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.183", "00:e0:4c:36:10:e3");
+    mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
     test_util_handle_events();
@@ -132,7 +132,7 @@ static void s_testhelper_create_inactive_lease(void) {
     }));
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.183", NULL);
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.183", "global", "not reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.183", "00:e0:4c:36:10:e3");
+    mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
     test_util_parse_odl("dhcpv4-mockdata-inactive.odl");
     test_util_handle_events();
@@ -197,7 +197,7 @@ void test_gmap_eth_dev_dhcp_reader__new_lease(UNUSED void** state) {
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.183", NULL);
     // EXPECT that the ip address is added
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.183", "global", "reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.183", "00:e0:4c:36:10:e3");
+    mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
 
     // WHEN new lease appears:
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
@@ -225,7 +225,7 @@ void test_gmap_eth_dev_dhcp_reader__new_lease_device_exists(UNUSED void** state)
     mock_gmap_expect_ip_device_get_address("id2", AF_INET, "192.168.1.183", NULL);
     // EXPECT that the ip address is added
     mock_gmap_expect_ip_device_add_address("id2", AF_INET, "192.168.1.183", "global", "reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.183", "00:e0:4c:36:10:e3");
+    mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
 
     // WHEN new lease appears:
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
@@ -285,7 +285,7 @@ void test_gmap_eth_dev_dhcp_reader__new_static_lease(UNUSED void** state) {
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.183", "global", "reachable", "DHCP",
                                            true, // <-- reserved
                                            amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.183", "00:e0:4c:36:10:e3");
+    mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
 
     // WHEN new lease appears for the same mac-ip as the static address configuration
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
@@ -517,7 +517,7 @@ void test_gmap_eth_dev_dhcp_reader__vendorclass(UNUSED void** state) {
     mock_gmap_expect_ip_device_get_address("the_id", AF_INET, "192.168.1.123", NULL);
     // EXPECT that the ip address is added
     mock_gmap_expect_ip_device_add_address("the_id", AF_INET, "192.168.1.123", "global", "reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.123", "12:ab:34:cd:56:ef");
+    mock_gmap_ext_arping_expect_verify("192.168.1.123", "12:ab:34:cd:56:ef");
     // EXPECTED that vendorclass of the device will be set to "very fancy smartphone".
     mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "the_id",
@@ -554,7 +554,7 @@ void test_gmap_eth_dev_dhcp_reader__userclassid(UNUSED void** state) {
     mock_gmap_expect_ip_device_get_address("the_id", AF_INET, "192.168.1.123", NULL);
     // EXPECT that the ip address is added
     mock_gmap_expect_ip_device_add_address("the_id", AF_INET, "192.168.1.123", "global", "reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.123", "12:ab:34:cd:56:ef");
+    mock_gmap_ext_arping_expect_verify("192.168.1.123", "12:ab:34:cd:56:ef");
     // EXPECTED that userclassid of the device will be set to "myuserclass".
     mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "the_id",
@@ -761,7 +761,7 @@ void test_gmap_eth_dev_dhcp_reader__option_changes(UNUSED void** state) {
     }));
     mock_gmap_expect_ip_device_get_address("the_id", AF_INET, "192.168.1.123", NULL);
     mock_gmap_expect_ip_device_add_address("the_id", AF_INET, "192.168.1.123", "global", "reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.123", "12:ab:34:cd:56:ef");
+    mock_gmap_ext_arping_expect_verify("192.168.1.123", "12:ab:34:cd:56:ef");
     mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "the_id",
         .will_return_already_exists = true,
@@ -808,7 +808,7 @@ void test_gmap_eth_dev_dhcp_reader__option_changes_including_tag(UNUSED void** s
     }));
     mock_gmap_expect_ip_device_get_address("the_id", AF_INET, "192.168.1.123", NULL);
     mock_gmap_expect_ip_device_add_address("the_id", AF_INET, "192.168.1.123", "global", "reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.123", "12:ab:34:cd:56:ef");
+    mock_gmap_ext_arping_expect_verify("192.168.1.123", "12:ab:34:cd:56:ef");
     mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "the_id",
         .will_return_already_exists = true,
@@ -870,7 +870,7 @@ void test_gmap_eth_dev_dhcp_reader__ip_changes(UNUSED void** state) {
     // expect ip added:
     mock_gmap_expect_ip_device_get_address("id_with_changing_ip", AF_INET, "192.168.1.2", NULL);
     mock_gmap_expect_ip_device_add_address("id_with_changing_ip", AF_INET, "192.168.1.2", "global", "reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.2", "00:e0:4c:36:10:e3");
+    mock_gmap_ext_arping_expect_verify("192.168.1.2", "00:e0:4c:36:10:e3");
 
     // WHEN the IP changes
     amxd_trans_t trans;
@@ -904,7 +904,7 @@ void test_gmap_eth_dev_dhcp_reader__ip_changes_inactive(UNUSED void** state) {
     // expect ip added and set as not reachable:
     mock_gmap_expect_ip_device_get_address("id_with_changing_ip", AF_INET, "192.168.1.2", NULL);
     mock_gmap_expect_ip_device_add_address("id_with_changing_ip", AF_INET, "192.168.1.2", "global", "not reachable", "DHCP", false, amxd_status_ok);
-    mock_gmap_ext_arping_expect_mark_seen("192.168.1.2", "00:e0:4c:36:10:e3");
+    mock_gmap_ext_arping_expect_verify("192.168.1.2", "00:e0:4c:36:10:e3");
 
     // WHEN the IP changes
     amxd_trans_t trans;

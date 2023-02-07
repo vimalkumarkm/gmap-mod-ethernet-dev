@@ -52,6 +52,7 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_ext_arping_close \
             gmap_ext_arping_set_on_up_cb \
             gmap_ext_arping_set_on_down_cb \
+            gmap_ext_arping_set_on_collision_cb \
             gmap_ext_arping_set_userdata \
             gmap_ext_arping_verify \
             gmap_ext_arping_mark_seen \

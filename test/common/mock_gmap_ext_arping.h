@@ -77,6 +77,7 @@ typedef struct {
     int close_count;
     gmap_ext_arping_up_cb_t up_cb;
     gmap_ext_arping_up_cb_t down_cb;
+    gmap_ext_arping_collision_cb_t collision_cb;
     void* userdata;
     void* leak_canary;
 } mock_gmap_ext_arping_t;
@@ -88,8 +89,8 @@ bool __wrap_gmap_ext_arping_open(gmap_ext_arping_t* arping, const char* netdevna
 bool __wrap_gmap_ext_arping_close(gmap_ext_arping_t* arping, const char* netdevname);
 
 void __wrap_gmap_ext_arping_set_on_up_cb(gmap_ext_arping_t* arping, gmap_ext_arping_up_cb_t up_cb);
-
 void __wrap_gmap_ext_arping_set_on_down_cb(gmap_ext_arping_t* arping, gmap_ext_arping_down_cb_t down_cb);
+void __wrap_gmap_ext_arping_set_on_collision_cb(gmap_ext_arping_t* arping, gmap_ext_arping_collision_cb_t collision_cb);
 
 void __wrap_gmap_ext_arping_set_userdata(gmap_ext_arping_t* arping, void* userdata);
 

@@ -82,6 +82,7 @@ void test_gmap_eth_dev_arping__ip_arp_down_exist_not_owned(void** state);
 void test_gmap_eth_dev_arping__ip_arp_down_exist_owned(void** state);
 void test_gmap_eth_dev_arping__ip_arp_down_ip_does_not_exist(void** state);
 void test_gmap_eth_dev_arping__ip_arp_down_device_does_not_exist(void** state);
+void test_gmap_eth_dev_arping__ip_arp_collision(void** state);
 
 #ifdef __cplusplus
 }

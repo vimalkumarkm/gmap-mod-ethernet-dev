@@ -85,7 +85,7 @@
 
 static gmap_eth_dev_arping_t* s_testhelper_new_arping(gmap_query_t* query_mac) {
     gmap_eth_dev_arping_t* arping = NULL;
-    expect_string(__wrap_gmap_query_open_ext, expression, "bridge && .PhysAddress != ''");
+    expect_string(__wrap_gmap_query_open_ext, expression, "bridge mac nemo && .PhysAddress != '' && .NetDevName != ''");
     will_return(__wrap_gmap_query_open_ext, query_mac);
     gmap_eth_dev_arping_new(&arping, get_dummy_parser());
     assert_non_null(arping);
@@ -520,4 +520,68 @@ void test_gmap_eth_dev_arping__ip_arp_down_device_does_not_exist(UNUSED void** s
 
     gmap_eth_dev_arping_delete(&arping);
     amxc_var_delete(&gmap_bridge);
+}
+
+void test_gmap_eth_dev_arping__ip_arp_collision(UNUSED void** state) {
+    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_query_t query_mac = {0};
+    mock_gmap_ext_arping_t mock_ext_arping = {0};
+    amxc_var_t* gmap_bridge = NULL;
+    amxc_var_t maclist;
+    amxc_var_t* address_data;
+    const char* ip = "192.168.1.123";
+    amxc_var_init(&maclist);
+    amxc_var_set_type(&maclist, AMXC_VAR_ID_LIST);
+
+    // GIVEN an arping
+    s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
+
+    // EXPECT some devices to exist, some not
+    // WTODO discovery source?
+    mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:01", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "dev1",
+        .will_return_already_exists = true,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6",
+    }));
+    mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:02", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "dev2",
+        .will_return_already_exists = true,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6",
+    }));
+    mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:03", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "dev3",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6",
+    }));
+    mock_gmap_expect_setTag("dev1", "ipv4 ipv6", NULL, gmap_traverse_this);
+    mock_gmap_expect_setTag("dev2", "ipv4 ipv6", NULL, gmap_traverse_this);
+    // EXPECT some addresses to exist, some not
+    // dev1:
+    mock_gmap_expect_ip_device_get_address("dev1", AF_INET, ip, NULL);
+    // dev2:
+    amxc_var_new(&address_data);
+    amxc_var_set_type(address_data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, address_data, "Status", "reachable");
+    amxc_var_add_key(bool, address_data, "Reserved", true);
+    amxc_var_add_key(bool, address_data, "AddressSource", "DHCP");
+    mock_gmap_expect_ip_device_get_address("dev2", AF_INET, ip, address_data);
+    // dev3:
+    mock_gmap_expect_ip_device_get_address("dev3", AF_INET, ip, NULL);
+    // EXPECT addresses to be created or updated
+    mock_gmap_expect_ip_device_add_address("dev1", AF_INET, ip, "global", "error", "Static", false, amxd_status_ok);
+    mock_gmap_expect_ip_device_set_address("dev2", AF_INET, ip, NULL, "error", NULL, true, amxd_status_ok);
+    mock_gmap_expect_ip_device_add_address("dev3", AF_INET, ip, "global", "error", "Static", false, amxd_status_ok);
+
+    // WHEN a collision happens
+    amxc_var_add(cstring_t, &maclist, "aa:BB:00:00:00:01");
+    amxc_var_add(cstring_t, &maclist, "aa:BB:00:00:00:02");
+    amxc_var_add(cstring_t, &maclist, "aa:BB:00:00:00:03");
+    mock_ext_arping.collision_cb(ip, AF_INET, &maclist, mock_ext_arping.userdata);
+
+    gmap_eth_dev_arping_delete(&arping);
+    amxc_var_delete(&gmap_bridge);
+    amxc_var_clean(&maclist);
 }

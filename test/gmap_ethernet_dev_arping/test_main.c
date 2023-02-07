@@ -87,6 +87,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_down_exist_owned, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_down_ip_does_not_exist, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_down_device_does_not_exist, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_collision, test_setup_without_component_init, test_teardown),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

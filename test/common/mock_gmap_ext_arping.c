@@ -144,6 +144,12 @@ void __wrap_gmap_ext_arping_set_on_down_cb(gmap_ext_arping_t* arping, gmap_ext_a
     mock->down_cb = down_cb;
 }
 
+void __wrap_gmap_ext_arping_set_on_collision_cb(gmap_ext_arping_t* arping, gmap_ext_arping_collision_cb_t collision_cb) {
+    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
+    assert_non_null(mock);
+    mock->collision_cb = collision_cb;
+}
+
 void __wrap_gmap_ext_arping_set_userdata(gmap_ext_arping_t* arping, void* userdata) {
     mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
     assert_non_null(mock);
