@@ -336,7 +336,7 @@ void gmap_eth_dev_arping_new(gmap_eth_dev_arping_t** arping, amxo_parser_t* pars
     // Note: when gmap_query_open adds support for talking about IP adresess, then the following
     //       two queries can be merged into one.
 
-    (*arping)->macquery = gmap_query_open_ext("bridge mac nemo && .PhysAddress != '' && .NetDevName != ''", "eth_dev_bridge_mac", s_on_bridge_mac_add_or_remove, *arping);
+    (*arping)->macquery = gmap_query_open_ext("bridge mac interface lan && .PhysAddress != '' && .NetDevName != ''", "eth_dev_bridge_mac", s_on_bridge_mac_add_or_remove, *arping);
     if((*arping)->macquery == NULL) {
         SAH_TRACEZ_ERROR(ME, "Error initializing MAC query");
     }

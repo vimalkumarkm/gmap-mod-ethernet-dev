@@ -85,7 +85,7 @@
 
 static gmap_eth_dev_arping_t* s_testhelper_new_arping(gmap_query_t* query_mac) {
     gmap_eth_dev_arping_t* arping = NULL;
-    expect_string(__wrap_gmap_query_open_ext, expression, "bridge mac nemo && .PhysAddress != '' && .NetDevName != ''");
+    expect_string(__wrap_gmap_query_open_ext, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != ''");
     will_return(__wrap_gmap_query_open_ext, query_mac);
     gmap_eth_dev_arping_new(&arping, get_dummy_parser());
     assert_non_null(arping);
