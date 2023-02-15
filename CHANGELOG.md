@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.2 - 2023-02-15(08:35:12 +0000)
+
+### Other
+
+- Adapt to 'nemo' tag not used anymore
+
 ## Release v1.7.1 - 2023-02-07(08:59:40 +0000)
 
 ### Other
