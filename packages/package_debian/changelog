@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.7.3) unstable; urgency=medium
+
+  * Adapt to new setActive API with source and priority
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 23 Feb 2023 10:57:18 +0000
+
 gmap-mod-ethernet-dev (1.7.2) unstable; urgency=medium
 
   * Adapt to 'nemo' tag not used anymore
