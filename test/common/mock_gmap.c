@@ -256,17 +256,21 @@ void mock_gmap_expect_ip_device_delete_address(const char* key, uint32_t family,
     will_return(__wrap_gmap_ip_device_delete_address, will_return_status);
 }
 
-bool __wrap_gmap_device_setActive(const char* key, bool value) {
+bool __wrap_gmap_device_setActive(const char* key, bool active, const char* source, uint32_t priority) {
     bool rv = mock();
     check_expected(key);
-    check_expected(value);
+    check_expected(active);
+    check_expected(source);
+    check_expected(priority);
     return rv;
 }
 
-void mock_gmap_expect_setActive(const char* expect_key, bool expect_value, bool return_value) {
+void mock_gmap_expect_setActive(const char* expect_key, bool expect_active, bool return_value) {
 
     expect_string(__wrap_gmap_device_setActive, key, expect_key);
-    expect_value(__wrap_gmap_device_setActive, value, expect_value);
+    expect_value(__wrap_gmap_device_setActive, active, expect_active);
+    expect_string(__wrap_gmap_device_setActive, source, "mod-eth-from-netdev");
+    expect_value(__wrap_gmap_device_setActive, priority, 100);
 
     will_return(__wrap_gmap_device_setActive, return_value);
 }

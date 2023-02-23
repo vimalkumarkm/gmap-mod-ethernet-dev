@@ -71,6 +71,9 @@
 #include <stdbool.h>
 #include <gmap/gmap.h>
 
+#define ACTIVE_SOURCE_FROM_NETDEV "mod-eth-from-netdev"
+#define ACTIVE_PRIORITY 100
+
 struct gmap_eth_dev_linker {
     gmap_query_t* query;
 };
@@ -180,7 +183,7 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
     dev_fields = s_dev_fields(port_fields, true);
     gmap_device_set(dev_key, dev_fields);
 
-    gmap_device_setActive(dev_key, true);
+    gmap_device_setActive(dev_key, true, ACTIVE_SOURCE_FROM_NETDEV, ACTIVE_PRIORITY);
 
     s_try_link_in_gmap(port_fields, dev_key);
 
@@ -208,7 +211,7 @@ void gmap_eth_dev_linker_unlink(gmap_eth_dev_linker_t* linker, uint32_t port_net
 
     gmap_device_clearTag(dev_key, "wifi eth", NULL, gmap_traverse_this);
 
-    gmap_device_setActive(dev_key, false);
+    gmap_device_setActive(dev_key, false, ACTIVE_SOURCE_FROM_NETDEV, ACTIVE_PRIORITY);
 
     gmap_devices_unlink(port_key, dev_key);
 

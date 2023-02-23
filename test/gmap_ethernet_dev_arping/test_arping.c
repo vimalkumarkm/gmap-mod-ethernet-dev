@@ -65,7 +65,7 @@
 #include <unistd.h> // needed for cmocka
 #include <cmocka.h>
 
- #include <fcntl.h>
+#include <fcntl.h>
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_arping.h"
 #include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h

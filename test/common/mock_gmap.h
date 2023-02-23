@@ -163,9 +163,9 @@ amxd_status_t __wrap_gmap_ip_device_delete_address(const char* key, uint32_t fam
 
 void mock_gmap_expect_ip_device_delete_address(const char* key, uint32_t family, const char* address, amxd_status_t will_return_status);
 
-bool __wrap_gmap_device_setActive(const char* key, bool value);
+bool __wrap_gmap_device_setActive(const char* key, bool value, const char* expect_source, uint32_t priority);
 
-void mock_gmap_expect_setActive(const char* expect_key, bool expect_value, bool return_value);
+void mock_gmap_expect_setActive(const char* expect_key, bool expect_active, bool return_value);
 
 bool __wrap_gmap_device_clearTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 

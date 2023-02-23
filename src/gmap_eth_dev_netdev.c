@@ -88,17 +88,12 @@ void gmap_eth_dev_netdev_create_or_update_device(gmap_eth_dev_netdev_t* netdev,
                                                  bool active, uint32_t netdev_idx) {
 
     const char* dev_tags = "lan edev mac physical";
-    amxc_var_t dev_values;
     char* dev_key = NULL;
     bool already_existed = false;
     bool ok = false;
-    amxc_var_init(&dev_values);
 
     when_null_trace(netdev, exit, ERROR, "NULL");
     when_null_trace(dev_mac, exit, ERROR, "NULL");
-
-    amxc_var_set_type(&dev_values, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(bool, &dev_values, "Active", active);
 
     ok = gmap_devices_createDeviceOrGetKey(&dev_key,
                                            &already_existed,
@@ -107,7 +102,7 @@ void gmap_eth_dev_netdev_create_or_update_device(gmap_eth_dev_netdev_t* netdev,
                                            dev_tags,
                                            true,
                                            NULL,
-                                           &dev_values);
+                                           NULL);
     when_false_trace(ok, exit, ERROR, "Error calling gmap createDeviceOrGetKey");
 
     // If already exists, its tags might be out of date, so update
@@ -127,7 +122,6 @@ void gmap_eth_dev_netdev_create_or_update_device(gmap_eth_dev_netdev_t* netdev,
     }
 exit:
     free(dev_key);
-    amxc_var_clean(&dev_values);
 }
 
 
