@@ -83,6 +83,24 @@
 #include "../common/mock_gmap.h"
 #include "../common/mock_gmap_ext_arping.h"
 
+/**
+ * cmocka callback that checks @ref __wrap_gmap_device_set `value` argument
+ *
+ * Checks if it contains expected vendor class id field value.
+ *
+ * @param fun_arg_untyped: the `value` argument as passed to @ref __wrap_gmap_device_set
+ * @param expected_vendor_class_untyped: the expected vendor class id field value
+ */
+static int s_has_expected_vendor_class(LargestIntegralType fun_arg_untyped,
+                                       LargestIntegralType expected_vendor_class_untyped) {
+    return test_util_hasExpectedField("VendorClassID", fun_arg_untyped, expected_vendor_class_untyped);
+}
+
+static int s_has_expected_user_class_id(LargestIntegralType fun_arg_untyped,
+                                        LargestIntegralType expected_user_class_untyped) {
+    return test_util_hasExpectedField("UserClassID", fun_arg_untyped, expected_user_class_untyped);
+}
+
 void test_gmap_eth_dev_dhcp_reader_is_static_address(UNUSED void** state) {
     // GIVEN a dhcp server with some static leases (that are not actualy leased)
     test_util_parse_odl("dhcpv4-dm.odl");
@@ -113,9 +131,18 @@ static void s_testhelper_create_active_lease(void) {
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
     }));
+    mock_gmap_expect_createDeviceOrGetKey("00:e0:4c:36:10:e3", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = true,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+    }));
+    mock_gmap_expect_setTag("id1", "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.183", NULL);
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.183", "global", "reachable", "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
+    expect_string(__wrap_gmap_device_set, key, "id1");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
     test_util_handle_events();
@@ -130,9 +157,18 @@ static void s_testhelper_create_inactive_lease(void) {
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
     }));
+    mock_gmap_expect_createDeviceOrGetKey("00:e0:4c:36:10:e3", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = true,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+    }));
+    mock_gmap_expect_setTag("id1", "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.183", NULL);
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.183", "global", "not reachable", "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
+    expect_string(__wrap_gmap_device_set, key, "id1");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
     test_util_parse_odl("dhcpv4-mockdata-inactive.odl");
     test_util_handle_events();
@@ -194,12 +230,22 @@ void test_gmap_eth_dev_dhcp_reader__new_lease(UNUSED void** state) {
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
     }));
+    mock_gmap_expect_createDeviceOrGetKey("00:e0:4c:36:10:e3", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = true,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+    }));
+    mock_gmap_expect_setTag("id1", "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.183", NULL);
     // EXPECT that the ip address is added
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.183", "global", "reachable", "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
+    // EXPECT dhcp client path will be set
+    expect_string(__wrap_gmap_device_set, key, "id1");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
 
-    // WHEN new lease appears:
+    // WHEN new lease (and dhcp client) appears:
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
     test_util_handle_events();
@@ -217,6 +263,13 @@ void test_gmap_eth_dev_dhcp_reader__new_lease_device_exists(UNUSED void** state)
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
     }));
+    mock_gmap_expect_setTag("id2", "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
+    mock_gmap_expect_createDeviceOrGetKey("00:e0:4c:36:10:e3", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id2",
+        .will_return_already_exists = true,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+    }));
     expect_string(__wrap_gmap_device_setTag, key, "id2");
     expect_string(__wrap_gmap_device_setTag, tags, "ipv4 ipv6 dhcp");
     expect_value(__wrap_gmap_device_setTag, expression, NULL);
@@ -226,6 +279,9 @@ void test_gmap_eth_dev_dhcp_reader__new_lease_device_exists(UNUSED void** state)
     // EXPECT that the ip address is added
     mock_gmap_expect_ip_device_add_address("id2", AF_INET, "192.168.1.183", "global", "reachable", "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
+    // EXPECT dhcp client path will be set
+    expect_string(__wrap_gmap_device_set, key, "id2");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
 
     // WHEN new lease appears:
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
@@ -250,6 +306,13 @@ void test_gmap_eth_dev_dhcp_reader__new_lease_ip_exists(UNUSED void** state) {
     }));
     expect_string(__wrap_gmap_device_setTag, key, "id3");
     expect_string(__wrap_gmap_device_setTag, tags, "ipv4 ipv6 dhcp");
+    mock_gmap_expect_createDeviceOrGetKey("00:e0:4c:36:10:e3", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id3",
+        .will_return_already_exists = true,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+    }));
+    mock_gmap_expect_setTag("id3", "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
     expect_value(__wrap_gmap_device_setTag, expression, NULL);
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     // EXPECT that the ip address already exists in gmap
@@ -258,6 +321,9 @@ void test_gmap_eth_dev_dhcp_reader__new_lease_ip_exists(UNUSED void** state) {
     mock_gmap_expect_ip_device_set_address("id3", AF_INET, "192.168.1.183", "global", NULL, "DHCP", false, amxd_status_ok);
     // EXPECT that the IP is verified
     mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
+    // EXPECT dhcp client path will be set
+    expect_string(__wrap_gmap_device_set, key, "id3");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
 
     // WHEN new lease appears:
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
@@ -280,12 +346,21 @@ void test_gmap_eth_dev_dhcp_reader__new_static_lease(UNUSED void** state) {
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
     }));
+    mock_gmap_expect_createDeviceOrGetKey("00:e0:4c:36:10:e3", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+    }));
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.183", NULL);
     // EXPECT that the ip address is added, as reserved
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.183", "global", "reachable", "DHCP",
                                            true, // <-- reserved
                                            amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
+    // EXPECT dhcp client path will be set
+    expect_string(__wrap_gmap_device_set, key, "id1");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
 
     // WHEN new lease appears for the same mac-ip as the static address configuration
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
@@ -441,7 +516,13 @@ void test_gmap_eth_dev_dhcp_reader__deleted_lease_becomes_static(UNUSED void** s
     amxd_trans_t trans;
     // GIVEN a deleted lease
     s_testhelper_create_active_lease();
+    // delete ip:
     s_expect_delete_ip();
+    // clear dhcp client path:
+    mock_gmap_expect_findByMac("00:e0:4c:36:10:e3", "dev1");
+    expect_string(__wrap_gmap_device_set, key, "dev1");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "");
+    // delete dhcp client:
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.");
     amxd_trans_del_inst(&trans, 1, NULL);
@@ -456,46 +537,6 @@ void test_gmap_eth_dev_dhcp_reader__deleted_lease_becomes_static(UNUSED void** s
     // WHEN the ip-mac combination (for which there is no active lease) is made static
     test_util_parse_odl("dhcpv4-mockdata-static-address.odl");
     test_util_handle_events();
-}
-
-/** Helper function for cmocka validation functions */
-static int s_hasExpectedField(const char* field_name, LargestIntegralType fun_arg_untyped,
-                              LargestIntegralType expected_value_untyped) {
-    amxc_var_t* values = (void*) fun_arg_untyped;
-    const char* expected_value = (void*) expected_value_untyped;
-
-    if(GET_ARG(values, field_name) == NULL) {
-        printf("%s: '%s' missing\n", __FUNCTION__, field_name);
-        return 0;
-    }
-
-    const char* actual_value = GET_CHAR(values, field_name);
-
-    if(0 != strcmp(actual_value, expected_value)) {
-        printf("%s: '%s' field expected '%s' but got '%s'\n",
-               __FUNCTION__, field_name, expected_value, actual_value);
-        return 0;
-    }
-
-    return 1;
-}
-
-/**
- * cmocka callback that checks @ref __wrap_gmap_device_set `value` argument
- *
- * Checks if it contains expected vendor class id field value.
- *
- * @param fun_arg_untyped: the `value` argument as passed to @ref __wrap_gmap_device_set
- * @param expected_vendor_class_untyped: the expected vendor class id field value
- */
-static int s_has_expected_vendor_class(LargestIntegralType fun_arg_untyped,
-                                       LargestIntegralType expected_vendor_class_untyped) {
-    return s_hasExpectedField("VendorClassID", fun_arg_untyped, expected_vendor_class_untyped);
-}
-
-static int s_has_expected_user_class_id(LargestIntegralType fun_arg_untyped,
-                                        LargestIntegralType expected_user_class_untyped) {
-    return s_hasExpectedField("UserClassID", fun_arg_untyped, expected_user_class_untyped);
 }
 
 void test_gmap_eth_dev_dhcp_reader__vendorclass(UNUSED void** state) {
@@ -513,12 +554,21 @@ void test_gmap_eth_dev_dhcp_reader__vendorclass(UNUSED void** state) {
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
     }));
+    mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "the_id",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
+    }));
     // EXPECT that the ip address initially does not exist in gmap
     mock_gmap_expect_ip_device_get_address("the_id", AF_INET, "192.168.1.123", NULL);
     // EXPECT that the ip address is added
     mock_gmap_expect_ip_device_add_address("the_id", AF_INET, "192.168.1.123", "global", "reachable", "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.123", "12:ab:34:cd:56:ef");
-    // EXPECTED that vendorclass of the device will be set to "very fancy smartphone".
+    // EXPECT that DHCPv4Client is set
+    expect_string(__wrap_gmap_device_set, key, "the_id");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
+    // EXPECT that vendorclass of the device will be set to "very fancy smartphone".
     mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "the_id",
         .will_return_already_exists = true,
@@ -550,11 +600,20 @@ void test_gmap_eth_dev_dhcp_reader__userclassid(UNUSED void** state) {
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
     }));
+    mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "the_id",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
+    }));
     // EXPECT that the ip address initially does not exist in gmap
     mock_gmap_expect_ip_device_get_address("the_id", AF_INET, "192.168.1.123", NULL);
     // EXPECT that the ip address is added
     mock_gmap_expect_ip_device_add_address("the_id", AF_INET, "192.168.1.123", "global", "reachable", "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.123", "12:ab:34:cd:56:ef");
+    // EXPECT dhcp client path will be set
+    expect_string(__wrap_gmap_device_set, key, "the_id");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
     // EXPECTED that userclassid of the device will be set to "myuserclass".
     mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "the_id",
@@ -582,6 +641,11 @@ void test_gmap_eth_dev_dhcp_reader__remove_nonstatic_lease(UNUSED void** state) 
 
     // EXPECTED that the IP address will be removed
     s_expect_delete_ip();
+
+    // EXPECT that the dhcp client path will be cleared
+    mock_gmap_expect_findByMac("00:e0:4c:36:10:e3", "mykey");
+    expect_string(__wrap_gmap_device_set, key, "mykey");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "");
 
     // WHEN the lease object is removed
     amxd_trans_t trans;
@@ -656,6 +720,11 @@ void test_gmap_eth_dev_dhcp_reader__remove_static_lease(UNUSED void** state) {
 
     // EXPECTED that the IP address will become marked as not reachable and as not-reserved
     s_expect_delete_ip();
+
+    // EXPECT that the dhcp client path will be cleared
+    mock_gmap_expect_findByMac("00:e0:4c:36:10:e3", "dev1");
+    expect_string(__wrap_gmap_device_set, key, "dev1");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "");
 
     // WHEN the lease object is removed
     amxd_trans_t trans;
@@ -759,6 +828,12 @@ void test_gmap_eth_dev_dhcp_reader__option_changes(UNUSED void** state) {
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
     }));
+    mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "the_id",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
+    }));
     mock_gmap_expect_ip_device_get_address("the_id", AF_INET, "192.168.1.123", NULL);
     mock_gmap_expect_ip_device_add_address("the_id", AF_INET, "192.168.1.123", "global", "reachable", "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.123", "12:ab:34:cd:56:ef");
@@ -769,6 +844,8 @@ void test_gmap_eth_dev_dhcp_reader__option_changes(UNUSED void** state) {
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
     }));
     mock_gmap_expect_setTag("the_id", "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
+    expect_string(__wrap_gmap_device_set, key, "the_id");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
     expect_string(__wrap_gmap_device_set, key, "the_id");
     expect_check(__wrap_gmap_device_set, values, s_has_expected_vendor_class, "very fancy smartphone");
     test_util_parse_odl("dhcpv4-mockdata-pool.odl");
@@ -806,6 +883,12 @@ void test_gmap_eth_dev_dhcp_reader__option_changes_including_tag(UNUSED void** s
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
     }));
+    mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "the_id",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
+    }));
     mock_gmap_expect_ip_device_get_address("the_id", AF_INET, "192.168.1.123", NULL);
     mock_gmap_expect_ip_device_add_address("the_id", AF_INET, "192.168.1.123", "global", "reachable", "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.123", "12:ab:34:cd:56:ef");
@@ -815,6 +898,8 @@ void test_gmap_eth_dev_dhcp_reader__option_changes_including_tag(UNUSED void** s
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp"
     }));
+    expect_string(__wrap_gmap_device_set, key, "the_id");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
     expect_string(__wrap_gmap_device_set, key, "the_id");
     expect_check(__wrap_gmap_device_set, values, s_has_expected_vendor_class, "very fancy smartphone");
     mock_gmap_expect_setTag("the_id", "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
@@ -936,6 +1021,16 @@ void test_gmap_eth_dev_dhcp_reader__initial_fetch(void** state) {
                                            "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.183", "00:e0:4c:36:10:e3");
 
+    // EXPECT dhcp client path to be set:
+    mock_gmap_expect_createDeviceOrGetKey("00:e0:4c:36:10:e3", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "dev1",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+    }));
+    expect_string(__wrap_gmap_device_set, key, "dev1");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
+
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
 }
@@ -972,6 +1067,16 @@ void test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options(void** state) {
     expect_string(__wrap_gmap_device_setName, key, "dev1");
     expect_string(__wrap_gmap_device_setName, name, "myuserclass");
     expect_string(__wrap_gmap_device_setName, source, "UserClassID");
+
+    // EXPECT dhcp client path to be set:
+    mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "dev1",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+    }));
+    expect_string(__wrap_gmap_device_set, key, "dev1");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);

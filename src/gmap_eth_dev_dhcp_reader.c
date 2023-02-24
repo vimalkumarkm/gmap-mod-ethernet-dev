@@ -67,6 +67,7 @@
 #include "gmap_eth_dev_dhcp_reader.h"
 #include "gmap_eth_dev_dhcp_option.h"
 #include "gmap_eth_dev_dhcp_ip.h"
+#include "gmap_eth_dev_dhcp_clientpath.h"
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_includes.h"
 #include "gmap_eth_dev_util.h"
@@ -323,6 +324,17 @@ exit:
     free(ip);
 }
 
+/** @param template_path of the form "DHCPv4.Server.Pool.<X>.Client." */
+static void s_on_new_dhcp_client(const char* template_path, const amxc_var_t* const notification_data) {
+    amxc_string_t client_path;
+    const char* mac = GETP_CHAR(notification_data, "parameters.Chaddr");
+    uint32_t index = GETP_UINT32(notification_data, "index");
+    amxc_string_init(&client_path, 64);
+    amxc_string_setf(&client_path, "%s%" PRIu32 ".", template_path, index);
+    gmap_eth_dev_dhcp_clientpath_set(mac, amxc_string_get(&client_path, 0));
+    amxc_string_clean(&client_path);
+}
+
 /**
  * Called when instances under `DHCPv4.Server.Pool.*.Client.` are created, modified, deleted.
  */
@@ -334,6 +346,7 @@ static void s_subscription_client_callback(const char* const sig_name UNUSED,
     char* subpath = NULL;
     const char* notification = GETP_CHAR(notification_data, "notification");
     bool is_instance_removed = notification != NULL && 0 == strcmp(notification, "dm:instance-removed");
+    bool is_instance_added = notification != NULL && 0 == strcmp(notification, "dm:instance-added");
     gmap_eth_dev_dhcp_reader_t* dhcp = priv;
     when_null_trace(dhcp, exit, ERROR, "NULL argument");
     when_null_trace(notification_data, exit, ERROR, "NULL argument");
@@ -344,10 +357,18 @@ static void s_subscription_client_callback(const char* const sig_name UNUSED,
     //   client_path = "DHCPv4.Server.Pool.1.Client.1."
     //       subpath = "Option."
     gmap_eth_dev_util_split_path(&client_path, &subpath, path, 6);
-    when_null(subpath, exit); // can legitimately happen when e.g. "DHCPv4.Server.Pool." is created.
-    when_null_trace(client_path, exit, ERROR, "BUG path split with only right part");
 
-    if((0 == strcmp(subpath, "IPv4Address.")) && is_instance_removed) {
+    if((subpath == NULL) && is_instance_added) {
+        s_on_new_dhcp_client(path, notification_data);
+
+    } else if((subpath == NULL) && is_instance_removed) {
+        const char* mac = GETP_CHAR(notification_data, "parameters.Chaddr");
+        gmap_eth_dev_dhcp_clientpath_set(mac, NULL);
+
+    } else if(subpath == NULL) {
+        // Do nothing (cases below are for subpath not being NULL)
+
+    } else if((0 == strcmp(subpath, "IPv4Address.")) && is_instance_removed) {
         s_on_dhcp_ip_remove(notification_data);
 
     } else if(gmap_eth_dev_util_str_starts_with(subpath, "IPv4Address.") && !is_instance_removed) {
@@ -360,6 +381,7 @@ static void s_subscription_client_callback(const char* const sig_name UNUSED,
               && (0 == strcmp(notification, "dm:object-changed"))
               && (NULL != GETP_ARG(notification_data, "parameters.Active"))) {
         s_on_dhcp_active_change(client_path, notification_data);
+
     }
 
 exit:
@@ -461,17 +483,19 @@ static void s_init_fetch(gmap_eth_dev_dhcp_reader_t* reader) {
         const char* path = amxc_htable_it_get_key(it);
         char* subpath = NULL;
         char* client_path = NULL;
-        const amxc_var_t* params = NULL;
         const char* mac = NULL;
+        const amxc_var_t* params = amxc_htable_it_get_data(it, amxc_var_t, hit);
 
         gmap_eth_dev_util_split_path(&client_path, &subpath, path, 6);
-        if(subpath == NULL) {
+        if(client_path == NULL) {
             continue;
         }
-        params = amxc_htable_it_get_data(it, amxc_var_t, hit);
         mac = GET_CHAR(GET_ARG(dhcp_dm, client_path), "Chaddr");
 
-        if((0 != strcmp("IPv4Address.", subpath)) && gmap_eth_dev_util_str_starts_with(subpath, "IPv4Address.")) {
+        if(0 == strcmp("", subpath)) {
+            gmap_eth_dev_dhcp_clientpath_set(mac, client_path);
+
+        } else if((0 != strcmp("IPv4Address.", subpath)) && gmap_eth_dev_util_str_starts_with(subpath, "IPv4Address.")) {
             bool dhcp_client_active = GET_BOOL(GET_ARG(dhcp_dm, client_path), "Active");
             const char* ip = GET_CHAR(params, "IPAddress");
             bool dhcp_is_static = gmap_eth_dev_dhcp_reader_is_static_address(client_path, ip, mac);

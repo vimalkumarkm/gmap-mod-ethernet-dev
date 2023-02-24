@@ -108,6 +108,14 @@ int test_util_check_fields(const LargestIntegralType value,
 int test_util_equals_ignorecase(LargestIntegralType fun_arg_untyped,
                                 LargestIntegralType expected_value_untyped);
 
+/** Helper function for cmocka validation functions */
+int test_util_hasExpectedField(const char* field_name, LargestIntegralType fun_arg_untyped,
+                               LargestIntegralType expected_value_untyped);
+
+/** cmocka validation function for "values" argument of @ref __wrap_gmap_device_set */
+int test_util_has_expected_dhcpv4client(LargestIntegralType fun_arg_untyped,
+                                        LargestIntegralType expected_dhcpv4client_untyped);
+
 #ifdef __cplusplus
 }
 #endif

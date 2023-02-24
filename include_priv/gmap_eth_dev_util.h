@@ -100,11 +100,11 @@ extern "C" {
 amxc_var_t * PRIVATE gmap_eth_dev_util_get_gmap_device_fields(uint32_t index);
 
 /**
- * Split e.g. "abc.def.ghi.jkl" into e.g. "abc.def" and "ghi.jkl".
+ * Split e.g. "abc.def.ghi.jkl" into e.g. "abc.def." and "ghi.jkl".
  *
  * @param path Input path.
  * @param nb_items Number of dot-separated items to be kept in the "left" part of the path.
- * @param tgt_left: will point to "abc.def" in the example above, or to NULL on error.
+ * @param tgt_left: will point to "abc.def." in the example above, or to NULL on error.
  *   To be freed by caller.
  * @param tgt_right: will point to "ghi.jkl" in the example above, or to NULL on error
  *   To be freed by caller.

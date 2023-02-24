@@ -1,0 +1,12 @@
+%populate {
+    object DHCPv4.Server.Pool {
+        object "2" {
+            object Client {
+                instance add(){
+                    parameter Chaddr = "0a:0B:0c:0D:EF:03";
+                    parameter Active = true;
+                }
+            }
+        }
+    }
+}

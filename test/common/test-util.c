@@ -200,3 +200,29 @@ int test_util_equals_ignorecase(LargestIntegralType fun_arg_untyped,
 
     return 1;
 }
+
+int test_util_hasExpectedField(const char* field_name, LargestIntegralType fun_arg_untyped,
+                               LargestIntegralType expected_value_untyped) {
+    amxc_var_t* values = (void*) fun_arg_untyped;
+    const char* expected_value = (void*) expected_value_untyped;
+
+    if(GET_ARG(values, field_name) == NULL) {
+        printf("%s: '%s' missing\n", __FUNCTION__, field_name);
+        return 0;
+    }
+
+    const char* actual_value = GET_CHAR(values, field_name);
+
+    if(0 != strcmp(actual_value, expected_value)) {
+        printf("%s: '%s' field expected '%s' but got '%s'\n",
+               __FUNCTION__, field_name, expected_value, actual_value);
+        return 0;
+    }
+
+    return 1;
+}
+
+int test_util_has_expected_dhcpv4client(LargestIntegralType fun_arg_untyped,
+                                        LargestIntegralType expected_dhcpv4client_untyped) {
+    return test_util_hasExpectedField("DHCPv4Client", fun_arg_untyped, expected_dhcpv4client_untyped);
+}

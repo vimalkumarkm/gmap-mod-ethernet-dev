@@ -69,6 +69,7 @@
 
 #include "test_dhcp_reader.h"
 #include "test_dhcp_option.h"
+#include "test_dhcp_clientpath.h"
 
 int main(void) {
     const struct CMUnitTest tests[] = {
@@ -111,6 +112,14 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader__ip_changes_inactive, test_setup, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader__initial_fetch, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options, test_setup_without_component_init, test_teardown),
+
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__device_existed, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__device_did_not_exist, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__device_creation_failed, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__unset_normal_via_NULL, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__unset_normal_via_empty, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__unset_with_no_device, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath__scenario, test_setup, test_teardown),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
