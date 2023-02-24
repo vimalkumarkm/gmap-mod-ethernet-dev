@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.8.0) unstable; urgency=medium
+
+  * Provide a parameter reference to the DHCP Client Lease
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 24 Feb 2023 14:25:28 +0000
+
 gmap-mod-ethernet-dev (1.7.3) unstable; urgency=medium
 
   * Adapt to new setActive API with source and priority

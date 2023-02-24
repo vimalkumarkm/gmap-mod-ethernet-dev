@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.8.0 - 2023-02-24(14:25:28 +0000)
+
+### Other
+
+- Provide a parameter reference to the DHCP Client Lease
+
 ## Release v1.7.3 - 2023-02-23(10:57:18 +0000)
 
 ### Other
