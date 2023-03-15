@@ -63,6 +63,7 @@
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_netdev.h"
 #include "gmap_eth_dev_dhcp_reader.h"
+#include "gmap_eth_dev_dhcp.h"
 #include "gmap_eth_dev_arping.h"
 #include "gmap_eth_dev_includes.h"
 
@@ -112,7 +113,7 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
      *  4. NetDev connects to ubus
      *  5. DHCPv4 starts and connects to PCB bus
      *  6. gmap-mod-ethernet-dev sees all its dependencies are available over a bus, i.e. it
-     *     stops waiting for `requires "DHCPv4.Server.";` etc in its .odl file
+     *     stops waiting for `requires "DHCPv4Server.";` etc in its .odl file
      *  7. gmap-mod-ethernet-dev performs amxb_be_who_has("Devices.Device"); and receives
      *     the bus context (amxb_bus_ctx_t) for ubus
      *  8. gmap-mod-ethernet-dev uses this bus context to talk to DHCPv4
@@ -122,8 +123,8 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     ctx_gmap = amxb_be_who_has("Devices.Device");
     when_null_trace(ctx_gmap, leave, ERROR, "gMap data model not found 'Devices.Device' "
                     "is gmap-server running?");
-    gmap_eth_dev.ctx_dhcp = amxb_be_who_has("DHCPv4.Server");
-    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found 'DHCPv4.Server' "
+    gmap_eth_dev.ctx_dhcp = amxb_be_who_has(GMAP_DHCPV4SERVER_PATH);
+    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found '" GMAP_DHCPV4SERVER_PATH "' "
                     "is dhcp-server running?");
     gmap_eth_dev.ctx_netdev = amxb_be_who_has("NetDev.Link");
     when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found 'NetDev.Link' "

@@ -71,9 +71,9 @@ extern "C" {
 #include <amxc/amxc_macros.h>
 
 /**
- * Sets/cleans the DHCPv4Client field
+ * Sets/cleans the DHCPv4Client field of a gmap device
  *
- * @param dhcp_client_path of the form "DHCPv4.Server.Pool.X.Client.Y.", "" (empty string) or NULL.
+ * @param dhcp_client_path of the form "DHCPv4Server.Pool.X.Client.Y.", "" (empty string) or NULL.
  */
 void gmap_eth_dev_dhcp_clientpath_set(const char* mac, const char* dhcp_client_path);
 

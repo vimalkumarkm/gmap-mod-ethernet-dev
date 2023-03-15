@@ -1,33 +1,31 @@
 %define {
-    object DHCPv4 {
-        object Server {
-            object Pool[] {
-                %unique %key string Alias;
-                object Client[] {
-                
-                    %unique %key string Alias ;
-                    %read-only string Chaddr = "";
-                
-                    bool Active = true;
+    object DHCPv4Server {
+        object Pool[] {
+            %unique %key string Alias;
+            object Client[] {
+            
+                %unique %key string Alias ;
+                %read-only string Chaddr = "";
+            
+                bool Active = true;
 
+                string FutureField;
+
+                object IPv4Address[] {
+                    string IPAddress = "";
+                    datetime LeaseTimeRemaining = "0001-01-01T00:00:00Z";
                     string FutureField;
-
-                    object IPv4Address[] {
-                        string IPAddress = "";
-                        datetime LeaseTimeRemaining = "0001-01-01T00:00:00Z";
-                        string FutureField;
-                    }
-                    %read-only object Option[] {
-                        uint32 Tag;
-                        string Value;
-                    }
                 }
-                object StaticAddress[] {
-                    bool Enable = false;
-                    %unique %key string Alias;
-                    string Chaddr = "";
-                    string Yiaddr = "";
+                %read-only object Option[] {
+                    uint32 Tag;
+                    string Value;
                 }
+            }
+            object StaticAddress[] {
+                bool Enable = false;
+                %unique %key string Alias;
+                string Chaddr = "";
+                string Yiaddr = "";
             }
         }
     }

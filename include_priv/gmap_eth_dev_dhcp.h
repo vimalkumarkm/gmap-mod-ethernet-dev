@@ -77,6 +77,16 @@ extern "C" {
 /** Value for `Devices.Device.<key>.DiscoverySource` if device discovery through DHCP */
 #define GMAP_DISCOVERY_SOURCE_DEVICE_DHCP "dhcp"
 
+/**
+ * Path to DHCPv4 Server for RPC/datamodel.
+ *
+ * Including trailing dot. The object hierarchy "Pool.[].Client.[]." is expected
+ * to be found when querying this path, but "Pool." must not be part of this path itself.
+ *
+ * Warning: some uses assume a number of dots in this path, so it cannot be changed as-is.
+ */
+#define GMAP_DHCPV4SERVER_PATH "DHCPv4Server."
+
 #ifdef __cplusplus
 }
 #endif

@@ -68,6 +68,7 @@
 #include "gmap_eth_dev_dhcp_option.h"
 #include "gmap_eth_dev_dhcp_ip.h"
 #include "gmap_eth_dev_dhcp_clientpath.h"
+#include "gmap_eth_dev_dhcp.h"
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_includes.h"
 #include "gmap_eth_dev_util.h"
@@ -202,9 +203,9 @@ bool gmap_eth_dev_dhcp_reader_is_static_address(const char* client_path, const c
     amxc_var_init(&ret);
     amxc_string_init(&path, 0);
 
-    // e.g. client_path = "DHCPv4.Server.Pool.1.Client.1."
-    //        pool_path = "DHCPv4.Server.Pool.1."
-    gmap_eth_dev_util_split_path(&pool_path, NULL, client_path, 4);
+    // e.g. client_path = "DHCPv4Server.Pool.1.Client.1."
+    //        pool_path = "DHCPv4Server.Pool.1."
+    gmap_eth_dev_util_split_path(&pool_path, NULL, client_path, 3);
 
     status_expr = amxp_expr_buildf(&expression, "Chaddr ^= '%s' and Yiaddr ^= '%s' and Enable==true", mac, ip);
     when_failed_trace(status_expr, exit_expr, ERROR, "Error building expression");
@@ -324,7 +325,7 @@ exit:
     free(ip);
 }
 
-/** @param template_path of the form "DHCPv4.Server.Pool.<X>.Client." */
+/** @param template_path of the form "DHCPv4Server.Pool.<X>.Client." */
 static void s_on_new_dhcp_client(const char* template_path, const amxc_var_t* const notification_data) {
     amxc_string_t client_path;
     const char* mac = GETP_CHAR(notification_data, "parameters.Chaddr");
@@ -336,7 +337,7 @@ static void s_on_new_dhcp_client(const char* template_path, const amxc_var_t* co
 }
 
 /**
- * Called when instances under `DHCPv4.Server.Pool.*.Client.` are created, modified, deleted.
+ * Called when instances under `DHCPv4Server.Pool.*.Client.` are created, modified, deleted.
  */
 static void s_subscription_client_callback(const char* const sig_name UNUSED,
                                            const amxc_var_t* const notification_data,
@@ -353,10 +354,10 @@ static void s_subscription_client_callback(const char* const sig_name UNUSED,
     when_str_empty_trace(path, exit, ERROR, "Empty path");
     when_null_trace(notification, exit, ERROR, "NULL argument");
 
-    // example: path = "DHCPv4.Server.Pool.1.Client.1.Option."
-    //   client_path = "DHCPv4.Server.Pool.1.Client.1."
+    // example: path = "DHCPv4Server.Pool.1.Client.1.Option."
+    //   client_path = "DHCPv4Server.Pool.1.Client.1."
     //       subpath = "Option."
-    gmap_eth_dev_util_split_path(&client_path, &subpath, path, 6);
+    gmap_eth_dev_util_split_path(&client_path, &subpath, path, 5);
 
     if((subpath == NULL) && is_instance_added) {
         s_on_new_dhcp_client(path, notification_data);
@@ -443,7 +444,7 @@ static void s_subscription_static_callback(const char* const sig_name UNUSED,
     ip = GETP_CHAR(parameters, "Yiaddr");
     static_enabled = GETP_BOOL(parameters, "Enable");
 
-    gmap_eth_dev_util_split_path(&pool_path, NULL, path, 4);
+    gmap_eth_dev_util_split_path(&pool_path, NULL, path, 3);
     when_null_trace(pool_path, exit, ERROR, "Error splitting path %s", path);
     ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&dhcp_ip_assigned_to_mac, pool_path, mac);
     when_false_trace(ok, exit, ERROR, "Error checking ip<->mac assignedness");
@@ -459,12 +460,12 @@ exit:
 }
 
 static void s_subscribe(gmap_eth_dev_dhcp_reader_t* dhcp) {
-    int rv = amxb_subscription_new(&dhcp->subscription_client, gmap_eth_dev_get_ctx_dhcp(), "DHCPv4.Server.Pool.*.Client.",
+    int rv = amxb_subscription_new(&dhcp->subscription_client, gmap_eth_dev_get_ctx_dhcp(), GMAP_DHCPV4SERVER_PATH "Pool.*.Client.",
                                    "notification in ['dm:instance-added', 'dm:instance-removed', 'dm:object-changed']", s_subscription_client_callback, dhcp);
     if(rv != AMXB_STATUS_OK) {
         SAH_TRACEZ_ERROR(ME, "Error subscribing to DHCPv4. Device info from DHCP won't appear in gMap.");
     }
-    rv = amxb_subscription_new(&dhcp->subscription_static, gmap_eth_dev_get_ctx_dhcp(), "DHCPv4.Server.Pool.*.StaticAddress.",
+    rv = amxb_subscription_new(&dhcp->subscription_static, gmap_eth_dev_get_ctx_dhcp(), GMAP_DHCPV4SERVER_PATH "Pool.*.StaticAddress.",
                                "notification in ['dm:instance-added', 'dm:instance-removed', 'dm:object-changed']", s_subscription_static_callback, NULL);
     if(rv != AMXB_STATUS_OK) {
         SAH_TRACEZ_ERROR(ME, "Error subscribing to DHCPv4 static addresses.");
@@ -476,7 +477,7 @@ static void s_init_fetch(gmap_eth_dev_dhcp_reader_t* reader) {
     amxc_var_t ret;
     const amxc_var_t* dhcp_dm = NULL;
     amxc_var_init(&ret);
-    status = amxb_get(gmap_eth_dev_get_ctx_dhcp(), "DHCPv4.Server.Pool.*.Client.", 3, &ret, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
+    status = amxb_get(gmap_eth_dev_get_ctx_dhcp(), GMAP_DHCPV4SERVER_PATH "Pool.*.Client.", 3, &ret, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
     when_failed_trace(status, exit, ERROR, "amxb_get() failed (%d)", status);
     dhcp_dm = amxc_var_get_first(&ret);
     amxc_htable_for_each(it, amxc_var_constcast(amxc_htable_t, dhcp_dm)) {
@@ -486,7 +487,7 @@ static void s_init_fetch(gmap_eth_dev_dhcp_reader_t* reader) {
         const char* mac = NULL;
         const amxc_var_t* params = amxc_htable_it_get_data(it, amxc_var_t, hit);
 
-        gmap_eth_dev_util_split_path(&client_path, &subpath, path, 6);
+        gmap_eth_dev_util_split_path(&client_path, &subpath, path, 5);
         if(client_path == NULL) {
             continue;
         }

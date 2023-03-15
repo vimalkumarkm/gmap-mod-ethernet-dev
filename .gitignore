@@ -6,3 +6,5 @@ components.h
 vgcore.*
 run_test
 *.tar.gz
+core
+

@@ -71,7 +71,7 @@ extern "C" {
 /**
  * @file Reads from TR-181 DHCPv4 datamodel and translates that to C function calls
  *
- * The responsibility of this file is to fetch and listen to changes under `DHCPv4.Server.Pool.`
+ * The responsibility of this file is to fetch and listen to changes under `DHCPv4Server.Pool.`
  * and to translate that information to appropriate C function calls like
  * @ref gmap_eth_dev_dhcp_ip_on_delete(), @ref gmap_eth_dev_dhcp_option_on_add_or_change(), etc.
  *

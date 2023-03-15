@@ -77,22 +77,35 @@
 #include <string.h>
 #include <stdlib.h>
 
-
-static void s_translate_path(amxc_string_t* target_path_with_device_prefix, const char* path_without_device_prefix) {
-    if((path_without_device_prefix != NULL) && (path_without_device_prefix[0] != '\0')) {
-        amxc_string_setf(target_path_with_device_prefix, "Device.%s", path_without_device_prefix);
+/**
+ * Translates DHCPv4 server's client path to TR181 path
+ *
+ * Translate e.g. `DHCPv4Server.Pool.123.Client.456.`
+ * to `Device.DHCPv4.Server.Pool.123.Client.456.`.
+ */
+static void s_translate_path(amxc_string_t* target_tr181device_path, const char* source_dhcp_client_path) {
+    if((source_dhcp_client_path != NULL) && (source_dhcp_client_path[0] != '\0')) {
+        const char* path_without_any_prefix = NULL;
+        when_false_trace(strlen(source_dhcp_client_path) > strlen(GMAP_DHCPV4SERVER_PATH),
+                         exit, ERROR, "Expected DHCP client path '%s' to start with '%s'",
+                         source_dhcp_client_path, GMAP_DHCPV4SERVER_PATH);
+        path_without_any_prefix = source_dhcp_client_path + strlen(GMAP_DHCPV4SERVER_PATH);
+        amxc_string_setf(target_tr181device_path, "Device.DHCPv4.Server.%s", path_without_any_prefix);
     } else {
-        amxc_string_clean(target_path_with_device_prefix);
+        amxc_string_clean(target_tr181device_path);
     }
+
+exit:
+    return;
 }
 
 void gmap_eth_dev_dhcp_clientpath_set(const char* mac, const char* dhcp_client_path) {
-    amxc_string_t path_with_device_prefix;
+    amxc_string_t tr181_path;
     amxc_var_t set_parameters;
     bool ok = false;
     char* dev_key = NULL;
     bool dev_already_existed = false;
-    amxc_string_init(&path_with_device_prefix, 64);
+    amxc_string_init(&tr181_path, 64);
     amxc_var_init(&set_parameters);
     when_str_empty_trace(mac, exit, ERROR, "EMPTY mac");
 
@@ -116,15 +129,15 @@ void gmap_eth_dev_dhcp_clientpath_set(const char* mac, const char* dhcp_client_p
     }
 
     amxc_var_set_type(&set_parameters, AMXC_VAR_ID_HTABLE);
-    s_translate_path(&path_with_device_prefix, dhcp_client_path);
-    amxc_var_add_key(cstring_t, &set_parameters, "DHCPv4Client", amxc_string_get(&path_with_device_prefix, 0));
+    s_translate_path(&tr181_path, dhcp_client_path);
+    amxc_var_add_key(cstring_t, &set_parameters, "DHCPv4Client", amxc_string_get(&tr181_path, 0));
 
     ok = gmap_device_set(dev_key, &set_parameters);
     when_false_trace(ok, exit, ERROR, "%s Error setting DHCPv4Client='%s'",
-                     dev_key, amxc_string_get(&path_with_device_prefix, 0));
+                     dev_key, amxc_string_get(&tr181_path, 0));
 
 exit:
-    amxc_string_clean(&path_with_device_prefix);
+    amxc_string_clean(&tr181_path);
     amxc_var_clean(&set_parameters);
     free(dev_key);
 }

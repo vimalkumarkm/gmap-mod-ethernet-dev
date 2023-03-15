@@ -1,6 +1,6 @@
 
 %populate {
-    object DHCPv4.Server.Pool {
+    object DHCPv4Server.Pool {
         object "1" {
             object Client {
                 instance add(){

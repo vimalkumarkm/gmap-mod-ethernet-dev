@@ -68,6 +68,7 @@
 #include <cmocka.h>
 
 #include "gmap_eth_dev_dhcp_reader.h"
+#include "gmap_eth_dev_dhcp.h"
 #include "gmap_eth_dev.h"
 #include <string.h>
 #include <sys/socket.h>
@@ -113,13 +114,13 @@ void test_gmap_eth_dev_dhcp_reader_is_static_address(UNUSED void** state) {
     test_util_handle_events();
 
     // case: normal
-    assert_true(gmap_eth_dev_dhcp_reader_is_static_address("DHCPv4.Server.Pool.1.", "192.168.1.1", "01:02:03:04:05:01"));
+    assert_true(gmap_eth_dev_dhcp_reader_is_static_address(GMAP_DHCPV4SERVER_PATH "Pool.1.", "192.168.1.1", "01:02:03:04:05:01"));
     // case: static lease is for another mac, so current lease is not yet dropped in favor of new static lease
-    assert_false(gmap_eth_dev_dhcp_reader_is_static_address("DHCPv4.Server.Pool.1.", "192.168.1.2", "01:02:03:04:05:02"));
+    assert_false(gmap_eth_dev_dhcp_reader_is_static_address(GMAP_DHCPV4SERVER_PATH "Pool.1.", "192.168.1.2", "01:02:03:04:05:02"));
     // case: static lease is disabled
-    assert_false(gmap_eth_dev_dhcp_reader_is_static_address("DHCPv4.Server.Pool.1.", "192.168.1.4", "01:02:03:04:05:04"));
+    assert_false(gmap_eth_dev_dhcp_reader_is_static_address(GMAP_DHCPV4SERVER_PATH "Pool.1.", "192.168.1.4", "01:02:03:04:05:04"));
     // case: static lease is not configured at all
-    assert_false(gmap_eth_dev_dhcp_reader_is_static_address("DHCPv4.Server.Pool.1.", "192.168.1.5", "01:02:03:04:05:05"));
+    assert_false(gmap_eth_dev_dhcp_reader_is_static_address(GMAP_DHCPV4SERVER_PATH "Pool.1.", "192.168.1.5", "01:02:03:04:05:05"));
 }
 
 static void s_testhelper_create_active_lease(void) {
@@ -181,7 +182,7 @@ void test_gmap_eth_dev_dhcp_reader_ip_of_mac__active_lease(UNUSED void** state) 
     s_testhelper_create_active_lease();
 
     // WHEN querying the DHCPv4 server for the ip of the mac of the lease
-    ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&ip, "DHCPv4.Server.Pool.1.", "00:E0:4c:36:10:e3");
+    ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&ip, GMAP_DHCPV4SERVER_PATH "Pool.1.", "00:E0:4c:36:10:e3");
 
     // THEN the ip is found
     assert_true(ok);
@@ -196,7 +197,7 @@ void test_gmap_eth_dev_dhcp_reader_ip_of_mac__inactive_lease(UNUSED void** state
     s_testhelper_create_inactive_lease();
 
     // WHEN querying the DHCPv4 server for the ip of the mac of the lease
-    ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&ip, "DHCPv4.Server.Pool.1.", "00:e0:4c:36:10:E3");
+    ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&ip, GMAP_DHCPV4SERVER_PATH "Pool.1.", "00:e0:4c:36:10:E3");
 
     // THEN the ip is found
     assert_true(ok);
@@ -211,7 +212,7 @@ void test_gmap_eth_dev_dhcp_reader_ip_of_mac__not_leased(UNUSED void** state) {
     s_testhelper_create_inactive_lease();
 
     // WHEN querying the DHCPv4 server for the ip of another mac
-    ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&ip, "DHCPv4.Server.Pool.1.", "00:11:22:33:44:55");
+    ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&ip, GMAP_DHCPV4SERVER_PATH "Pool.1.", "00:11:22:33:44:55");
 
     // THEN no IP is found
     assert_true(ok);
@@ -428,7 +429,7 @@ void test_gmap_eth_dev_dhcp_reader__static_lease_becomes_nonstatic_through_delet
     // WHEN the lease is made non-static by object removal
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.StaticAddress.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.StaticAddress.");
     amxd_trans_del_inst(&trans, 1, NULL);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -447,7 +448,7 @@ void test_gmap_eth_dev_dhcp_reader__static_lease_becomes_nonstatic_through_flag(
     // WHEN the lease is made non-reserved by setting "Enable" flag on "StaticAddress"
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.StaticAddress.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.StaticAddress.1.");
     amxd_trans_set_bool(&trans, "Enable", false);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -469,7 +470,7 @@ void test_gmap_eth_dev_dhcp_reader__static_lease_enabled(UNUSED void** state) {
     // WHEN the lease is made non-static by setting "Enable" flag on "StaticAddress"
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.StaticAddress.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.StaticAddress.1.");
     amxd_trans_set_bool(&trans, "Enable", true);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -524,7 +525,7 @@ void test_gmap_eth_dev_dhcp_reader__deleted_lease_becomes_static(UNUSED void** s
     expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "");
     // delete dhcp client:
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.");
     amxd_trans_del_inst(&trans, 1, NULL);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -650,7 +651,7 @@ void test_gmap_eth_dev_dhcp_reader__remove_nonstatic_lease(UNUSED void** state) 
     // WHEN the lease object is removed
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.");
     amxd_trans_del_inst(&trans, 1, NULL);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -660,7 +661,7 @@ void test_gmap_eth_dev_dhcp_reader__remove_nonstatic_lease(UNUSED void** state) 
 static void s_set_lease_active(bool active) {
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.");
     amxd_trans_set_bool(&trans, "Active", active);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -729,7 +730,7 @@ void test_gmap_eth_dev_dhcp_reader__remove_static_lease(UNUSED void** state) {
     // WHEN the lease object is removed
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.");
     amxd_trans_del_inst(&trans, 1, NULL);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -746,7 +747,7 @@ void test_gmap_eth_dev_dhcp_reader__lease_fieldchange_does_not_make_unreachable(
     // WHEN a field of the lease object changes
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.");
     amxd_trans_set_cstring_t(&trans, "FutureField", __func__);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -762,7 +763,7 @@ void test_gmap_eth_dev_dhcp_reader__lease_fieldchange_does_not_make_reachable(UN
     // WHEN a field of the lease object changes
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.");
     amxd_trans_set_cstring_t(&trans, "FutureField", __func__);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -778,7 +779,7 @@ void test_gmap_eth_dev_dhcp_reader__ip_fieldchange_does_not_make_unreachable(UNU
     // WHEN a field of the ip object changes
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.IPv4Address.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.IPv4Address.1.");
     amxd_trans_set_cstring_t(&trans, "FutureField", __func__);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -794,7 +795,7 @@ void test_gmap_eth_dev_dhcp_reader__ip_fieldchange_does_not_make_reachable(UNUSE
     // WHEN a field of the ip object changes
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.IPv4Address.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.IPv4Address.1.");
     amxd_trans_set_cstring_t(&trans, "FutureField", __func__);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -811,7 +812,7 @@ void test_gmap_eth_dev_dhcp_reader__remove_ip(UNUSED void** state) {
     // WHEN the IP is removed in DHCPv4
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.IPv4Address");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.IPv4Address");
     amxd_trans_del_inst(&trans, 1, NULL);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -866,7 +867,7 @@ void test_gmap_eth_dev_dhcp_reader__option_changes(UNUSED void** state) {
     // WHEN the DHCP option changes
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.Option.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.Option.1.");
     amxd_trans_set_cstring_t(&trans, "Value", "61206e6f726d616c2070686f6e65");
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -925,7 +926,7 @@ void test_gmap_eth_dev_dhcp_reader__option_changes_including_tag(UNUSED void** s
     // WHEN the DHCP option changes from vendorclass to userclass
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.Option.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.Option.1.");
     amxd_trans_set_uint32_t(&trans, "Tag", 77);
     amxd_trans_set_cstring_t(&trans, "Value", "7465737475736572636c617373");
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
@@ -960,7 +961,7 @@ void test_gmap_eth_dev_dhcp_reader__ip_changes(UNUSED void** state) {
     // WHEN the IP changes
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.IPv4Address.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.IPv4Address.1.");
     amxd_trans_set_cstring_t(&trans, "IPAddress", "192.168.1.2");
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -994,7 +995,7 @@ void test_gmap_eth_dev_dhcp_reader__ip_changes_inactive(UNUSED void** state) {
     // WHEN the IP changes
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.1.IPv4Address.1.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.1.IPv4Address.1.");
     amxd_trans_set_cstring_t(&trans, "IPAddress", "192.168.1.2");
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
@@ -1055,6 +1056,16 @@ void test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options(void** state) {
                                            "DHCP", false, amxd_status_ok);
     mock_gmap_ext_arping_expect_verify("192.168.1.123", "12:ab:34:cd:56:ef");
 
+    // EXPECT dhcp client path to be set:
+    mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "dev1",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+    }));
+    expect_string(__wrap_gmap_device_set, key, "dev1");
+    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
+
     // EXPECT that the DHCP options propagate to the gmap device
     mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "dev1",
@@ -1067,16 +1078,6 @@ void test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options(void** state) {
     expect_string(__wrap_gmap_device_setName, key, "dev1");
     expect_string(__wrap_gmap_device_setName, name, "myuserclass");
     expect_string(__wrap_gmap_device_setName, source, "UserClassID");
-
-    // EXPECT dhcp client path to be set:
-    mock_gmap_expect_createDeviceOrGetKey("12:ab:34:cd:56:ef", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
-        .will_return_key = "dev1",
-        .will_return_already_exists = false,
-        .will_return_success = true,
-        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
-    }));
-    expect_string(__wrap_gmap_device_set, key, "dev1");
-    expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);

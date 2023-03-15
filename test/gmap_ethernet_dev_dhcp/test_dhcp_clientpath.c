@@ -68,6 +68,7 @@
 #include <cmocka.h>
 
 #include "gmap_eth_dev_dhcp_clientpath.h"
+#include "gmap_eth_dev_dhcp.h"
 #include "gmap_eth_dev.h"
 #include <string.h>
 #include <sys/socket.h>
@@ -100,7 +101,7 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_existed(UNUSED void** state) 
     expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.123.Client.456.");
 
     // WHEN setting dhcp client path
-    gmap_eth_dev_dhcp_clientpath_set("11:22:33:44:55:66", "DHCPv4.Server.Pool.123.Client.456.");
+    gmap_eth_dev_dhcp_clientpath_set("11:22:33:44:55:66", GMAP_DHCPV4SERVER_PATH "Pool.123.Client.456.");
 }
 
 void test_gmap_eth_dev_dhcp_clientpath_set__device_did_not_exist(UNUSED void** state) {
@@ -119,7 +120,7 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_did_not_exist(UNUSED void** s
     expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.123.Client.456.");
 
     // WHEN setting dhcp client path
-    gmap_eth_dev_dhcp_clientpath_set("11:22:33:44:55:66", "DHCPv4.Server.Pool.123.Client.456.");
+    gmap_eth_dev_dhcp_clientpath_set("11:22:33:44:55:66", GMAP_DHCPV4SERVER_PATH "Pool.123.Client.456.");
 }
 
 void test_gmap_eth_dev_dhcp_clientpath_set__device_creation_failed(UNUSED void** state) {
@@ -134,7 +135,7 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_creation_failed(UNUSED void**
     }));
 
     // WHEN setting dhcp client path
-    gmap_eth_dev_dhcp_clientpath_set("11:22:33:44:55:66", "DHCPv4.Server.Pool.123.Client.456.");
+    gmap_eth_dev_dhcp_clientpath_set("11:22:33:44:55:66", GMAP_DHCPV4SERVER_PATH "Pool.123.Client.456.");
 
     // THEN setting clientpath is aborted and nothing else happens
 }
@@ -255,7 +256,7 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     // WHEN a client disappears
     amxd_trans_t trans;
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv4.Server.Pool.1.Client.");
+    amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.");
     amxd_trans_del_inst(&trans, 2, NULL);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
