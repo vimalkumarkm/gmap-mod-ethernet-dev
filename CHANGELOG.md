@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.9.0 - 2023-03-15(15:26:49 +0000)
+
+### Other
+
+- Adapt to DHCPv4Server path change
+
 ## Release v1.8.0 - 2023-02-24(14:25:28 +0000)
 
 ### Other

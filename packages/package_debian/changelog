@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.9.0) unstable; urgency=medium
+
+  * Adapt to DHCPv4Server path change
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 15 Mar 2023 15:26:49 +0000
+
 gmap-mod-ethernet-dev (1.8.0) unstable; urgency=medium
 
   * Provide a parameter reference to the DHCP Client Lease
