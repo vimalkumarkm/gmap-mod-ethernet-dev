@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,35 +60,38 @@
 **
 ****************************************************************************/
 
-#include <stdarg.h> // needed for cmocka
-#include <setjmp.h> // needed for cmocka
-#include <unistd.h> // needed for cmocka
-#include <cmocka.h>
+#if !defined(__GMAP_ETH_DEV_BRIDGETABLE_H__)
+#define __GMAP_ETH_DEV_BRIDGETABLE_H__
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#include "../common/test-setup.h"
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <stdbool.h>
+#include <stdint.h>
 
-#include "test_netdev.h"
+typedef struct gmap_eth_dev_bridgetable gmap_eth_dev_bridgetable_t;
 
+void PRIVATE gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** bridgetable);
+void PRIVATE gmap_eth_dev_bridgetable_delete(gmap_eth_dev_bridgetable_t** bridgetable);
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_create_or_update_device__nonexist_inactive, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_create_or_update_device__nonexist_active_wifi, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_create_or_update_device__nonexist_active_eth, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_create_or_update_device__nonexist_active_portnonexist, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_create_or_update_device__becomes_inactive, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_create_or_update_device__becomes_active_eth, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_create_or_update_device__becomes_active_wifi, test_setup, test_teardown),
+void PRIVATE gmap_eth_dev_bridgetable_create_or_update_device(gmap_eth_dev_bridgetable_t* bridgetable, const char* const mac,
+                                                              bool active, uint32_t netdev_idx);
 
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_index_of_path, NULL, NULL),
+/**
+ *
+ * @return htable: key is device's mac, value is port's netdev-index. Can return NULL on error.
+ */
+amxc_htable_t* PRIVATE gmap_eth_dev_bridgetable_macs_for_port(uint32_t port_netdev_index);
 
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_macs_for_port__no_netdev, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_macs_for_port__no_port, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_macs_for_port__ok, test_setup, test_teardown),
+/**
+ * Convert e.g. "NetDev.Link.11.BridgeTable.1." into 11.
+ */
+uint32_t PRIVATE gmap_eth_dev_bridgetable_index_of_path(const char* path_string);
 
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_scenario_macs_at_startup, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_netdev_scenario_device_appears_in_netdev, test_setup, test_teardown),
-    };
-
-    return cmocka_run_group_tests(tests, NULL, NULL);
+#ifdef __cplusplus
 }
+#endif
+#endif

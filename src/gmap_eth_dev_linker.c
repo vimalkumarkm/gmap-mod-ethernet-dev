@@ -61,7 +61,7 @@
 ****************************************************************************/
 
 #include "gmap_eth_dev_linker.h"
-#include "gmap_eth_dev_netdev.h"
+#include "gmap_eth_dev_bridgetable.h"
 #include "gmap_eth_dev_includes.h"
 #include <amxc/amxc.h>
 #include <amxc/amxc_variant.h>
@@ -129,7 +129,7 @@ static void s_on_new_gmap_port(gmap_eth_dev_linker_t* linker, const char* port_g
     port_netdev_index = GET_UINT32(port_gmap_fields, "NetDevIndex");
     when_false_trace(port_netdev_index != 0, exit, ERROR, "Port %s has NetDevIndex == 0", port_gmap_key);
 
-    macs_for_port = gmap_eth_dev_netdev_macs_for_port(port_netdev_index);
+    macs_for_port = gmap_eth_dev_bridgetable_macs_for_port(port_netdev_index);
     amxc_htable_for_each(it, macs_for_port) {
         const char* dev_mac = amxc_htable_it_get_key(it);
         char* dev_key = gmap_devices_findByMac(dev_mac);

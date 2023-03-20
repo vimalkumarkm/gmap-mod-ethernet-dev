@@ -60,38 +60,32 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_NETDEV_H__)
-#define __GMAP_ETH_DEV_NETDEV_H__
+#if !defined(__GMAP_ETH_DEV_TEST_BRIDGETABLE_H__)
+#define __GMAP_ETH_DEV_TEST_TEST_BRIDGETABLE_H__
+
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
-#include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
-#include <stdbool.h>
-#include <stdint.h>
+void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_inactive(void** state);
+void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_wifi(void** state);
+void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_eth(void** state);
+void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_portnonexist(void** state);
+void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(void** state);
+void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(void** state);
+void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi(void** state);
 
-typedef struct gmap_eth_dev_netdev gmap_eth_dev_netdev_t;
+void test_gmap_eth_dev_bridgetable_index_of_path(void** state);
 
-void PRIVATE gmap_eth_dev_netdev_new(gmap_eth_dev_netdev_t** netdev);
-void PRIVATE gmap_eth_dev_netdev_delete(gmap_eth_dev_netdev_t** netdev);
+void test_gmap_eth_dev_bridgetable_macs_for_port__no_netdev(void** state);
+void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(void** state);
+void test_gmap_eth_dev_bridgetable_macs_for_port__ok(void** state);
 
-void PRIVATE gmap_eth_dev_netdev_create_or_update_device(gmap_eth_dev_netdev_t* netdev, const char* const mac,
-                                                         bool active, uint32_t netdev_idx);
-
-/**
- *
- * @return htable: key is device's mac, value is port's netdev-index. Can return NULL on error.
- */
-amxc_htable_t* PRIVATE gmap_eth_dev_netdev_macs_for_port(uint32_t port_netdev_index);
-
-/**
- * Convert e.g. "NetDev.Link.11.BridgeTable.1." into 11.
- */
-uint32_t PRIVATE gmap_eth_dev_netdev_index_of_path(const char* path_string);
+void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state);
+void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(void** state);
 
 #ifdef __cplusplus
 }
 #endif
+
 #endif
