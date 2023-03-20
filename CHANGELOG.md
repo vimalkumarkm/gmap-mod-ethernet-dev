@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.9.1 - 2023-03-20(11:27:51 +0000)
+
+### Other
+
+- Rename gmap_ethernet_dev_netdev->gmap_ethernet_dev_bridgetable
+
 ## Release v1.9.0 - 2023-03-15(15:26:49 +0000)
 
 ### Other
