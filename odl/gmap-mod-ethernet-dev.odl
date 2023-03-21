@@ -2,7 +2,6 @@
 
 %config {
     // Application name
-    // this odl will be started from gmap-server
     name = "gmap-mod-ethernet-dev";
 
     // amxo parser config-options

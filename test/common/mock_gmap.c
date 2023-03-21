@@ -144,6 +144,11 @@ bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
         assert_string_equal(mockdata->expected_value_string1, actual_value);
     }
 
+    assert_non_null(discovery_source);
+    if(mockdata->expected_discovery_source != NULL) {
+        assert_string_equal(discovery_source, mockdata->expected_discovery_source);
+    }
+
     will_return_success = mockdata->will_return_success;
     free(mockdata);
 

@@ -207,6 +207,11 @@ error:
     return false;
 }
 
+const char* gmap_eth_dev_arping_ip_disco_source(uint32_t family, const char* dev_ip) {
+    return s_is_ip_address_auto(family, dev_ip) ? GMAP_DISCOVERY_SOURCE_IP_AUTO
+            : GMAP_DISCOVERY_SOURCE_IP_STATIC;
+}
+
 /**
  *
  * @param family Only @ref AF_INET currently supported.
@@ -244,9 +249,7 @@ static void s_add_or_update_ip(const char* dev_ip, uint32_t family, const char* 
         status = gmap_ip_device_set_address(dev_key, family, dev_ip, NULL, ip_status, NULL, old_reserved);
         when_failed_trace(status, exit, ERROR, "Error setting address %s %s", dev_key, dev_ip);
     } else {
-        const char* source =
-            s_is_ip_address_auto(family, dev_ip) ? GMAP_DISCOVERY_SOURCE_IP_AUTO
-            : GMAP_DISCOVERY_SOURCE_IP_STATIC;
+        const char* source = gmap_eth_dev_arping_ip_disco_source(family, dev_ip);
         status = gmap_ip_device_add_address(dev_key, family, dev_ip, gmap_ip_address_scope2string(scope), ip_status, source, false);
         when_failed_trace(status, exit, ERROR, "Error adding address %s %s", dev_key, dev_ip);
     }
@@ -376,6 +379,13 @@ void gmap_eth_dev_arping_verify_if_unknown(gmap_eth_dev_arping_t* arping, const 
         gmap_ext_arping_verify(arping->ext_arping, ip, mac);
     }
 
+exit:
+    return;
+}
+
+void gmap_eth_dev_arping_mark_seen(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac) {
+    when_null_trace(arping, exit, ERROR, "NULL argument");
+    gmap_ext_arping_mark_seen(arping->ext_arping, ip, mac);
 exit:
     return;
 }

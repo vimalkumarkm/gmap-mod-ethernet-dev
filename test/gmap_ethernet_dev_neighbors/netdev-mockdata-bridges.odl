@@ -1,0 +1,14 @@
+
+%populate {
+    object NetDev.Link {
+        instance add(0, "bridge0") {
+            parameter Kind = "bridge";
+        }
+        instance add(0, "bridge1") {
+            parameter Kind = "bridge";
+        }
+        instance add(0, "bridge3") {
+            parameter Kind = "bridge";
+        }
+    }
+}

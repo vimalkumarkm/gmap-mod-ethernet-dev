@@ -1,0 +1,20 @@
+%define {
+    object NetDev {
+        object Link[] {
+            read-only string Kind;
+            object Neigh[] {
+                %unique %key string Alias;
+                %read-only string Family = "ipv4";
+                %read-only string Flags;
+                %read-only string Dst;
+                %read-only string LLAddress;
+                /**
+                * State of the neighbour table entry.
+                * Possible values;
+                * incomplete reachable stale delay probe failed noarp permanent
+                */
+                %read-only string State = "permanent";
+            }
+        }
+    }
+}

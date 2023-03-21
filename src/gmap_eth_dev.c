@@ -64,6 +64,7 @@
 #include "gmap_eth_dev_bridgetable.h"
 #include "gmap_eth_dev_dhcp_reader.h"
 #include "gmap_eth_dev_dhcp.h"
+#include "gmap_eth_dev_neighbors.h"
 #include "gmap_eth_dev_arping.h"
 #include "gmap_eth_dev_includes.h"
 
@@ -94,6 +95,7 @@ typedef struct {
     amxb_bus_ctx_t* ctx_netdev;
     gmap_eth_dev_bridgetable_t* bridgetable;
     gmap_eth_dev_dhcp_reader_t* dhcp;
+    gmap_eth_dev_neighbors_t* neighbors;
     gmap_eth_dev_arping_t* arping;
 } gmap_eth_dev_t;
 
@@ -136,6 +138,7 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     gmap_client_init(ctx_gmap);
     gmap_eth_dev_arping_new(&gmap_eth_dev.arping, parser);
     gmap_eth_dev_dhcp_reader_new(&gmap_eth_dev.dhcp, gmap_eth_dev.arping);
+    gmap_eth_dev_neighbors_new(&gmap_eth_dev.neighbors, gmap_eth_dev.arping);
     gmap_eth_dev_bridgetable_new(&gmap_eth_dev.bridgetable);
 
     retval = 0;
@@ -147,6 +150,7 @@ leave:
 void gmap_eth_dev_cleanup(void) {
     gmap_eth_dev_bridgetable_delete(&gmap_eth_dev.bridgetable);
     gmap_eth_dev_dhcp_reader_delete(&gmap_eth_dev.dhcp);
+    gmap_eth_dev_neighbors_delete(&gmap_eth_dev.neighbors);
     gmap_eth_dev_arping_delete(&gmap_eth_dev.arping);
     gmap_eth_dev.ctx_netdev = NULL;
     gmap_eth_dev.ctx_dhcp = NULL;

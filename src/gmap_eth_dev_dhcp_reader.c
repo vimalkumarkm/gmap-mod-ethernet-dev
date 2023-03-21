@@ -95,7 +95,7 @@ static bool s_get_client_info(char** tgt_mac, bool* tgt_dhcp_client_active, cons
     when_null_trace(client_path, exit, ERROR, "NULL");
 
     amxc_var_init(&ret);
-    status = amxb_get(gmap_eth_dev_get_ctx_netdev(), client_path, 0, &ret, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
+    status = amxb_get(gmap_eth_dev_get_ctx_dhcp(), client_path, 0, &ret, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
     when_failed_trace(status, exit, ERROR, "amxb_get() failed (%d)", status);
     parameters = amxc_var_get_first(amxc_var_get_first(&ret));
 

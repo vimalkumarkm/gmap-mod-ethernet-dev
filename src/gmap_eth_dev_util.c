@@ -203,3 +203,27 @@ bool gmap_eth_dev_util_str_starts_with(const char* string, const char* potential
 error:
     return false;
 }
+
+bool gmap_eth_dev_util_does_ip_exists_in_gmap(const char* dev_key, const char* ip) {
+    bool ip_exists_in_gmap = false;
+    amxc_var_t old_ip_var;
+    amxc_var_init(&old_ip_var);
+
+    gmap_ip_device_get_address(dev_key, gmap_ip_family(ip), ip, &old_ip_var);
+    ip_exists_in_gmap = !amxc_var_is_null(&old_ip_var);
+
+    amxc_var_clean(&old_ip_var);
+    return ip_exists_in_gmap;
+}
+
+const char* gmap_eth_dev_util_scope_of_ip(const char* ip) {
+    amxd_status_t status = amxd_status_unknown_error;
+    gmap_ip_address_scope_t ip_scope = scope_unknown;
+    const char* ip_scope_str = NULL;
+
+    status = gmap_ip_addressScope(gmap_ip_family(ip), ip, &ip_scope);
+    when_failed_trace(status, exit, ERROR, "Error on gmap_ip_addressScope()");
+    ip_scope_str = gmap_ip_address_scope2string(ip_scope);
+exit:
+    return ip_scope_str;
+}

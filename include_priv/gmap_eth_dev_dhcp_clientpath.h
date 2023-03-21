@@ -75,7 +75,7 @@ extern "C" {
  *
  * @param dhcp_client_path of the form "DHCPv4Server.Pool.X.Client.Y.", "" (empty string) or NULL.
  */
-void gmap_eth_dev_dhcp_clientpath_set(const char* mac, const char* dhcp_client_path);
+void PRIVATE gmap_eth_dev_dhcp_clientpath_set(const char* mac, const char* dhcp_client_path);
 
 #ifdef __cplusplus
 }

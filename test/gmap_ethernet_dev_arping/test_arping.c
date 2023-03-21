@@ -360,6 +360,7 @@ static void s_test_arp_up(const char* ip, const char* expected_address_scope, co
         .will_return_already_exists = false,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6",
+        .expected_discovery_source = "neigh",
     }));
     // EXPECT the IP to be added to the device
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, ip, NULL);
@@ -394,6 +395,7 @@ void test_gmap_eth_dev_arping__ip_arp_up_twice(UNUSED void** state) {
         .will_return_already_exists = false,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6",
+        .expected_discovery_source = "neigh",
     }));
     mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.100", NULL);
     mock_gmap_expect_ip_device_add_address("id1", AF_INET, "192.168.1.100", "global", "reachable", "Static", false, amxd_status_ok);
@@ -405,6 +407,7 @@ void test_gmap_eth_dev_arping__ip_arp_up_twice(UNUSED void** state) {
         .will_return_already_exists = true,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6",
+        .expected_discovery_source = "neigh",
     }));
     mock_gmap_expect_setTag("id1", "ipv4 ipv6", NULL, gmap_traverse_this);
     // EXPECT the IP to already exist:
@@ -537,24 +540,26 @@ void test_gmap_eth_dev_arping__ip_arp_collision(UNUSED void** state) {
     s_create_bridge_and_arping(&mock_ext_arping, &gmap_bridge, &arping, &query_mac);
 
     // EXPECT some devices to exist, some not
-    // WTODO discovery source?
     mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:01", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "dev1",
         .will_return_already_exists = true,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6",
+        .expected_discovery_source = "neigh",
     }));
     mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:02", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "dev2",
         .will_return_already_exists = true,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6",
+        .expected_discovery_source = "neigh",
     }));
     mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:03", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = "dev3",
         .will_return_already_exists = false,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical ipv4 ipv6",
+        .expected_discovery_source = "neigh",
     }));
     mock_gmap_expect_setTag("dev1", "ipv4 ipv6", NULL, gmap_traverse_this);
     mock_gmap_expect_setTag("dev2", "ipv4 ipv6", NULL, gmap_traverse_this);

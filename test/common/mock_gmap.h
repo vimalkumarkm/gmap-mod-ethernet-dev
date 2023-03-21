@@ -91,6 +91,7 @@ typedef struct {
     const char* expected_key1;
     const char* expected_value_string1;
     const char* expected_tags;
+    const char* expected_discovery_source;
 } mock_gmap_devices_createDeviceOrGetKey_mockdata_t;
 
 /**
@@ -194,6 +195,11 @@ amxd_status_t __wrap_gmap_ip_device_get_address(const char* key, uint32_t family
  *
  * @param ret_object Data to be copied to `ret_object` parameter of @ref gmap_ip_device_get_address.
  *   Caller (i.e. unittest) must not free this. Will be freed by mock function.
+ *
+ *   The reason the caller must not free this is because test helper functions that call this
+ *   function cannot free it (because it's in use after the test helper function returns),
+ *   and we don't want to have the unit test do bookkeeping of what of which test helper function
+ *   has to be freed.
  */
 void mock_gmap_expect_ip_device_get_address(const char* key, uint32_t family,
                                             const char* address, amxc_var_t* ret_object);

@@ -67,6 +67,28 @@ extern "C"
 {
 #endif
 
+/**
+ * Discovery source of IP (not device!) of non-link-local non-dhcp addresses.
+ *
+ * This also marks who manages deletion of the IP entry in gmap:
+ * Only IPs with this discovery source, or @ref GMAP_DISCOVERY_SOURCE_IP_AUTO, are deleted by
+ * arping.
+ * WARNING: because of the above, if you change the discovery source, you have to check/adapt how
+ *          deletion of IPs works!
+ */
+#define GMAP_DISCOVERY_SOURCE_IP_STATIC "Static"
+
+/**
+ * Discovery source of IP (not device!) of link-local (and therefore non-dhcp) address.
+ *
+ * This also marks who manages deletion of the IP entry in gmap:
+ * Only IPs with this discovery source, or @ref GMAP_DISCOVERY_SOURCE_IP_STATIC, are deleted by
+ * arping.
+ * WARNING: because of the above, if you change the discovery source, you have to check/adapt how
+ *          deletion of IPs works!
+ */
+#define GMAP_DISCOVERY_SOURCE_IP_AUTO "AutoIP"
+
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
 #include <stdbool.h>
@@ -85,6 +107,9 @@ void PRIVATE gmap_eth_dev_arping_verify(gmap_eth_dev_arping_t* arping, const cha
 
 void PRIVATE gmap_eth_dev_arping_verify_if_unknown(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac);
 
+void PRIVATE gmap_eth_dev_arping_mark_seen(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac);
+
+const char* PRIVATE gmap_eth_dev_arping_ip_disco_source(uint32_t family, const char* dev_ip);
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,57 @@
+
+%populate {
+    object NetDev.Link {
+        object bridge0 {
+        }
+        object bridge1 {
+            object Neigh {
+                instance add(0, "ip_error") {
+                    parameter Family = "ipv4";
+                    parameter Dst = "192.168.1.1";
+                    parameter LLAddress = "00:00:00:00:00:01";
+                    parameter State = "error";
+                }
+                instance add(0, "ip_error2") {
+                    parameter State = "error";
+                }
+                instance add(0, "ip_error3") {
+                }
+                instance add(0, "ip_ipv6") {
+                    parameter Family = "ipv6";
+                    parameter Dst = "fe80::6e48:ac89:9e00:43ff";
+                    parameter LLAddress = "00:00:00:00:00:03";
+                    parameter State = "reachable";
+                }
+                instance add(0, "ip_unrachable") {
+                    parameter Family = "ipv4";
+                    parameter Dst = "192.168.1.4";
+                    parameter LLAddress = "00:00:00:00:00:04";
+                    parameter State = "stale";
+                }
+                instance add(0, "ip_ok") {
+                    parameter Family = "ipv4";
+                    parameter Dst = "192.168.1.5";
+                    parameter LLAddress = "00:00:00:00:00:05";
+                    parameter State = "reachable";
+                }
+                instance add(20, "ip_ok2") {
+                    parameter Family = "ipv4";
+                    parameter Dst = "192.168.1.6";
+                    parameter LLAddress = "00:00:00:00:00:06";
+                    parameter State = "reachable";
+                }
+            }
+        }
+        object bridge3 {
+            parameter Kind = "bridge";
+            object Neigh {
+                instance add(20, "ip_ok_auto") {
+                    parameter Family = "ipv4";
+                    parameter Dst = "169.254.1.7";
+                    parameter LLAddress = "00:00:00:00:00:07";
+                    parameter State = "reachable";
+                }
+            }
+        }
+    }
+}

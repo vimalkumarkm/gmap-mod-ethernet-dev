@@ -111,11 +111,15 @@ amxc_var_t * PRIVATE gmap_eth_dev_util_get_gmap_device_fields(uint32_t index);
  * @return true on success, false on error.
  *   On error, both tgt_left (if not NULL) and tgt_right (if not null) will point to NULL.
  */
-bool gmap_eth_dev_util_split_path(char** tgt_left, char** tgt_right, const char* path, size_t nb_items);
+bool PRIVATE gmap_eth_dev_util_split_path(char** tgt_left, char** tgt_right, const char* path, size_t nb_items);
 
-void gmap_eth_dev_util_str_to_upper(char* const cstr);
+void PRIVATE gmap_eth_dev_util_str_to_upper(char* const cstr);
 
-bool gmap_eth_dev_util_str_starts_with(const char* string, const char* potential_prefix);
+bool PRIVATE gmap_eth_dev_util_str_starts_with(const char* string, const char* potential_prefix);
+
+bool PRIVATE gmap_eth_dev_util_does_ip_exists_in_gmap(const char* dev_key, const char* ip);
+
+const char* PRIVATE gmap_eth_dev_util_scope_of_ip(const char* ip);
 
 #ifdef __cplusplus
 }
