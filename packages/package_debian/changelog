@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.10.0) unstable; urgency=medium
+
+  * Listen to NetDev.Link.<port>.Neigh
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 21 Mar 2023 14:23:55 +0000
+
 gmap-mod-ethernet-dev (1.9.1) unstable; urgency=medium
 
   * Rename gmap_ethernet_dev_netdev->gmap_ethernet_dev_bridgetable

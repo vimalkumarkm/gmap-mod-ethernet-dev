@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.0 - 2023-03-21(14:23:55 +0000)
+
+### Other
+
+- Listen to NetDev.Link.<port>.Neigh
+
 ## Release v1.9.1 - 2023-03-20(11:27:51 +0000)
 
 ### Other
