@@ -60,12 +60,12 @@
 **
 ****************************************************************************/
 
-#include "gmap_eth_dev_arping.h"
+#include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev_includes.h"
 #include <gmap/gmap_ipquery.h>
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
-#include <gmap/extensions/gmap_ext_arping.h>
+#include <gmap/extensions/discoping/gmap_ext_discoping.h>
 #include <gmap/gmap_query.h>
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_device.h>
@@ -88,8 +88,8 @@
 #define GMAP_DISCOVERY_SOURCE_IP_AUTO "AutoIP"
 
 
-struct gmap_eth_dev_arping {
-    gmap_ext_arping_t* ext_arping;
+struct gmap_eth_dev_discoping {
+    gmap_ext_discoping_t* ext_discoping;
     gmap_ipquery_t* ipquery;
     gmap_query_t* macquery;
 };
@@ -99,9 +99,9 @@ static void s_on_bridge_ip_add_or_remove(const char* dev_key,
                                          const char* ip,
                                          bool ip_exists,
                                          void* const userdata) {
-    gmap_eth_dev_arping_t* arping = userdata;
+    gmap_eth_dev_discoping_t* discoping = userdata;
     amxc_var_t* dev_fields = NULL;
-    when_null_trace(arping, exit, ERROR, "NULL argument arping");
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
 
     const char* mac = NULL;
     const char* netdev_name = NULL;
@@ -116,20 +116,9 @@ static void s_on_bridge_ip_add_or_remove(const char* dev_key,
     when_str_empty_trace(netdev_name, exit, ERROR, "NetDevName not found for %s", dev_key);
 
     if(ip_exists) {
-        // Note: when already opened and the IP changes, we loose ARP messages between the
-        //       gmap_ext_arping_close() and gmap_ext_arping_open().
-        //       However, this will probably also happen when opening before closing, because the
-        //       ARP messages received by the opened socket that are not processed yet will probably
-        //       be lost anyway.
-        //       Furthermore, when changing network settings, it is common to not have connectivity
-        //       during the network settings change anyway.
-        //       So trying to improve here would just add complexity without really gaining
-        //       anything valuable.
-
-        gmap_ext_arping_close(arping->ext_arping, netdev_name);
-        gmap_ext_arping_open(arping->ext_arping, netdev_name, mac, ip);
+        gmap_ext_discoping_open(discoping->ext_discoping, netdev_name, mac, ip);
     } else {
-        gmap_ext_arping_close(arping->ext_arping, netdev_name);
+        gmap_ext_discoping_close(discoping->ext_discoping, netdev_name, mac, ip);
     }
 
 exit:
@@ -157,7 +146,7 @@ error:
 /** @implements gmap_query_cb_t */
 static void s_on_bridge_mac_add_or_remove(gmap_query_t* query, const char* dev_key, amxc_var_t* dev_fields, gmap_query_action_t action) {
     const char* mac = NULL;
-    gmap_eth_dev_arping_t* arping = NULL;
+    gmap_eth_dev_discoping_t* discoping = NULL;
     const char* ip = NULL;
     const char* netdev_name = NULL;
     bool ok = false;
@@ -169,7 +158,7 @@ static void s_on_bridge_mac_add_or_remove(gmap_query_t* query, const char* dev_k
     when_null_trace(query, exit, ERROR, "NULL argument query");
     when_str_empty_trace(dev_key, exit, ERROR, "NULL/empty argument dev_key");
 
-    arping = query->data;
+    discoping = query->data;
     mac = GET_CHAR(dev_fields, "PhysAddress");
     when_str_empty_trace(mac, exit, ERROR, "NULL/empty field PhysAddress");
     netdev_name = GET_CHAR(dev_fields, "NetDevName");
@@ -181,7 +170,7 @@ static void s_on_bridge_mac_add_or_remove(gmap_query_t* query, const char* dev_k
     // Note: can legitimately happen because mac can be synced before ip.
     when_null(ip, exit);
 
-    ok = gmap_ext_arping_open(arping->ext_arping, netdev_name, mac, ip);
+    ok = gmap_ext_discoping_open(discoping->ext_discoping, netdev_name, mac, ip);
     when_false_trace(ok, exit, ERROR, "Error opening ARP for %s %s %s %s", dev_key, netdev_name, mac, ip);
 
 exit:
@@ -207,7 +196,7 @@ error:
     return false;
 }
 
-const char* gmap_eth_dev_arping_ip_disco_source(uint32_t family, const char* dev_ip) {
+const char* gmap_eth_dev_discoping_ip_disco_source(uint32_t family, const char* dev_ip) {
     return s_is_ip_address_auto(family, dev_ip) ? GMAP_DISCOVERY_SOURCE_IP_AUTO
             : GMAP_DISCOVERY_SOURCE_IP_STATIC;
 }
@@ -249,7 +238,7 @@ static void s_add_or_update_ip(const char* dev_ip, uint32_t family, const char* 
         status = gmap_ip_device_set_address(dev_key, family, dev_ip, NULL, ip_status, NULL, old_reserved);
         when_failed_trace(status, exit, ERROR, "Error setting address %s %s", dev_key, dev_ip);
     } else {
-        const char* source = gmap_eth_dev_arping_ip_disco_source(family, dev_ip);
+        const char* source = gmap_eth_dev_discoping_ip_disco_source(family, dev_ip);
         status = gmap_ip_device_add_address(dev_key, family, dev_ip, gmap_ip_address_scope2string(scope), ip_status, source, false);
         when_failed_trace(status, exit, ERROR, "Error adding address %s %s", dev_key, dev_ip);
     }
@@ -260,7 +249,7 @@ exit:
 }
 
 /**
- * @implements gmap_ext_arping_up_cb_t
+ * @implements gmap_ext_discoping_up_cb_t
  *
  * Called when an IP was found to be up (not collision) according to ARP reply or gratuitous ARP.
  */
@@ -269,7 +258,7 @@ static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac
 }
 
 /**
- * @implements gmap_ext_arping_collision_cb_t
+ * @implements gmap_ext_discoping_collision_cb_t
  *
  * Called when an IP was found to be claimed by 2 or more MAC addresses.
  */
@@ -283,7 +272,7 @@ static void s_on_arp_collision(const char* dev_ip, uint32_t family, const amxc_v
 }
 
 /**
- * @implements gmap_ext_arping_down_cb_t
+ * @implements gmap_ext_discoping_down_cb_t
  *
  * Called when an IP was found to be down according to ARP reply timeout
  */
@@ -304,7 +293,7 @@ static void s_on_arp_down(const char* dev_ip, uint32_t family, const char* dev_m
     address_source = GETP_CHAR(&ip_data, "AddressSource");
     when_null_trace(address_source, exit, ERROR, "NULL address source");
 
-    // If the IP is detected/owned by arping, delete it.
+    // If the IP is detected/owned by discoping, delete it.
     // Otherwise, mark as unreachable (owner can then delete it, e.g. on dhcp lease expire)
     ip_owned = 0 == strcmp(address_source, GMAP_DISCOVERY_SOURCE_IP_AUTO)
         || 0 == strcmp(address_source, GMAP_DISCOVERY_SOURCE_IP_STATIC);
@@ -323,69 +312,69 @@ exit:
     amxc_var_clean(&ip_data);
 }
 
-void gmap_eth_dev_arping_new(gmap_eth_dev_arping_t** arping, amxo_parser_t* parser) {
-    when_null_trace(arping, error, ERROR, "NULL argument arping");
+void gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parser_t* parser) {
+    when_null_trace(discoping, error, ERROR, "NULL argument");
     when_null_trace(parser, error, ERROR, "NULL argument parser");
-    *arping = calloc(1, sizeof(gmap_eth_dev_arping_t));
-    when_null_trace(*arping, error, ERROR, "Out of mem");
+    *discoping = calloc(1, sizeof(gmap_eth_dev_discoping_t));
+    when_null_trace(*discoping, error, ERROR, "Out of mem");
 
-    gmap_ext_arping_new(&(*arping)->ext_arping, parser);
-    when_null_trace((*arping)->ext_arping, error, ERROR, "Error initializing arping");
-    gmap_ext_arping_set_userdata((*arping)->ext_arping, *arping);
-    gmap_ext_arping_set_on_up_cb((*arping)->ext_arping, s_on_arp_up);
-    gmap_ext_arping_set_on_down_cb((*arping)->ext_arping, s_on_arp_down);
-    gmap_ext_arping_set_on_collision_cb((*arping)->ext_arping, s_on_arp_collision);
+    gmap_ext_discoping_new(&(*discoping)->ext_discoping, parser);
+    when_null_trace((*discoping)->ext_discoping, error, ERROR, "Error initializing discoping");
+    gmap_ext_discoping_set_userdata((*discoping)->ext_discoping, *discoping);
+    gmap_ext_discoping_set_on_up_cb((*discoping)->ext_discoping, s_on_arp_up);
+    gmap_ext_discoping_set_on_down_cb((*discoping)->ext_discoping, s_on_arp_down);
+    gmap_ext_discoping_set_on_collision_cb((*discoping)->ext_discoping, s_on_arp_collision);
 
     // Note: when gmap_query_open adds support for talking about IP adresess, then the following
     //       two queries can be merged into one.
 
-    (*arping)->macquery = gmap_query_open_ext("bridge mac interface lan && .PhysAddress != '' && .NetDevName != ''", "eth_dev_bridge_mac", s_on_bridge_mac_add_or_remove, *arping);
-    if((*arping)->macquery == NULL) {
+    (*discoping)->macquery = gmap_query_open_ext("bridge mac interface lan && .PhysAddress != '' && .NetDevName != ''", "eth_dev_bridge_mac", s_on_bridge_mac_add_or_remove, *discoping);
+    if((*discoping)->macquery == NULL) {
         SAH_TRACEZ_ERROR(ME, "Error initializing MAC query");
     }
 
-    gmap_ipquery_new(&(*arping)->ipquery, AF_INET, "bridge", "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *arping);
-    if((*arping)->ipquery == NULL) {
+    gmap_ipquery_new(&(*discoping)->ipquery, AF_INET, "bridge", "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *discoping);
+    if((*discoping)->ipquery == NULL) {
         SAH_TRACEZ_ERROR(ME, "Error initializing ipquery");
     }
 
     return;
 error:
-    gmap_eth_dev_arping_delete(arping);
+    gmap_eth_dev_discoping_delete(discoping);
 }
 
-void gmap_eth_dev_arping_delete(gmap_eth_dev_arping_t** arping) {
-    if((arping == NULL) || (*arping == NULL)) {
+void gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping) {
+    if((discoping == NULL) || (*discoping == NULL)) {
         return;
     }
 
-    gmap_ext_arping_delete(&(*arping)->ext_arping);
-    gmap_ipquery_delete(&(*arping)->ipquery);
-    free(*arping);
-    *arping = NULL;
+    gmap_ext_discoping_delete(&(*discoping)->ext_discoping);
+    gmap_ipquery_delete(&(*discoping)->ipquery);
+    free(*discoping);
+    *discoping = NULL;
 }
 
-void gmap_eth_dev_arping_verify(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac) {
-    when_null_trace(arping, exit, ERROR, "NULL argument");
-    gmap_ext_arping_verify(arping->ext_arping, ip, mac);
+void gmap_eth_dev_discoping_verify(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
+    gmap_ext_discoping_verify(discoping->ext_discoping, ip, mac);
 exit:
     return;
 }
 
-void gmap_eth_dev_arping_verify_if_unknown(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac) {
-    when_null_trace(arping, exit, ERROR, "NULL argument");
+void gmap_eth_dev_discoping_verify_if_unknown(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
 
-    if(!gmap_ext_arping_is_watching(arping->ext_arping, ip, mac)) {
-        gmap_ext_arping_verify(arping->ext_arping, ip, mac);
+    if(!gmap_ext_discoping_is_watching(discoping->ext_discoping, ip, mac)) {
+        gmap_ext_discoping_verify(discoping->ext_discoping, ip, mac);
     }
 
 exit:
     return;
 }
 
-void gmap_eth_dev_arping_mark_seen(gmap_eth_dev_arping_t* arping, const char* ip, const char* mac) {
-    when_null_trace(arping, exit, ERROR, "NULL argument");
-    gmap_ext_arping_mark_seen(arping->ext_arping, ip, mac);
+void gmap_eth_dev_discoping_mark_seen(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
+    gmap_ext_discoping_mark_seen(discoping->ext_discoping, ip, mac);
 exit:
     return;
 }

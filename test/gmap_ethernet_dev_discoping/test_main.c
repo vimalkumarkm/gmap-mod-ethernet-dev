@@ -67,27 +67,27 @@
 
 #include "../common/test-setup.h"
 
-#include "test_arping.h"
+#include "test_discoping.h"
 
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__bridge_new_ip, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__bridge_already_had_ip, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__bridge_new_ip_no_mac, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__bridge_new_mac_no_ip, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__bridge_new_mac_only_ipv6, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__bridge_new_mac_already_has_ip, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__bridge_ip_removed, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__bridge_ip_changes, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_up, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_up_autoip, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_up_twice, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_down_exist_not_owned, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_down_exist_owned, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_down_ip_does_not_exist, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_down_device_does_not_exist, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_arping__ip_arp_collision, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_new_ip, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_already_had_ip, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_new_ip_no_mac, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_new_mac_no_ip, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_new_mac_only_ipv6, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ip, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_ip_removed, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_ip_changes, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ip_arp_up, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ip_arp_up_autoip, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ip_arp_up_twice, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ip_arp_down_exist_not_owned, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ip_arp_down_exist_owned, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ip_arp_down_ip_does_not_exist, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ip_arp_down_device_does_not_exist, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ip_arp_collision, test_setup_without_component_init, test_teardown),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

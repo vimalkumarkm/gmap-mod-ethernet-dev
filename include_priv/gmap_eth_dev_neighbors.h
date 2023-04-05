@@ -74,7 +74,7 @@ extern "C"
 {
 #endif
 
-#include "gmap_eth_dev_arping.h"
+#include "gmap_eth_dev_discoping.h"
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
 #include <stdbool.h>
@@ -82,7 +82,7 @@ extern "C"
 
 typedef struct gmap_eth_dev_neighbors gmap_eth_dev_neighbors_t;
 
-void PRIVATE gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** neighbors, gmap_eth_dev_arping_t* arping);
+void PRIVATE gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** neighbors, gmap_eth_dev_discoping_t* discoping);
 void PRIVATE gmap_eth_dev_neighbors_delete(gmap_eth_dev_neighbors_t** neighbors);
 
 #ifdef __cplusplus

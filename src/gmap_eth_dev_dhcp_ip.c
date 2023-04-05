@@ -73,7 +73,6 @@
 #include <amxd/amxd_path.h>
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_ipaddress.h>
-#include <gmap/extensions/gmap_ext_arping.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -133,7 +132,7 @@ exit:
     return;
 }
 
-void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_arping_t* arping, const char* mac,
+void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_discoping_t* discoping, const char* mac,
                                            bool dhcp_client_active, bool dhcp_is_static, const char* ip_old, const char* ip, bool recently) {
 
     bool ok = false;
@@ -143,7 +142,7 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_arping_t* arping, const 
     bool reserved = s_is_reserved(true, dhcp_is_static);
     when_null_trace(mac, exit, ERROR, "NULL argument");
     when_null_trace(ip, exit, ERROR, "NULL argument");
-    when_null_trace(arping, exit, ERROR, "NULL argument");
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
     when_false_trace(0 != strcmp("0.0.0.0", ip), exit, ERROR, "Invalid IP");
 
     ok = gmap_devices_createDeviceOrGetKey(&dev_key, &dev_already_existed, mac, GMAP_DISCOVERY_SOURCE_DEVICE_DHCP,
@@ -158,8 +157,8 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_arping_t* arping, const 
         }
 
         if((ip_old != NULL) && (0 != strcasecmp(ip_old, ip))) {
-            // Delete if determined by arping to be unreachable:
-            gmap_eth_dev_arping_verify(arping, ip_old, mac);
+            // Delete if determined by discoping to be unreachable:
+            gmap_eth_dev_discoping_verify(discoping, ip_old, mac);
         }
     }
 
@@ -176,12 +175,12 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_arping_t* arping, const 
             dhcp_client_active && recently ? GMAP_IP_STATUS_REACHABLE
             : GMAP_IP_STATUS_NOT_REACHABLE;
 
-        // Already create before arping callback to fill in address discovery source.
+        // Already create before discoping callback to fill in address discovery source.
         amxd_status_t status = gmap_ip_device_add_address(dev_key, gmap_ip_family(ip), ip, gmap_eth_dev_util_scope_of_ip(ip), dev_ip_status, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, reserved);
         when_failed_trace(status, exit, ERROR, "Failed to add IPAddress %s (mib_ip inactive?)", ip);
         SAH_TRACEZ_INFO(ME, "%s: Added IPAddress %s", dev_key, ip);
 
-        gmap_eth_dev_arping_verify(arping, ip, mac);
+        gmap_eth_dev_discoping_verify(discoping, ip, mac);
     } else {
         // On update (i.e. `ip_exists_in_gmap`==true), `dev_ip_status` is NULL because it's not
         // because a field in DHCPv4 datamodel changes that the IP would become reachable, so
@@ -192,7 +191,7 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_arping_t* arping, const 
         when_failed_trace(status, exit, ERROR, "Failed to update IPAddress %s (mib_ip inactive?)", ip);
         SAH_TRACEZ_INFO(ME, "%s: Updated/Set IPAddress %s", dev_key, ip);
 
-        gmap_eth_dev_arping_verify_if_unknown(arping, ip, mac);
+        gmap_eth_dev_discoping_verify_if_unknown(discoping, ip, mac);
     }
 
 exit:

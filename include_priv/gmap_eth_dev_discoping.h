@@ -60,46 +60,58 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_MOCK_EXT_ARPING_H__)
-#define __GMAP_ETH_DEV_MOCK_EXT_ARPING_H__
+#if !defined(__GMAP_ETH_DEV_DISCOPING_H__)
+#define __GMAP_ETH_DEV_DISCOPING_H__
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-#include "gmap/extensions/gmap_ext_arping.h"
+/**
+ * Discovery source of IP (not device!) of non-link-local non-dhcp addresses.
+ *
+ * This also marks who manages deletion of the IP entry in gmap:
+ * Only IPs with this discovery source, or @ref GMAP_DISCOVERY_SOURCE_IP_AUTO, are deleted by
+ * discoping.
+ * WARNING: because of the above, if you change the discovery source, you have to check/adapt how
+ *          deletion of IPs works!
+ */
+#define GMAP_DISCOVERY_SOURCE_IP_STATIC "Static"
 
-typedef struct {
-    /** currently open one, otherwise NULL */
-    char* netdevname;
-    /** currently open one, otherwise NULL */
-    char* mac;
-    /** currently open one, otherwise NULL */
-    char* ip;
-    int32_t open_count;
-    /** only actual closes (does not count when closing while not opened) */
-    int close_count;
-    gmap_ext_arping_up_cb_t up_cb;
-    gmap_ext_arping_up_cb_t down_cb;
-    gmap_ext_arping_collision_cb_t collision_cb;
-    void* userdata;
-    void* leak_canary;
-} mock_gmap_ext_arping_t;
+/**
+ * Discovery source of IP (not device!) of link-local (and therefore non-dhcp) address.
+ *
+ * This also marks who manages deletion of the IP entry in gmap:
+ * Only IPs with this discovery source, or @ref GMAP_DISCOVERY_SOURCE_IP_STATIC, are deleted by
+ * discoping.
+ * WARNING: because of the above, if you change the discovery source, you have to check/adapt how
+ *          deletion of IPs works!
+ */
+#define GMAP_DISCOVERY_SOURCE_IP_AUTO "AutoIP"
 
-bool __wrap_gmap_ext_arping_new(gmap_ext_arping_t** arping, amxo_parser_t* parser);
-void __wrap_gmap_ext_arping_delete(gmap_ext_arping_t** arping);
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxo/amxo.h>
 
-bool __wrap_gmap_ext_arping_open(gmap_ext_arping_t* arping, const char* netdevname, const char* mac, const char* ip);
-bool __wrap_gmap_ext_arping_close(gmap_ext_arping_t* arping, const char* netdevname);
+typedef struct gmap_eth_dev_discoping gmap_eth_dev_discoping_t;
 
-void __wrap_gmap_ext_arping_set_on_up_cb(gmap_ext_arping_t* arping, gmap_ext_arping_up_cb_t up_cb);
-void __wrap_gmap_ext_arping_set_on_down_cb(gmap_ext_arping_t* arping, gmap_ext_arping_down_cb_t down_cb);
-void __wrap_gmap_ext_arping_set_on_collision_cb(gmap_ext_arping_t* arping, gmap_ext_arping_collision_cb_t collision_cb);
+void PRIVATE gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parser_t* parser);
 
-void __wrap_gmap_ext_arping_set_userdata(gmap_ext_arping_t* arping, void* userdata);
+void PRIVATE gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping);
 
-void mock_gmap_ext_arping_assert(mock_gmap_ext_arping_t* mock, int expected_opencount, int expected_closecount, const char* expected_devname, const char* expected_mac, const char* expected_ip);
+void PRIVATE gmap_eth_dev_discoping_verify(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
 
-void __wrap_gmap_ext_arping_verify(gmap_ext_arping_t* arping, const char* ip, const char* mac);
-void mock_gmap_ext_arping_expect_verify(const char* ip, const char* mac);
+void PRIVATE gmap_eth_dev_discoping_verify_if_unknown(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
 
-void __wrap_gmap_ext_arping_mark_seen(gmap_ext_arping_t* arping, const char* ip, const char* mac);
-void mock_gmap_ext_arping_expect_mark_seen(const char* ip, const char* mac);
+void PRIVATE gmap_eth_dev_discoping_mark_seen(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
 
+const char* PRIVATE gmap_eth_dev_discoping_ip_disco_source(uint32_t family, const char* dev_ip);
+
+#ifdef __cplusplus
+}
+#endif
 #endif

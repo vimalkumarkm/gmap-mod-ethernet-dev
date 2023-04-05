@@ -84,7 +84,7 @@
 struct gmap_eth_dev_dhcp_reader {
     amxb_subscription_t* subscription_client;
     amxb_subscription_t* subscription_static;
-    gmap_eth_dev_arping_t* arping;
+    gmap_eth_dev_discoping_t* discoping;
 };
 
 static bool s_get_client_info(char** tgt_mac, bool* tgt_dhcp_client_active, const char* client_path) {
@@ -256,7 +256,7 @@ static void s_on_dhcp_ip_add_or_change(gmap_eth_dev_dhcp_reader_t* dhcp, const c
 
     dhcp_is_static = gmap_eth_dev_dhcp_reader_is_static_address(client_path, ip, mac);
 
-    gmap_eth_dev_dhcp_ip_on_add_or_update(dhcp->arping, mac, dhcp_client_active, dhcp_is_static, ip_old, ip, true);
+    gmap_eth_dev_dhcp_ip_on_add_or_update(dhcp->discoping, mac, dhcp_client_active, dhcp_is_static, ip_old, ip, true);
 
 exit:
     free(mac);
@@ -500,7 +500,7 @@ static void s_init_fetch(gmap_eth_dev_dhcp_reader_t* reader) {
             bool dhcp_client_active = GET_BOOL(GET_ARG(dhcp_dm, client_path), "Active");
             const char* ip = GET_CHAR(params, "IPAddress");
             bool dhcp_is_static = gmap_eth_dev_dhcp_reader_is_static_address(client_path, ip, mac);
-            gmap_eth_dev_dhcp_ip_on_add_or_update(reader->arping, mac, dhcp_client_active, dhcp_is_static, NULL, ip, false);
+            gmap_eth_dev_dhcp_ip_on_add_or_update(reader->discoping, mac, dhcp_client_active, dhcp_is_static, NULL, ip, false);
 
         } else if((0 != strcmp("Option.", subpath)) && gmap_eth_dev_util_str_starts_with(subpath, "Option.")) {
             uint32_t option_tag = GET_UINT32(params, "Tag");
@@ -515,13 +515,13 @@ exit:
     amxc_var_clean(&ret);
 }
 
-void gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** reader, gmap_eth_dev_arping_t* arping) {
+void gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** reader, gmap_eth_dev_discoping_t* discoping) {
     when_null_trace(reader, exit, ERROR, "NULL argument");
-    when_null_trace(arping, exit, ERROR, "NULL argument");
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
     *reader = calloc(1, sizeof(gmap_eth_dev_dhcp_reader_t));
     when_null_trace(*reader, exit, ERROR, "Out of mem");
 
-    (*reader)->arping = arping;
+    (*reader)->discoping = discoping;
     s_subscribe(*reader);
     s_init_fetch(*reader);
 

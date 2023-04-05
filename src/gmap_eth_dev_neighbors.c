@@ -61,7 +61,7 @@
 ****************************************************************************/
 
 #include "gmap_eth_dev_neighbors.h"
-#include "gmap_eth_dev_arping.h"
+#include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_includes.h"
 #include "gmap_eth_dev_util.h"
@@ -86,17 +86,17 @@
 
 struct gmap_eth_dev_neighbors {
     amxb_subscription_t* subscription;
-    gmap_eth_dev_arping_t* arping;
+    gmap_eth_dev_discoping_t* discoping;
 };
 
-static void s_add_ip(gmap_eth_dev_arping_t* arping, const char* mac, const char* ip, bool certainly_reachable) {
+static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip, bool certainly_reachable) {
     bool ok = false;
     char* dev_key = NULL;
     bool dev_already_existed = false;
     bool ip_already_existed = false;
     when_null_trace(mac, exit, ERROR, "NULL argument");
     when_null_trace(ip, exit, ERROR, "NULL argument");
-    when_null_trace(arping, exit, ERROR, "NULL argument");
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
     when_false_trace(0 != strcmp("0.0.0.0", ip), exit, ERROR, "Invalid IP");
 
     ok = gmap_devices_createDeviceOrGetKey(&dev_key, &dev_already_existed, mac, GMAP_DISCOVERY_SOURCE_DEVICE_NEIGHBORS,
@@ -116,12 +116,12 @@ static void s_add_ip(gmap_eth_dev_arping_t* arping, const char* mac, const char*
 
     if(certainly_reachable) {
         amxd_status_t status = gmap_ip_device_add_address(dev_key, gmap_ip_family(ip), ip,
-                                                          gmap_eth_dev_util_scope_of_ip(ip), GMAP_IP_STATUS_REACHABLE, gmap_eth_dev_arping_ip_disco_source(gmap_ip_family(ip), ip), false);
+                                                          gmap_eth_dev_util_scope_of_ip(ip), GMAP_IP_STATUS_REACHABLE, gmap_eth_dev_discoping_ip_disco_source(gmap_ip_family(ip), ip), false);
         when_failed_trace(status, exit, ERROR, "Failed to add IPAddress %s (mib_ip inactive?)", ip);
         SAH_TRACEZ_INFO(ME, "%s: Added IPAddress %s", dev_key, ip);
-        gmap_eth_dev_arping_mark_seen(arping, ip, mac);
+        gmap_eth_dev_discoping_mark_seen(discoping, ip, mac);
     } else {
-        gmap_eth_dev_arping_verify(arping, ip, mac);
+        gmap_eth_dev_discoping_verify(discoping, ip, mac);
     }
 
 exit:
@@ -166,7 +166,7 @@ static void s_subscription_callback(const char* const sig_name UNUSED,
     dev_ip = GETP_CHAR(params, "Dst");
     when_str_empty_trace(dev_ip, exit, ERROR, "Empty IP");
 
-    s_add_ip(neighbors->arping, dev_mac, dev_ip, true);
+    s_add_ip(neighbors->discoping, dev_mac, dev_ip, true);
 
 exit:
     amxc_var_clean(&ret);
@@ -210,19 +210,19 @@ static void s_initial_populate(gmap_eth_dev_neighbors_t* neighbors) {
             continue; // only ipv4 supported for now
         }
 
-        s_add_ip(neighbors->arping, mac, ip, false);
+        s_add_ip(neighbors->discoping, mac, ip, false);
 
     }
 exit:
     amxc_var_clean(&ret);
 }
 
-void gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** neighbors, gmap_eth_dev_arping_t* arping) {
+void gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** neighbors, gmap_eth_dev_discoping_t* discoping) {
     when_null_trace(neighbors, exit, ERROR, "NULL");
-    when_null_trace(arping, exit, ERROR, "NULL");
+    when_null_trace(discoping, exit, ERROR, "NULL");
     *neighbors = calloc(1, sizeof(gmap_eth_dev_neighbors_t));
     when_null_trace(*neighbors, exit, ERROR, "Out of mem");
-    (*neighbors)->arping = arping;
+    (*neighbors)->discoping = discoping;
 
     s_subscribe(*neighbors);
     s_initial_populate(*neighbors);

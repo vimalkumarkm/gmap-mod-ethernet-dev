@@ -60,7 +60,7 @@
 **
 ****************************************************************************/
 
-#include "mock_gmap_ext_arping.h"
+#include "mock_gmap_ext_discoping.h"
 
 #include <stdarg.h> // needed for cmocka
 #include <setjmp.h> // needed for cmocka
@@ -72,19 +72,19 @@
 
 #include "test-util.h"
 
-bool __wrap_gmap_ext_arping_new(gmap_ext_arping_t** arping, amxo_parser_t* parser) {
-    assert_non_null(arping);
+bool __wrap_gmap_ext_discoping_new(gmap_ext_discoping_t** discoping, amxo_parser_t* parser) {
+    assert_non_null(discoping);
     assert_ptr_equal(parser, get_dummy_parser());
-    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) mock();
+    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) mock();
     assert_null(mock->leak_canary);
     mock->leak_canary = calloc(1, 1);
-    *arping = (gmap_ext_arping_t*) mock;
+    *discoping = (gmap_ext_discoping_t*) mock;
     return true;
 }
 
-void __wrap_gmap_ext_arping_delete(gmap_ext_arping_t** arping) {
-    assert_non_null(arping);
-    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) *arping;
+void __wrap_gmap_ext_discoping_delete(gmap_ext_discoping_t** discoping) {
+    assert_non_null(discoping);
+    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) *discoping;
     assert_non_null(mock);
     assert_non_null(mock->leak_canary);
     free(mock->leak_canary);
@@ -95,11 +95,11 @@ void __wrap_gmap_ext_arping_delete(gmap_ext_arping_t** arping) {
     mock->ip = NULL;
     free(mock->mac);
     mock->mac = NULL;
-    *arping = NULL;
+    *discoping = NULL;
 }
 
-bool __wrap_gmap_ext_arping_open(gmap_ext_arping_t* arping, const char* devname, const char* mac, const char* ip) {
-    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
+bool __wrap_gmap_ext_discoping_open(gmap_ext_discoping_t* discoping, const char* devname, const char* mac, const char* ip) {
+    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
     assert_non_null(mock);
     mock->open_count++;
     assert_null(mock->netdevname);
@@ -114,8 +114,8 @@ bool __wrap_gmap_ext_arping_open(gmap_ext_arping_t* arping, const char* devname,
     return true;
 }
 
-bool __wrap_gmap_ext_arping_close(gmap_ext_arping_t* arping, const char* devname) {
-    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
+bool __wrap_gmap_ext_discoping_close(gmap_ext_discoping_t* discoping, const char* devname) {
+    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
     assert_non_null(mock);
     assert_non_null(devname);
     if(mock->netdevname == NULL) {
@@ -132,31 +132,31 @@ bool __wrap_gmap_ext_arping_close(gmap_ext_arping_t* arping, const char* devname
     return true;
 }
 
-void __wrap_gmap_ext_arping_set_on_up_cb(gmap_ext_arping_t* arping, gmap_ext_arping_up_cb_t up_cb) {
-    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
+void __wrap_gmap_ext_discoping_set_on_up_cb(gmap_ext_discoping_t* discoping, gmap_ext_discoping_up_cb_t up_cb) {
+    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
     assert_non_null(mock);
     mock->up_cb = up_cb;
 }
 
-void __wrap_gmap_ext_arping_set_on_down_cb(gmap_ext_arping_t* arping, gmap_ext_arping_down_cb_t down_cb) {
-    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
+void __wrap_gmap_ext_discoping_set_on_down_cb(gmap_ext_discoping_t* discoping, gmap_ext_discoping_down_cb_t down_cb) {
+    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
     assert_non_null(mock);
     mock->down_cb = down_cb;
 }
 
-void __wrap_gmap_ext_arping_set_on_collision_cb(gmap_ext_arping_t* arping, gmap_ext_arping_collision_cb_t collision_cb) {
-    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
+void __wrap_gmap_ext_discoping_set_on_collision_cb(gmap_ext_discoping_t* discoping, gmap_ext_discoping_collision_cb_t collision_cb) {
+    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
     assert_non_null(mock);
     mock->collision_cb = collision_cb;
 }
 
-void __wrap_gmap_ext_arping_set_userdata(gmap_ext_arping_t* arping, void* userdata) {
-    mock_gmap_ext_arping_t* mock = (mock_gmap_ext_arping_t*) arping;
+void __wrap_gmap_ext_discoping_set_userdata(gmap_ext_discoping_t* discoping, void* userdata) {
+    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
     assert_non_null(mock);
     mock->userdata = userdata;
 }
 
-void mock_gmap_ext_arping_assert(mock_gmap_ext_arping_t* mock, int expected_opencount, int expected_closecount, const char* expected_netdevname, const char* expected_mac, const char* expected_ip) {
+void mock_gmap_ext_discoping_assert(mock_gmap_ext_discoping_t* mock, int expected_opencount, int expected_closecount, const char* expected_netdevname, const char* expected_mac, const char* expected_ip) {
     assert_non_null(mock);
     if(expected_netdevname != NULL) {
         assert_non_null(mock->netdevname);
@@ -177,25 +177,25 @@ void mock_gmap_ext_arping_assert(mock_gmap_ext_arping_t* mock, int expected_open
 }
 
 
-void __wrap_gmap_ext_arping_verify(gmap_ext_arping_t* arping, const char* ip, const char* mac) {
-    assert_non_null(arping);
+void __wrap_gmap_ext_discoping_verify(gmap_ext_discoping_t* discoping, const char* ip, const char* mac) {
+    assert_non_null(discoping);
     check_expected(ip);
     check_expected(mac);
 }
 
-void mock_gmap_ext_arping_expect_verify(const char* ip, const char* mac) {
-    expect_string(__wrap_gmap_ext_arping_verify, ip, ip);
-    expect_check(__wrap_gmap_ext_arping_verify, mac, test_util_equals_ignorecase, mac);
+void mock_gmap_ext_discoping_expect_verify(const char* ip, const char* mac) {
+    expect_string(__wrap_gmap_ext_discoping_verify, ip, ip);
+    expect_check(__wrap_gmap_ext_discoping_verify, mac, test_util_equals_ignorecase, mac);
 }
 
-void __wrap_gmap_ext_arping_mark_seen(gmap_ext_arping_t* arping, const char* ip, const char* mac) {
-    assert_non_null(arping);
+void __wrap_gmap_ext_discoping_mark_seen(gmap_ext_discoping_t* discoping, const char* ip, const char* mac) {
+    assert_non_null(discoping);
     check_expected(ip);
     check_expected(mac);
     assert_non_null(mac);
 }
 
-void mock_gmap_ext_arping_expect_mark_seen(const char* ip, const char* mac) {
-    expect_string(__wrap_gmap_ext_arping_mark_seen, ip, ip);
-    expect_check(__wrap_gmap_ext_arping_mark_seen, mac, test_util_equals_ignorecase, mac);
+void mock_gmap_ext_discoping_expect_mark_seen(const char* ip, const char* mac) {
+    expect_string(__wrap_gmap_ext_discoping_mark_seen, ip, ip);
+    expect_check(__wrap_gmap_ext_discoping_mark_seen, mac, test_util_equals_ignorecase, mac);
 }

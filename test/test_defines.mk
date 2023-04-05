@@ -46,15 +46,15 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_device_clearTag \
             gmap_device_setName \
 			amxb_be_who_has \
-            gmap_ext_arping_new \
-            gmap_ext_arping_delete \
-            gmap_ext_arping_open \
-            gmap_ext_arping_close \
-            gmap_ext_arping_set_on_up_cb \
-            gmap_ext_arping_set_on_down_cb \
-            gmap_ext_arping_set_on_collision_cb \
-            gmap_ext_arping_set_userdata \
-            gmap_ext_arping_verify \
-            gmap_ext_arping_mark_seen \
+            gmap_ext_discoping_new \
+            gmap_ext_discoping_delete \
+            gmap_ext_discoping_open \
+            gmap_ext_discoping_close \
+            gmap_ext_discoping_set_on_up_cb \
+            gmap_ext_discoping_set_on_down_cb \
+            gmap_ext_discoping_set_on_collision_cb \
+            gmap_ext_discoping_set_userdata \
+            gmap_ext_discoping_verify \
+            gmap_ext_discoping_mark_seen \
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

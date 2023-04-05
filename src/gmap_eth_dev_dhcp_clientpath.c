@@ -73,7 +73,6 @@
 #include <amxd/amxd_path.h>
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_ipaddress.h>
-#include <gmap/extensions/gmap_ext_arping.h>
 #include <string.h>
 #include <stdlib.h>
 

@@ -71,13 +71,13 @@
 #include "test-setup.h"
 #include "test-util.h"
 #include "gmap_eth_dev.h"
-#include "mock_gmap_ext_arping.h"
+#include "mock_gmap_ext_discoping.h"
 
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
-mock_gmap_ext_arping_t mock_ext_arping;
+mock_gmap_ext_discoping_t mock_ext_discoping;
 
 amxd_dm_t* get_dummy_dm(void) {
     return &dm;
@@ -119,7 +119,7 @@ void test_setup_component_init(UNUSED void** state) {
     will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, NULL);
-    will_return(__wrap_gmap_ext_arping_new, &mock_ext_arping);
+    will_return(__wrap_gmap_ext_discoping_new, &mock_ext_discoping);
 
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, NULL);

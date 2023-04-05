@@ -84,11 +84,11 @@ extern "C" {
 
 #include <amxc/amxc_macros.h>
 #include <stdbool.h>
-#include "gmap_eth_dev_arping.h"
+#include "gmap_eth_dev_discoping.h"
 
 typedef struct gmap_eth_dev_dhcp_reader gmap_eth_dev_dhcp_reader_t;
 
-void PRIVATE gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** dhcp, gmap_eth_dev_arping_t* arping);
+void PRIVATE gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** dhcp, gmap_eth_dev_discoping_t* discoping);
 void PRIVATE gmap_eth_dev_dhcp_reader_delete(gmap_eth_dev_dhcp_reader_t** dhcp);
 
 bool PRIVATE gmap_eth_dev_dhcp_reader_is_static_address(const char* lease_path, const char* ip, const char* mac);
