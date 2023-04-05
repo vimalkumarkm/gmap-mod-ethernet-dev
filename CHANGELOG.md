@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.10.1 - 2023-04-05(08:06:38 +0000)
+
+### Other
+
+- Renames for discoping
+
 ## Release v1.10.0 - 2023-03-21(14:23:55 +0000)
 
 ### Other
