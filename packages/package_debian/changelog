@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.10.2) unstable; urgency=medium
+
+  * Removed deprecated odl keywords in tests
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 17 Apr 2023 09:09:55 +0000
+
 gmap-mod-ethernet-dev (1.10.1) unstable; urgency=medium
 
   * Renames for discoping
