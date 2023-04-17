@@ -1,7 +1,7 @@
 %define {
     object NetDev {
         object Link[] {
-            read-only string Kind;
+            %read-only string Kind;
             object Neigh[] {
                 %unique %key string Alias;
                 %read-only string Family = "ipv4";
