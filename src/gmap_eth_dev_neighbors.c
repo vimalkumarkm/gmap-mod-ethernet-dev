@@ -89,7 +89,7 @@ struct gmap_eth_dev_neighbors {
     gmap_eth_dev_discoping_t* discoping;
 };
 
-static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip, bool certainly_reachable) {
+static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip) {
     bool ok = false;
     char* dev_key = NULL;
     bool dev_already_existed = false;
@@ -114,15 +114,12 @@ static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const
     ip_already_existed = gmap_eth_dev_util_does_ip_exists_in_gmap(dev_key, ip);
     when_true(ip_already_existed, exit);
 
-    if(certainly_reachable) {
-        amxd_status_t status = gmap_ip_device_add_address(dev_key, gmap_ip_family(ip), ip,
-                                                          gmap_eth_dev_util_scope_of_ip(ip), GMAP_IP_STATUS_REACHABLE, gmap_eth_dev_discoping_ip_disco_source(gmap_ip_family(ip), ip), false);
-        when_failed_trace(status, exit, ERROR, "Failed to add IPAddress %s (mib_ip inactive?)", ip);
-        SAH_TRACEZ_INFO(ME, "%s: Added IPAddress %s", dev_key, ip);
-        gmap_eth_dev_discoping_mark_seen(discoping, ip, mac);
-    } else {
-        gmap_eth_dev_discoping_verify(discoping, ip, mac);
-    }
+    // Even when we know for sure the IP is reachable, we do not add the IP immediately
+    // and instead let discoping run verification of the IP first. The reason is that the IP can be
+    // in collision (another MAC claiming the same IP). By running discoping's verification,
+    // discoping will also check for collision. If we would not run discoping's verification, we
+    // would add the colliding IP with status "reachable" while it must have status "error".
+    gmap_eth_dev_discoping_verify(discoping, ip, mac);
 
 exit:
     free(dev_key);
@@ -166,7 +163,7 @@ static void s_subscription_callback(const char* const sig_name UNUSED,
     dev_ip = GETP_CHAR(params, "Dst");
     when_str_empty_trace(dev_ip, exit, ERROR, "Empty IP");
 
-    s_add_ip(neighbors->discoping, dev_mac, dev_ip, true);
+    s_add_ip(neighbors->discoping, dev_mac, dev_ip);
 
 exit:
     amxc_var_clean(&ret);
@@ -210,7 +207,7 @@ static void s_initial_populate(gmap_eth_dev_neighbors_t* neighbors) {
             continue; // only ipv4 supported for now
         }
 
-        s_add_ip(neighbors->discoping, mac, ip, false);
+        s_add_ip(neighbors->discoping, mac, ip);
 
     }
 exit:

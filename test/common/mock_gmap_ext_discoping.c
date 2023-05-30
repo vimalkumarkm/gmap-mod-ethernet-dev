@@ -187,15 +187,3 @@ void mock_gmap_ext_discoping_expect_verify(const char* ip, const char* mac) {
     expect_string(__wrap_gmap_ext_discoping_verify, ip, ip);
     expect_check(__wrap_gmap_ext_discoping_verify, mac, test_util_equals_ignorecase, mac);
 }
-
-void __wrap_gmap_ext_discoping_mark_seen(gmap_ext_discoping_t* discoping, const char* ip, const char* mac) {
-    assert_non_null(discoping);
-    check_expected(ip);
-    check_expected(mac);
-    assert_non_null(mac);
-}
-
-void mock_gmap_ext_discoping_expect_mark_seen(const char* ip, const char* mac) {
-    expect_string(__wrap_gmap_ext_discoping_mark_seen, ip, ip);
-    expect_check(__wrap_gmap_ext_discoping_mark_seen, mac, test_util_equals_ignorecase, mac);
-}

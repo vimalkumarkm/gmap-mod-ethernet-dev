@@ -371,10 +371,3 @@ void gmap_eth_dev_discoping_verify_if_unknown(gmap_eth_dev_discoping_t* discopin
 exit:
     return;
 }
-
-void gmap_eth_dev_discoping_mark_seen(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
-    when_null_trace(discoping, exit, ERROR, "NULL argument");
-    gmap_ext_discoping_mark_seen(discoping->ext_discoping, ip, mac);
-exit:
-    return;
-}

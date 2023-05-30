@@ -111,7 +111,7 @@ void test_gmap_eth_dev_neighbors__startup_entries(void** state) {
     mock_gmap_expect_ip_device_get_address("id7", AF_INET, "169.254.1.7", NULL);
     mock_gmap_ext_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
 
-    // EXPECT IP that exists will not be verified
+    // EXPECT IP that exists will not be verified nor added
     amxc_var_new(&ip_found);
     amxc_var_set_type(ip_found, AMXC_VAR_ID_HTABLE);
     mock_gmap_expect_ip_device_get_address("id5", AF_INET, "192.168.1.5", ip_found);
@@ -144,19 +144,15 @@ void test_gmap_eth_dev_neighbors__notification_new_entries(void** state) {
     amxc_var_set_type(ip_found, AMXC_VAR_ID_HTABLE);
     mock_gmap_expect_ip_device_get_address("id5", AF_INET, "192.168.1.5", ip_found);
 
-    // EXPECT IP that does not exist in gmap, will be added
+    // EXPECT that the IP that does not exist in gmap, will be verified
+    //        (and not just added immediately because that would skip collision check)
     mock_gmap_expect_ip_device_get_address("id6", AF_INET, "192.168.1.6", NULL);
-    mock_gmap_expect_ip_device_add_address("id6", AF_INET, "192.168.1.6", GMAP_IP_SCOPE_GLOBAL, GMAP_IP_STATUS_REACHABLE, "Static", false, amxd_status_ok);
+    mock_gmap_ext_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
 
-    // EXPECT that the new IP will be watched by discoping (so we know when it becomes unreachable)
-    mock_gmap_ext_discoping_expect_mark_seen("192.168.1.6", "00:00:00:00:00:06");
-
-    // EXPECT that the second IP that does not exist in gmap, will be added
+    // EXPECT that the second IP that does not exist in gmap, will be verified
+    //        (and not just added immediately because that would skip collision check)
     mock_gmap_expect_ip_device_get_address("id7", AF_INET, "169.254.1.7", NULL);
-    mock_gmap_expect_ip_device_add_address("id7", AF_INET, "169.254.1.7", GMAP_IP_SCOPE_LINK, GMAP_IP_STATUS_REACHABLE, "AutoIP", false, amxd_status_ok);
-
-    // EXPECT that the second IP will be watched by discoping (so we know when it becomes unreachable)
-    mock_gmap_ext_discoping_expect_mark_seen("169.254.1.7", "00:00:00:00:00:07");
+    mock_gmap_ext_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
 
     // EXPECT error, incomplete, unreachable IPs will not be created
     // (nothing to do to expect that)
@@ -194,21 +190,17 @@ static void s_init_with_ip(void** test_state, const char* ip_state) {
     test_util_handle_events();
 }
 
-static void s_testhelper_notification_become(void** test_state, const char* old_ip_state, const char* new_ip_state, bool expect_creation) {
+static void s_testhelper_notification_become(void** test_state, const char* old_ip_state, const char* new_ip_state, bool expect_verify) {
     // GIVEN a reachable ip netdev's neighbor table with state `old_ip_state`
     s_init_with_ip(test_state, old_ip_state);
 
-    if(expect_creation) {
-        // EXPECT device and ip to be created:
+    if(expect_verify) {
+        // EXPECT device and ip to be verified (including collision check):
         s_expect_dev_create("00:00:00:00:01:23", "myid", false);
         mock_gmap_expect_ip_device_get_address("myid", AF_INET, "192.168.1.123", NULL);
-        mock_gmap_expect_ip_device_add_address("myid", AF_INET, "192.168.1.123",
-                                               GMAP_IP_SCOPE_GLOBAL, GMAP_IP_STATUS_REACHABLE, "Static", false, amxd_status_ok);
-
-        // EXPECT that the IP will be watched by discoping (so we know when it becomes unreachable)
-        mock_gmap_ext_discoping_expect_mark_seen("192.168.1.123", "00:00:00:00:01:23");
+        mock_gmap_ext_discoping_expect_verify("192.168.1.123", "00:00:00:00:01:23");
     } else {
-        // EXPECT no ip to be created
+        // EXPECT no ip will be verified
     }
 
     // WHEN a neighbor entry in NetDev changes state to `new_ip_state`

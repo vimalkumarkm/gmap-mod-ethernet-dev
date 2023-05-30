@@ -122,13 +122,13 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
      *  9. failure since DHCPv4 is currently not available over ubus
      * 10. DHCPv4 connects to ubus
      */
-    ctx_gmap = amxb_be_who_has("Devices.Device");
+    ctx_gmap = amxb_be_who_has("Devices.Device.");
     when_null_trace(ctx_gmap, leave, ERROR, "gMap data model not found 'Devices.Device' "
                     "is gmap-server running?");
     gmap_eth_dev.ctx_dhcp = amxb_be_who_has(GMAP_DHCPV4SERVER_PATH);
     when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found '" GMAP_DHCPV4SERVER_PATH "' "
                     "is dhcp-server running?");
-    gmap_eth_dev.ctx_netdev = amxb_be_who_has("NetDev.Link");
+    gmap_eth_dev.ctx_netdev = amxb_be_who_has("NetDev.Link.");
     when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found 'NetDev.Link' "
                     "is netdev-plugin running?");
 

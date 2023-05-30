@@ -107,8 +107,6 @@ void PRIVATE gmap_eth_dev_discoping_verify(gmap_eth_dev_discoping_t* discoping, 
 
 void PRIVATE gmap_eth_dev_discoping_verify_if_unknown(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
 
-void PRIVATE gmap_eth_dev_discoping_mark_seen(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
-
 const char* PRIVATE gmap_eth_dev_discoping_ip_disco_source(uint32_t family, const char* dev_ip);
 
 #ifdef __cplusplus
