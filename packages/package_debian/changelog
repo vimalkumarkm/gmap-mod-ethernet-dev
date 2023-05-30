@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.10.3) unstable; urgency=medium
+
+  * Fix collision detection late when IP from other source
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 30 May 2023 09:47:33 +0000
+
 gmap-mod-ethernet-dev (1.10.2) unstable; urgency=medium
 
   * Removed deprecated odl keywords in tests
