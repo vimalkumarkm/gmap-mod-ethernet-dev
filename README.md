@@ -5,6 +5,10 @@
 ## Introduction
 This gMap module is responsible for detecting neighbour devices and adding them to the datamodel
 
+## Implementation documentation
+
+See [./doc/README.md](./doc/README.md)
+
 ## Building, installing and testing
 
 ### Docker container
