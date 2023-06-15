@@ -55,5 +55,8 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_ext_discoping_set_on_collision_cb \
             gmap_ext_discoping_set_userdata \
             gmap_ext_discoping_verify \
+            gmap_ext_discoping_verify_once \
+            gmap_ext_discoping_mark_seen_network \
+            gmap_ext_discoping_set_periodic_reverify_enabled \
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

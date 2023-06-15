@@ -348,7 +348,7 @@ static void s_subscription_client_callback(const char* const sig_name UNUSED,
     const char* notification = GETP_CHAR(notification_data, "notification");
     bool is_instance_removed = notification != NULL && 0 == strcmp(notification, "dm:instance-removed");
     bool is_instance_added = notification != NULL && 0 == strcmp(notification, "dm:instance-added");
-    gmap_eth_dev_dhcp_reader_t* dhcp = priv;
+    gmap_eth_dev_dhcp_reader_t* dhcp = (gmap_eth_dev_dhcp_reader_t*) priv;
     when_null_trace(dhcp, exit, ERROR, "NULL argument");
     when_null_trace(notification_data, exit, ERROR, "NULL argument");
     when_str_empty_trace(path, exit, ERROR, "Empty path");
@@ -405,13 +405,14 @@ static void s_subscription_static_callback(const char* const sig_name UNUSED,
     char* dhcp_ip_assigned_to_mac = NULL;
     bool dhcp_is_ip_assigned_to_mac = false;
     char* pool_path = NULL;
+    const char* path = NULL;
     amxc_var_init(&ret);
     when_null_trace(notification_data, exit, ERROR, "NULL");
 
     notification = GETP_CHAR(notification_data, "notification");
     when_null_trace(notification, exit, ERROR, "NULL");
     is_instance_removed = 0 == strcmp(notification, "dm:instance-removed");
-    const char* path = GETP_CHAR(notification_data, "path");
+    path = GETP_CHAR(notification_data, "path");
 
     if(0 == strcmp(notification, "dm:object-changed")) {
         // We only received the changed parameter, so fetch the rest.
@@ -518,7 +519,7 @@ exit:
 void gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** reader, gmap_eth_dev_discoping_t* discoping) {
     when_null_trace(reader, exit, ERROR, "NULL argument");
     when_null_trace(discoping, exit, ERROR, "NULL argument");
-    *reader = calloc(1, sizeof(gmap_eth_dev_dhcp_reader_t));
+    *reader = (gmap_eth_dev_dhcp_reader_t*) calloc(1, sizeof(gmap_eth_dev_dhcp_reader_t));
     when_null_trace(*reader, exit, ERROR, "Out of mem");
 
     (*reader)->discoping = discoping;

@@ -182,7 +182,7 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_discoping_t* discoping, 
 
         gmap_eth_dev_discoping_verify(discoping, ip, mac);
     } else {
-        // On update (i.e. `ip_exists_in_gmap`==true), `dev_ip_status` is NULL because it's not
+        // On update (i.e. `ip_exists_in_gmap`==true), `dev_ip_status` is NULL (and not "reachable") because it's not
         // because a field in DHCPv4 datamodel changes that the IP would become reachable, so
         // we do not mark it as reachable:
         const char* dev_ip_status = NULL;

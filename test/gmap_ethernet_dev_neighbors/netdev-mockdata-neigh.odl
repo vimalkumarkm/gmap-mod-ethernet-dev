@@ -18,7 +18,7 @@
                 }
                 instance add(0, "ip_ipv6") {
                     parameter Family = "ipv6";
-                    parameter Dst = "fe80::6e48:ac89:9e00:43ff";
+                    parameter Dst = "fe80::6e48:ac89:9e00:4303";
                     parameter LLAddress = "00:00:00:00:00:03";
                     parameter State = "reachable";
                 }
@@ -38,6 +38,24 @@
                     parameter Family = "ipv4";
                     parameter Dst = "192.168.1.6";
                     parameter LLAddress = "00:00:00:00:00:06";
+                    parameter State = "reachable";
+                }
+                instance add(0, "ip_ipv6_unreachable") {
+                    parameter Family = "ipv6";
+                    parameter Dst = "2a02:1802:94:4200:211:11ff:fe01:2408";
+                    parameter LLAddress = "00:00:00:00:00:08";
+                    parameter State = "stale";
+                }
+                instance add(0, "ip_unknown_family") {
+                    parameter Family = "ipv5";
+                    parameter Dst = "2a02:1802:94:4200:211:11ff:fe01:2409";
+                    parameter LLAddress = "00:00:00:00:00:09";
+                    parameter State = "reachable";
+                }
+                instance add(0, "ip_ipv6_global") {
+                    parameter Family = "ipv6";
+                    parameter Dst = "2a02:1802:94:4200:211:11ff:fe01:2410";
+                    parameter LLAddress = "00:00:00:00:00:10";
                     parameter State = "reachable";
                 }
             }

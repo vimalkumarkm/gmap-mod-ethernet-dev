@@ -105,9 +105,15 @@ void PRIVATE gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping)
 
 void PRIVATE gmap_eth_dev_discoping_verify(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
 
+void gmap_eth_dev_discoping_verify_once(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
+
 void PRIVATE gmap_eth_dev_discoping_verify_if_unknown(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
 
 const char* PRIVATE gmap_eth_dev_discoping_ip_disco_source(uint32_t family, const char* dev_ip);
+
+void PRIVATE gmap_eth_dev_discoping_set_periodic_reverify_enabled(gmap_eth_dev_discoping_t* discoping, const char* ip, bool enabled);
+
+void PRIVATE gmap_eth_dev_discoping_mark_seen_network(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
 
 #ifdef __cplusplus
 }

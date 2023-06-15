@@ -67,17 +67,29 @@
 extern "C" {
 #endif
 
+void test_gmap_eth_dev_neighbors_new__invalid_argument(void** state);
 void test_gmap_eth_dev_neighbors__startup_entries(void** state);
 void test_gmap_eth_dev_neighbors__notification_new_entries(void** state);
-void test_gmap_eth_dev_neighbors__notification_change_reachable_to_stale(void** test_state);
-void test_gmap_eth_dev_neighbors__notification_change_stale_to_reachable(void** test_state);
-void test_gmap_eth_dev_neighbors__notification_change_reachable_to_error(void** test_state);
-void test_gmap_eth_dev_neighbors__notification_change_error_to_reachable(void** test_state);
-void test_gmap_eth_dev_neighbors__notification_change_probe_to_reachable(void** test_state);
-void test_gmap_eth_dev_neighbors__notification_change_failed_to_reachable(void** test_state);
-void test_gmap_eth_dev_neighbors__notification_change_stale_to_error(void** test_state);
-void test_gmap_eth_dev_neighbors__notification_change_error_to_stale(void** test_state);
-void test_gmap_eth_dev_neighbors__notification_change_nonsense(void** test_state);
+
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_reachable_to_stale(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_stale_to_reachable(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_reachable_to_error(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_error_to_reachable(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_probe_to_reachable(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_failed_to_reachable(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_stale_to_error(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_error_to_stale(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_nonsense(void** test_state);
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_reachable_to_stale(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_stale_to_reachable(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_reachable_to_error(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_error_to_reachable(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_probe_to_reachable(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_failed_to_reachable(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_stale_to_error(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_error_to_stale(void** test_state);
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_nonsense(void** test_state);
 
 #ifdef __cplusplus
 }

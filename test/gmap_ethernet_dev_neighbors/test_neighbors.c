@@ -89,8 +89,23 @@ static void s_expect_dev_create(const char* mac, const char* key, bool already_e
         .expected_discovery_source = "neigh",
     }));
     if(already_exists) {
-        mock_gmap_expect_setTag("id6", "ipv4 ipv6", NULL, gmap_traverse_this);
+        mock_gmap_expect_setTag(key, "ipv4 ipv6", NULL, gmap_traverse_this);
     }
+}
+
+void test_gmap_eth_dev_neighbors_new__invalid_argument(UNUSED void** state) {
+    mock_gmap_ext_discoping_t mock_ext_discoping = {};
+    gmap_eth_dev_discoping_t* discoping = (gmap_eth_dev_discoping_t*) &mock_ext_discoping;
+    gmap_eth_dev_neighbors_t* neighbors = NULL;
+
+    // Case: NULL neighbors pointer
+    gmap_eth_dev_neighbors_new(NULL, discoping);
+    assert_null(neighbors);
+
+    // Case: NULL discoping pointer
+    assert_non_null(discoping);
+    gmap_eth_dev_neighbors_new(&neighbors, NULL);
+    assert_null(neighbors);
 }
 
 void test_gmap_eth_dev_neighbors__startup_entries(void** state) {
@@ -103,22 +118,30 @@ void test_gmap_eth_dev_neighbors__startup_entries(void** state) {
     test_util_handle_events();
 
     // EXPECT devices will be created in gmap
+    s_expect_dev_create("00:00:00:00:00:10", "id10", true);
+    s_expect_dev_create("00:00:00:00:00:03", "id3", false);
     s_expect_dev_create("00:00:00:00:00:07", "id7", false);
     s_expect_dev_create("00:00:00:00:00:05", "id5", false);
     s_expect_dev_create("00:00:00:00:00:06", "id6", true);
 
-    // EXPECT IP that does not exist in gmap, will be verified
+    // EXPECT IPv4 that does not exist in gmap, will be verified
+    // ip of id7:
     mock_gmap_expect_ip_device_get_address("id7", AF_INET, "169.254.1.7", NULL);
     mock_gmap_ext_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
-
-    // EXPECT IP that exists will not be verified nor added
+    // EXPECT IPv4 that exists will not be verified nor added
     amxc_var_new(&ip_found);
     amxc_var_set_type(ip_found, AMXC_VAR_ID_HTABLE);
     mock_gmap_expect_ip_device_get_address("id5", AF_INET, "192.168.1.5", ip_found);
-
-    // EXPECT IP that does not exist in gmap, will be verified
+    // EXPECT IPv4 that does not exist in gmap, will be verified
+    // ip of id6:
     mock_gmap_expect_ip_device_get_address("id6", AF_INET, "192.168.1.6", NULL);
     mock_gmap_ext_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
+
+    // EXPECT IPv6 will be verified, regardless of whether the IP already exists in gmap
+    // ip of id10:
+    mock_gmap_ext_discoping_expect_verify_once("2a02:1802:94:4200:211:11ff:fe01:2410", "00:00:00:00:00:10");
+    // ip of id3:
+    mock_gmap_ext_discoping_expect_verify_once("fe80::6e48:ac89:9e00:4303", "00:00:00:00:00:03");
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
@@ -134,23 +157,31 @@ void test_gmap_eth_dev_neighbors__notification_new_entries(void** state) {
     test_setup_component_init(state);
     test_util_handle_events();
 
-    // EXPECT devices will be created in gmap
+    // EXPECT for ipv4, devices will be created in gmap
     s_expect_dev_create("00:00:00:00:00:05", "id5", false);
     s_expect_dev_create("00:00:00:00:00:06", "id6", true);
     s_expect_dev_create("00:00:00:00:00:07", "id7", false);
 
-    // EXPECT IP that exists will not be touched
+    // EXPECT for ipv6, gmap-ext's discoping will be told netdev saw a neighbor advertisement
+    mock_gmap_ext_discoping_expect_mark_seen_network("fe80::6e48:ac89:9e00:4303", "00:00:00:00:00:03");
+    mock_gmap_ext_discoping_expect_mark_seen_network("2a02:1802:94:4200:211:11ff:fe01:2410", "00:00:00:00:00:10");
+
+    // EXPECT for ipv6, gmap-ext's discoping will not periodically verify since we rely on NetDev
+    //        for that as long as NetDev says it's reachable
+    mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled("fe80::6e48:ac89:9e00:4303", false);
+    mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled("2a02:1802:94:4200:211:11ff:fe01:2410", false);
+
+    // EXPECT IPv4 that exists will not be touched
     amxc_var_new(&ip_found);
     amxc_var_set_type(ip_found, AMXC_VAR_ID_HTABLE);
     mock_gmap_expect_ip_device_get_address("id5", AF_INET, "192.168.1.5", ip_found);
 
-    // EXPECT that the IP that does not exist in gmap, will be verified
+    // EXPECT that the IPv4s that does not exist in gmap, will be verified
     //        (and not just added immediately because that would skip collision check)
+    // id6:
     mock_gmap_expect_ip_device_get_address("id6", AF_INET, "192.168.1.6", NULL);
     mock_gmap_ext_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
-
-    // EXPECT that the second IP that does not exist in gmap, will be verified
-    //        (and not just added immediately because that would skip collision check)
+    // id7:
     mock_gmap_expect_ip_device_get_address("id7", AF_INET, "169.254.1.7", NULL);
     mock_gmap_ext_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
 
@@ -174,7 +205,7 @@ static void s_set_state(const char* ip_state) {
     test_util_handle_events();
 }
 
-static void s_init_with_ip(void** test_state, const char* ip_state) {
+static void s_init_with_ipv4(void** test_state, const char* ip_state) {
     test_util_parse_odl("netdev-dm.odl");
     test_util_parse_odl("netdev-mockdata-bridges.odl");
     test_util_parse_odl("netdev-mockdata-neigh-reachable.odl");
@@ -190,9 +221,9 @@ static void s_init_with_ip(void** test_state, const char* ip_state) {
     test_util_handle_events();
 }
 
-static void s_testhelper_notification_become(void** test_state, const char* old_ip_state, const char* new_ip_state, bool expect_verify) {
+static void s_testhelper_ipv4_notification_become(void** test_state, const char* old_ip_state, const char* new_ip_state, bool expect_verify) {
     // GIVEN a reachable ip netdev's neighbor table with state `old_ip_state`
-    s_init_with_ip(test_state, old_ip_state);
+    s_init_with_ipv4(test_state, old_ip_state);
 
     if(expect_verify) {
         // EXPECT device and ip to be verified (including collision check):
@@ -207,38 +238,131 @@ static void s_testhelper_notification_become(void** test_state, const char* old_
     s_set_state(new_ip_state);
 }
 
-void test_gmap_eth_dev_neighbors__notification_change_reachable_to_stale(void** test_state) {
-    s_testhelper_notification_become(test_state, "reachable", "stale", false);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_reachable_to_stale(void** test_state) {
+    s_testhelper_ipv4_notification_become(test_state, "reachable", "stale", false);
 }
 
-void test_gmap_eth_dev_neighbors__notification_change_stale_to_reachable(void** test_state) {
-    s_testhelper_notification_become(test_state, "stale", "reachable", true);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_stale_to_reachable(void** test_state) {
+    s_testhelper_ipv4_notification_become(test_state, "stale", "reachable", true);
 }
 
-void test_gmap_eth_dev_neighbors__notification_change_reachable_to_error(void** test_state) {
-    s_testhelper_notification_become(test_state, "reachable", "error", false);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_reachable_to_error(void** test_state) {
+    s_testhelper_ipv4_notification_become(test_state, "reachable", "error", false);
 }
 
-void test_gmap_eth_dev_neighbors__notification_change_error_to_reachable(void** test_state) {
-    s_testhelper_notification_become(test_state, "error", "reachable", true);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_error_to_reachable(void** test_state) {
+    s_testhelper_ipv4_notification_become(test_state, "error", "reachable", true);
 }
 
-void test_gmap_eth_dev_neighbors__notification_change_probe_to_reachable(void** test_state) {
-    s_testhelper_notification_become(test_state, "probe", "reachable", true);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_probe_to_reachable(void** test_state) {
+    s_testhelper_ipv4_notification_become(test_state, "probe", "reachable", true);
 }
 
-void test_gmap_eth_dev_neighbors__notification_change_failed_to_reachable(void** test_state) {
-    s_testhelper_notification_become(test_state, "failed", "reachable", true);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_failed_to_reachable(void** test_state) {
+    s_testhelper_ipv4_notification_become(test_state, "failed", "reachable", true);
 }
 
-void test_gmap_eth_dev_neighbors__notification_change_stale_to_error(void** test_state) {
-    s_testhelper_notification_become(test_state, "stale", "error", false);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_stale_to_error(void** test_state) {
+    s_testhelper_ipv4_notification_become(test_state, "stale", "error", false);
 }
 
-void test_gmap_eth_dev_neighbors__notification_change_error_to_stale(void** test_state) {
-    s_testhelper_notification_become(test_state, "error", "stale", false);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_error_to_stale(void** test_state) {
+    s_testhelper_ipv4_notification_become(test_state, "error", "stale", false);
 }
 
-void test_gmap_eth_dev_neighbors__notification_change_nonsense(void** test_state) {
-    s_testhelper_notification_become(test_state, "nonsense", "more nonsense", false);
+void test_gmap_eth_dev_neighbors__notification_ipv4_change_nonsense(void** test_state) {
+    s_testhelper_ipv4_notification_become(test_state, "nonsense", "more nonsense", false);
+}
+
+static void s_init_with_ipv6(void** test_state, const char* ip_state) {
+    test_util_parse_odl("netdev-dm.odl");
+    test_util_parse_odl("netdev-mockdata-bridges.odl");
+    test_util_parse_odl("netdev-mockdata-neigh-reachable-ipv6.odl");
+    test_util_handle_events();
+    s_set_state(ip_state);
+    test_util_handle_events();
+    if(0 == strcmp(ip_state, "reachable")) {
+        s_expect_dev_create("00:00:00:00:01:23", "myid", false);
+        mock_gmap_ext_discoping_expect_verify_once("fe80::1:2:3:123", "00:00:00:00:01:23");
+    }
+    test_setup_component_init(test_state);
+    test_util_handle_events();
+}
+
+static void s_testhelper_ipv6_neighbor_advertisement_seen(void** test_state, const char* old_state, const char* new_state) {
+    // GIVEN
+    s_init_with_ipv6(test_state, old_state);
+
+    // EXPECT
+    mock_gmap_ext_discoping_expect_mark_seen_network("fe80::1:2:3:123", "00:00:00:00:01:23");
+    mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled("fe80::1:2:3:123", false);
+
+    // WHEN
+    s_set_state(new_state);
+}
+
+static void s_testhelper_ipv6_neighbor_advertisement_timeout(void** test_state, const char* old_state, const char* new_state) {
+    // GIVEN
+    s_init_with_ipv6(test_state, old_state);
+
+    // EXPECT
+    mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled("fe80::1:2:3:123", true);
+
+    // WHEN
+    s_set_state(new_state);
+}
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_reachable_to_stale(void** test_state) {
+    s_testhelper_ipv6_neighbor_advertisement_timeout(test_state, "reachable", "stale");
+
+}
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_stale_to_reachable(void** test_state) {
+    s_testhelper_ipv6_neighbor_advertisement_seen(test_state, "stale", "reachable");
+}
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_reachable_to_error(void** test_state) {
+    s_testhelper_ipv6_neighbor_advertisement_timeout(test_state, "reachable", "error");
+}
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_error_to_reachable(void** test_state) {
+    s_testhelper_ipv6_neighbor_advertisement_seen(test_state, "error", "reachable");
+}
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_probe_to_reachable(void** test_state) {
+    s_testhelper_ipv6_neighbor_advertisement_seen(test_state, "probe", "reachable");
+}
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_failed_to_reachable(void** test_state) {
+    s_testhelper_ipv6_neighbor_advertisement_seen(test_state, "failed", "reachable");
+}
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_stale_to_error(void** test_state) {
+    // GIVEN
+    s_init_with_ipv6(test_state, "stale");
+
+    // EXPECTED nothing
+
+    // WHEN
+    s_set_state("error");
+}
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_error_to_stale(void** test_state) {
+    // GIVEN
+    s_init_with_ipv6(test_state, "error");
+
+    // EXPECTED nothing
+
+    // WHEN
+    s_set_state("stale");
+}
+
+void test_gmap_eth_dev_neighbors__notification_ipv6_change_nonsense(void** test_state) {
+    // GIVEN
+    s_init_with_ipv6(test_state, "nonsense");
+
+    // EXPECTED nothing
+
+    // WHEN
+    s_set_state("more nonsense");
 }

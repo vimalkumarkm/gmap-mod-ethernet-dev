@@ -176,7 +176,6 @@ void mock_gmap_ext_discoping_assert(mock_gmap_ext_discoping_t* mock, int expecte
     assert_int_equal(expected_closecount, mock->close_count);
 }
 
-
 void __wrap_gmap_ext_discoping_verify(gmap_ext_discoping_t* discoping, const char* ip, const char* mac) {
     assert_non_null(discoping);
     check_expected(ip);
@@ -186,4 +185,37 @@ void __wrap_gmap_ext_discoping_verify(gmap_ext_discoping_t* discoping, const cha
 void mock_gmap_ext_discoping_expect_verify(const char* ip, const char* mac) {
     expect_string(__wrap_gmap_ext_discoping_verify, ip, ip);
     expect_check(__wrap_gmap_ext_discoping_verify, mac, test_util_equals_ignorecase, mac);
+}
+
+void __wrap_gmap_ext_discoping_verify_once(gmap_ext_discoping_t* discoping, const char* ip, const char* mac) {
+    assert_non_null(discoping);
+    check_expected(ip);
+    check_expected(mac);
+}
+
+void mock_gmap_ext_discoping_expect_verify_once(const char* ip, const char* mac) {
+    expect_string(__wrap_gmap_ext_discoping_verify_once, ip, ip);
+    expect_check(__wrap_gmap_ext_discoping_verify_once, mac, test_util_equals_ignorecase, mac);
+}
+
+void __wrap_gmap_ext_discoping_mark_seen_network(gmap_ext_discoping_t* discoping, const char* ip, const char* mac) {
+    assert_non_null(discoping);
+    check_expected(ip);
+    check_expected(mac);
+}
+
+void mock_gmap_ext_discoping_expect_mark_seen_network(const char* ip, const char* mac) {
+    expect_string(__wrap_gmap_ext_discoping_mark_seen_network, ip, ip);
+    expect_check(__wrap_gmap_ext_discoping_mark_seen_network, mac, test_util_equals_ignorecase, mac);
+}
+
+void __wrap_gmap_ext_discoping_set_periodic_reverify_enabled(gmap_ext_discoping_t* discoping, const char* ip, bool enabled) {
+    assert_non_null(discoping);
+    check_expected(ip);
+    check_expected(enabled);
+}
+
+void mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled(const char* ip, bool enabled) {
+    expect_string(__wrap_gmap_ext_discoping_set_periodic_reverify_enabled, ip, ip);
+    expect_value(__wrap_gmap_ext_discoping_set_periodic_reverify_enabled, enabled, enabled);
 }

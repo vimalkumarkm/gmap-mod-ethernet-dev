@@ -137,7 +137,7 @@ bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
     if(target_exists) {
         *target_exists = mockdata->will_return_already_exists;
     }
-    *target_key = strdup((const char*) mockdata->will_return_key);
+    *target_key = strdup(mockdata->will_return_key);
     if(mockdata->expected_value_string1 != NULL) {
         const char* actual_value = GET_CHAR(values, mockdata->expected_key1);
         assert_non_null(actual_value);

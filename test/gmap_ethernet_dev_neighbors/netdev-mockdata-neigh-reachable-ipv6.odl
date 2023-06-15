@@ -1,0 +1,17 @@
+
+%populate {
+    object NetDev.Link {
+        object bridge0 {
+        }
+        object bridge1 {
+            object Neigh {
+                instance add(0, "myip") {
+                    parameter Family = "ipv6";
+                    parameter Dst = "fe80::1:2:3:123";
+                    parameter LLAddress = "00:00:00:00:01:23";
+                    parameter State = "reachable";
+                }
+            }
+        }
+    }
+}

@@ -80,6 +80,7 @@
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
 #include <amxc/amxc_macros.h>
+#include <arpa/inet.h>
 
 /** Discovery source for devices (not for IP) */
 #define GMAP_DISCOVERY_SOURCE_DEVICE_NEIGHBORS "neigh"
@@ -89,7 +90,19 @@ struct gmap_eth_dev_neighbors {
     gmap_eth_dev_discoping_t* discoping;
 };
 
-static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip) {
+typedef struct {
+    /** Not NULL. Not owned. */
+    const char* dev_mac;
+    /** Not NULL. Not owned. */
+    const char* dev_ip;
+    int family;
+    bool reachable;
+    bool prev_state_exists_and_was_reachable;
+    /** datastructure that strings in this struct can point to. Owned. */
+    amxc_var_t internal_data;
+} neighbor_notif_t;
+
+static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip, uint32_t family) {
     bool ok = false;
     char* dev_key = NULL;
     bool dev_already_existed = false;
@@ -98,6 +111,7 @@ static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const
     when_null_trace(ip, exit, ERROR, "NULL argument");
     when_null_trace(discoping, exit, ERROR, "NULL argument");
     when_false_trace(0 != strcmp("0.0.0.0", ip), exit, ERROR, "Invalid IP");
+    when_false_trace(family == AF_INET || family == AF_INET6, exit, ERROR, "Unsupported family: %u", family);
 
     ok = gmap_devices_createDeviceOrGetKey(&dev_key, &dev_already_existed, mac, GMAP_DISCOVERY_SOURCE_DEVICE_NEIGHBORS,
                                            "lan edev mac physical ipv4 ipv6", true, NULL, NULL);
@@ -111,62 +125,110 @@ static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const
         }
     }
 
-    ip_already_existed = gmap_eth_dev_util_does_ip_exists_in_gmap(dev_key, ip);
-    when_true(ip_already_existed, exit);
-
     // Even when we know for sure the IP is reachable, we do not add the IP immediately
     // and instead let discoping run verification of the IP first. The reason is that the IP can be
     // in collision (another MAC claiming the same IP). By running discoping's verification,
     // discoping will also check for collision. If we would not run discoping's verification, we
     // would add the colliding IP with status "reachable" while it must have status "error".
-    gmap_eth_dev_discoping_verify(discoping, ip, mac);
+    if(family == AF_INET) {
+        ip_already_existed = gmap_eth_dev_util_does_ip_exists_in_gmap(dev_key, ip);
+        when_true(ip_already_existed, exit);
+        gmap_eth_dev_discoping_verify(discoping, ip, mac);
+    } else if(family == AF_INET6) {
+        // For ipv6, we don't let discoping do automatic reverification.
+        // Instead, we re-verify when NetDev notifies us that it isn't sure anymore that the IP is
+        // reachable.
+        gmap_eth_dev_discoping_verify_once(discoping, ip, mac);
+    }
 
 exit:
     free(dev_key);
 }
 
-static void s_subscription_callback(const char* const sig_name UNUSED,
-                                    const amxc_var_t* const data,
-                                    void* const priv) {
-    gmap_eth_dev_neighbors_t* neighbors = priv;
-    const char* dev_mac = NULL;
-    const char* dev_ip = NULL;
-    const char* family = NULL;
-    const char* state = NULL;
-    amxc_var_t ret;
-    amxc_var_init(&ret);
+static bool s_parse_notif(neighbor_notif_t* tgt_notif, const amxc_var_t* const data) {
+    const char* family_str = NULL;
     const amxc_var_t* params = NULL;
-    when_null_trace(neighbors, exit, ERROR, "NULL");
+    memset(tgt_notif, 0, sizeof(neighbor_notif_t));
+    amxc_var_init(&tgt_notif->internal_data);
+    bool ok = false;
+    const char* state = NULL;
+    const char* previous_state = NULL;
 
     if(0 == strcmp(GETP_CHAR(data, "notification"), "dm:object-changed")) {
-        int status = -1;
-        state = GETP_CHAR(data, "parameters.State.to");
-        when_false(state != NULL && 0 == strcmp(state, "reachable"), exit);
-        status = amxb_get(gmap_eth_dev_get_ctx_netdev(), GETP_CHAR(data, "object"), 0, &ret, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
+        int status = amxb_get(gmap_eth_dev_get_ctx_netdev(), GETP_CHAR(data, "object"), 0, &tgt_notif->internal_data, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
         when_failed_trace(status, exit, ERROR, "amxb_get() failed (%d)", status);
-        params = amxc_var_get_first(amxc_var_get_first(&ret));
+        params = amxc_var_get_first(amxc_var_get_first(&tgt_notif->internal_data));
     } else {
         params = GETP_ARG(data, "parameters");
     }
 
-    state = GETP_CHAR(params, "State");
+    // If `parameters.State.to` exists we must not get `state` out of the amxb_get() above,
+    // to avoid the following scenario that amxb_get() gets a state that is already different
+    // than the one from the notification. More detailed, it is to avoid the scenario below:
+    // - NetDev.Link.l.Neigh.n.state is "stale"
+    // - NetDev.Link.l.Neigh.n.state changes to "probe"
+    // - gmap-mod-ethernet-dev receives notification that state changed from "stale" to "probe"
+    // - Meanwhile, NetDev.Link.l.Neigh.n.state changes to "reachable"
+    // - gmap-mod-ethernet-dev performs amxb_get and receives that state == "reachable"
+    // - gmap-mod-ethernet-dev receives notification that state changed from "probe" to "reachable"
+    // - gmap-mod-ethernet-dev performs amxb_get and receives that state == "reachable"
+    // Note that NetDev and gmap-mod-ethernet-dev run concurrently.
+    // In this scenario, gmap-mod-ethernet-dev thinks twice that state became "reachable".
+    // We do not want this scenario because it would trigger twice a discoping verification,
+    // which pollutes the network with ARP or neighbor discovery packets.
+    // The above scenario is not just theoretical, it has been observed in practice on a board.
+    // We avoid the above scenario by getting `state` out of `parameters.State.to` if it exists,
+    // and only otherwise get it out of `amxb_get`.
+    state = GETP_CHAR(data, "parameters.State.to");
+    if((state == NULL) || (state[0] == '\0')) {
+        state = GETP_CHAR(params, "State");
+    }
     when_str_empty_trace(state, exit, ERROR, "Empty state");
-    when_false(0 == strcmp(state, "reachable"), exit);
+    tgt_notif->reachable = 0 == strcmp(state, "reachable");
 
-    family = GETP_CHAR(params, "Family");
-    when_str_empty_trace(family, exit, ERROR, "Empty family");
-    when_false(0 == strcmp(family, "ipv4"), exit); // only ipv4 supported for now.
+    previous_state = GETP_CHAR(data, "parameters.State.from"); // Can be NULL.
+    tgt_notif->prev_state_exists_and_was_reachable = previous_state != NULL && 0 == strcmp(previous_state, "reachable");
 
-    dev_mac = GETP_CHAR(params, "LLAddress");
-    when_str_empty_trace(dev_mac, exit, ERROR, "Empty mac");
+    family_str = GETP_CHAR(params, "Family");
+    when_str_empty_trace(family_str, exit, ERROR, "Empty family");
+    tgt_notif->family = gmap_ip_family_string2id(family_str);
+    when_false_trace(tgt_notif->family == AF_INET || tgt_notif->family == AF_INET6, exit, INFO, "Unsupported family: %s", family_str);
 
-    dev_ip = GETP_CHAR(params, "Dst");
-    when_str_empty_trace(dev_ip, exit, ERROR, "Empty IP");
+    tgt_notif->dev_mac = GETP_CHAR(params, "LLAddress");
+    when_str_empty_trace(tgt_notif->dev_mac, exit, ERROR, "Empty mac");
 
-    s_add_ip(neighbors->discoping, dev_mac, dev_ip);
+    tgt_notif->dev_ip = GETP_CHAR(params, "Dst");
+    when_str_empty_trace(tgt_notif->dev_ip, exit, ERROR, "Empty IP");
+
+    ok = true;
 
 exit:
-    amxc_var_clean(&ret);
+    return ok;
+}
+
+static void s_subscription_callback(const char* const sig_name UNUSED,
+                                    const amxc_var_t* const data,
+                                    void* const priv) {
+    gmap_eth_dev_neighbors_t* neighbors = (gmap_eth_dev_neighbors_t*) priv;
+    neighbor_notif_t notif;
+    bool ok = s_parse_notif(&notif, data);
+    when_false_trace(ok, exit, ERROR, "Error parsing NetDev's neighbor notification");
+
+    if(notif.family == AF_INET) {
+        if(notif.reachable) {
+            s_add_ip(neighbors->discoping, notif.dev_mac, notif.dev_ip, notif.family);
+        }
+    } else if(notif.family == AF_INET6) {
+        if(notif.reachable) {
+            gmap_eth_dev_discoping_mark_seen_network(neighbors->discoping, notif.dev_ip, notif.dev_mac);
+            gmap_eth_dev_discoping_set_periodic_reverify_enabled(neighbors->discoping, notif.dev_ip, false);
+        } else if(!notif.reachable && notif.prev_state_exists_and_was_reachable) {
+            gmap_eth_dev_discoping_set_periodic_reverify_enabled(neighbors->discoping, notif.dev_ip, true);
+        }
+    }
+
+exit:
+    amxc_var_clean(&notif.internal_data);
     return;
 }
 
@@ -193,21 +255,23 @@ static void s_initial_populate(gmap_eth_dev_neighbors_t* neighbors) {
         const amxc_var_t* params = amxc_htable_it_get_data(it, amxc_var_t, hit);
         const char* ip = GET_CHAR(params, "Dst");
         const char* mac = GET_CHAR(params, "LLAddress");
-        const char* family = GET_CHAR(params, "Family");
+        const char* family_str = GET_CHAR(params, "Family");
+        uint32_t family = gmap_ip_family_string2id(family_str);
         const char* state = GET_CHAR(params, "State");
         // note: state == NULL can happen when htable item is `NetDev.Link.2.Neigh. = {}`
         if((state == NULL) || (0 != strcmp("reachable", state))) {
             continue;
         }
-        if((ip == NULL) || (mac == NULL) || (family == NULL)) {
+        if((ip == NULL) || (mac == NULL) || (family_str == NULL)) {
             SAH_TRACEZ_ERROR(ME, "NULL ip/mac/family when not in error state");
             continue;
         }
-        if(0 != strcmp("ipv4", family)) {
-            continue; // only ipv4 supported for now
+        if((family != AF_INET) && (family != AF_INET6)) {
+            SAH_TRACEZ_INFO(ME, "Unsupported family: %s", family_str);
+            continue;
         }
 
-        s_add_ip(neighbors->discoping, mac, ip);
+        s_add_ip(neighbors->discoping, mac, ip, family);
 
     }
 exit:
@@ -217,7 +281,7 @@ exit:
 void gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** neighbors, gmap_eth_dev_discoping_t* discoping) {
     when_null_trace(neighbors, exit, ERROR, "NULL");
     when_null_trace(discoping, exit, ERROR, "NULL");
-    *neighbors = calloc(1, sizeof(gmap_eth_dev_neighbors_t));
+    *neighbors = (gmap_eth_dev_neighbors_t*) calloc(1, sizeof(gmap_eth_dev_neighbors_t));
     when_null_trace(*neighbors, exit, ERROR, "Out of mem");
     (*neighbors)->discoping = discoping;
 

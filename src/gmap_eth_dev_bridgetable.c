@@ -150,7 +150,7 @@ exit:
 static void s_subscription_callback(const char* const sig_name UNUSED,
                                     const amxc_var_t* const data,
                                     void* const priv) {
-    gmap_eth_dev_bridgetable_t* bridgetable = priv;
+    gmap_eth_dev_bridgetable_t* bridgetable = (gmap_eth_dev_bridgetable_t*) priv;
     const char* dev_mac = NULL;
     const char* path = NULL;
     uint32_t netdev_index = 0;
@@ -252,7 +252,7 @@ error:
 
 void gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** bridgetable) {
     when_null_trace(bridgetable, exit, ERROR, "NULL");
-    *bridgetable = calloc(1, sizeof(gmap_eth_dev_bridgetable_t));
+    *bridgetable = (gmap_eth_dev_bridgetable_t*) calloc(1, sizeof(gmap_eth_dev_bridgetable_t));
     when_null_trace(*bridgetable, exit, ERROR, "Out of mem");
 
     gmap_eth_dev_linker_new(&(*bridgetable)->linker);

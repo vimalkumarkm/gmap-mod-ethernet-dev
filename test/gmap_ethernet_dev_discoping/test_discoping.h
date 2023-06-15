@@ -68,21 +68,31 @@ extern "C" {
 #endif
 
 void test_gmap_eth_dev_discoping__bridge_new_ip(void** state);
-void test_gmap_eth_dev_discoping__bridge_already_had_ip(void** state);
-void test_gmap_eth_dev_discoping__bridge_new_ip_no_mac(void** state);
+void test_gmap_eth_dev_discoping__bridge_new_ipv6(void** state);
+void test_gmap_eth_dev_discoping__bridge_already_had_ipv4(void** state);
+void test_gmap_eth_dev_discoping__bridge_already_had_ipv6(void** state);
+void test_gmap_eth_dev_discoping__bridge_new_ipv4_no_mac(void** state);
+void test_gmap_eth_dev_discoping__bridge_new_ipv6_no_mac(void** state);
 void test_gmap_eth_dev_discoping__bridge_new_mac_no_ip(void** state);
-void test_gmap_eth_dev_discoping__bridge_new_mac_only_ipv6(void** state);
-void test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ip(void** state);
-void test_gmap_eth_dev_discoping__bridge_ip_removed(void** state);
-void test_gmap_eth_dev_discoping__bridge_ip_changes(void** state);
-void test_gmap_eth_dev_discoping__ip_arp_up(void** state);
-void test_gmap_eth_dev_discoping__ip_arp_up_autoip(void** state);
-void test_gmap_eth_dev_discoping__ip_arp_up_twice(void** state);
-void test_gmap_eth_dev_discoping__ip_arp_down_exist_not_owned(void** state);
-void test_gmap_eth_dev_discoping__ip_arp_down_exist_owned(void** state);
-void test_gmap_eth_dev_discoping__ip_arp_down_ip_does_not_exist(void** state);
-void test_gmap_eth_dev_discoping__ip_arp_down_device_does_not_exist(void** state);
-void test_gmap_eth_dev_discoping__ip_arp_collision(void** state);
+void test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ipv6(void** state);
+void test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ipv4(void** state);
+void test_gmap_eth_dev_discoping__bridge_ipv4_removed(void** state);
+void test_gmap_eth_dev_discoping__bridge_ipv6_removed(void** state);
+void test_gmap_eth_dev_discoping__bridge_ipv4_changes(void** state);
+void test_gmap_eth_dev_discoping__bridge_ipv6_changes(void** state);
+
+void test_gmap_eth_dev_discoping__ipv4_discoping_up(void** state);
+void test_gmap_eth_dev_discoping__ipv6_discoping_up(void** state);
+void test_gmap_eth_dev_discoping__ipv4_discoping_up_autoip(void** state);
+void test_gmap_eth_dev_discoping__ipv6_discoping_up_link_local(void** state);
+void test_gmap_eth_dev_discoping__ipv4_discoping_up_twice(void** state);
+void test_gmap_eth_dev_discoping__ipv4_discoping_down_exist_not_owned(void** state);
+void test_gmap_eth_dev_discoping__ipv4_discoping_down_exist_owned(void** state);
+void test_gmap_eth_dev_discoping__ipv6_discoping_down_exist_owned(void** state);
+void test_gmap_eth_dev_discoping__ipv4_discoping_down_ip_does_not_exist(void** state);
+void test_gmap_eth_dev_discoping__ipv4_discoping_down_device_does_not_exist(void** state);
+void test_gmap_eth_dev_discoping__ipv4_discoping_collision(void** state);
+void test_gmap_eth_dev_discoping__ipv6_discoping_collision(void** state);
 
 #ifdef __cplusplus
 }

@@ -90,7 +90,8 @@
 
 struct gmap_eth_dev_discoping {
     gmap_ext_discoping_t* ext_discoping;
-    gmap_ipquery_t* ipquery;
+    gmap_ipquery_t* ipquery_ipv4;
+    gmap_ipquery_t* ipquery_ipv6;
     gmap_query_t* macquery;
 };
 
@@ -99,12 +100,11 @@ static void s_on_bridge_ip_add_or_remove(const char* dev_key,
                                          const char* ip,
                                          bool ip_exists,
                                          void* const userdata) {
-    gmap_eth_dev_discoping_t* discoping = userdata;
+    gmap_eth_dev_discoping_t* discoping = (gmap_eth_dev_discoping_t*) userdata;
     amxc_var_t* dev_fields = NULL;
-    when_null_trace(discoping, exit, ERROR, "NULL argument");
-
     const char* mac = NULL;
     const char* netdev_name = NULL;
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
     dev_fields = gmap_device_get(dev_key, GMAP_NO_ACTIONS);
     mac = GET_CHAR(amxc_var_get_first(dev_fields), "PhysAddress");
 
@@ -126,55 +126,39 @@ exit:
     return;
 }
 
-/**
- * @param addresses of type amxc_htable_t with keys IP and value another amxc_htable_t
- *   describing properties of the address.
- */
-static const char* s_get_first_ipv4(const amxc_var_t* addresses) {
-    amxc_var_for_each(address, addresses) {
-        const char* ip = GET_CHAR(address, "Address");
-        when_str_empty_trace(ip, error, ERROR, "NULL Address field");
-        if(gmap_ip_family(ip) == AF_INET) {
-            return ip;
-        }
-    }
-
-error:
-    return NULL;
-}
-
 /** @implements gmap_query_cb_t */
 static void s_on_bridge_mac_add_or_remove(gmap_query_t* query, const char* dev_key, amxc_var_t* dev_fields, gmap_query_action_t action) {
     const char* mac = NULL;
     gmap_eth_dev_discoping_t* discoping = NULL;
-    const char* ip = NULL;
     const char* netdev_name = NULL;
-    bool ok = false;
     amxd_status_t status = amxd_status_unknown_error;
-    amxc_var_t ips;
-    amxc_var_init(&ips);
+    amxc_var_t addresses;
+    amxc_var_init(&addresses);
     // Note: changing MAC is not supported at the moment.
     when_false(action == gmap_query_expression_start_matching, exit);
     when_null_trace(query, exit, ERROR, "NULL argument query");
     when_str_empty_trace(dev_key, exit, ERROR, "NULL/empty argument dev_key");
 
-    discoping = query->data;
+    discoping = (gmap_eth_dev_discoping_t*) query->data;
     mac = GET_CHAR(dev_fields, "PhysAddress");
     when_str_empty_trace(mac, exit, ERROR, "NULL/empty field PhysAddress");
     netdev_name = GET_CHAR(dev_fields, "NetDevName");
     when_str_empty_trace(netdev_name, exit, ERROR, "NULL/empty field NetDevName");
 
-    status = gmap_ip_device_get_addresses(dev_key, &ips);
+    status = gmap_ip_device_get_addresses(dev_key, &addresses);
     when_failed_trace(status, exit, ERROR, "Error getting IPs");
-    ip = s_get_first_ipv4(&ips);
-    // Note: can legitimately happen because mac can be synced before ip.
-    when_null(ip, exit);
 
-    ok = gmap_ext_discoping_open(discoping->ext_discoping, netdev_name, mac, ip);
-    when_false_trace(ok, exit, ERROR, "Error opening ARP for %s %s %s %s", dev_key, netdev_name, mac, ip);
+    // Note: addresses can be an empty list because mac can be synced before ip.
+    amxc_var_for_each(address, &addresses) {
+        const char* ip = GET_CHAR(address, "Address");
+        bool ok = gmap_ext_discoping_open(discoping->ext_discoping, netdev_name, mac, ip);
+        if(!ok) {
+            SAH_TRACEZ_ERROR(ME, "Error opening socket for %s %s %s %s", dev_key, netdev_name, mac, ip);
+        }
+    }
 
 exit:
-    amxc_var_clean(&ips);
+    amxc_var_clean(&addresses);
     return;
 }
 
@@ -203,7 +187,6 @@ const char* gmap_eth_dev_discoping_ip_disco_source(uint32_t family, const char* 
 
 /**
  *
- * @param family Only @ref AF_INET currently supported.
  * @param ip_status One of @ref GMAP_IP_STATUS_REACHABLE, @ref GMAP_IP_STATUS_ERROR, etc.
  */
 static void s_add_or_update_ip(const char* dev_ip, uint32_t family, const char* dev_mac, const char* ip_status) {
@@ -214,12 +197,11 @@ static void s_add_or_update_ip(const char* dev_ip, uint32_t family, const char* 
     amxd_status_t status = amxd_status_unknown_error;
     amxc_var_t old_addr_data;
     amxc_var_init(&old_addr_data);
-    when_false_trace(family == AF_INET, exit, ERROR, "unexpected IP family");
     when_str_empty_trace(ip_status, exit, ERROR, "Invalid argument");
     when_str_empty_trace(dev_mac, exit, ERROR, "Invalid argument");
 
     status = gmap_ip_addressScope(family, dev_ip, &scope);
-    when_failed_trace(status, exit, ERROR, "Error getting scope of '%s'", dev_ip);
+    when_failed_trace(status, exit, ERROR, "Error getting scope of '%s' %" PRIu32, dev_ip, family);
 
     ok = gmap_devices_createDeviceOrGetKey(&dev_key, &already_exists, dev_mac,
                                            GMAP_DISCOVERY_SOURCE_DEVICE_ARP, "lan edev mac physical ipv4 ipv6", true, NULL, NULL);
@@ -282,7 +264,6 @@ static void s_on_arp_down(const char* dev_ip, uint32_t family, const char* dev_m
     amxc_var_t ip_data;
     bool ip_owned = false;
     amxc_var_init(&ip_data);
-    when_false_trace(family == AF_INET, exit, ERROR, "unexpected IP family %" PRIu32, family);
     when_str_empty_trace(dev_ip, exit, ERROR, "NULL/Empty ip");
     when_str_empty_trace(dev_mac, exit, ERROR, "NULL/Empty mac");
 
@@ -291,7 +272,7 @@ static void s_on_arp_down(const char* dev_ip, uint32_t family, const char* dev_m
 
     gmap_ip_device_get_address(dev_key, gmap_ip_family(dev_ip), dev_ip, &ip_data);
     address_source = GETP_CHAR(&ip_data, "AddressSource");
-    when_null_trace(address_source, exit, ERROR, "NULL address source");
+    when_null_trace(address_source, exit, ERROR, "NULL address source %s %s", dev_key, dev_ip);
 
     // If the IP is detected/owned by discoping, delete it.
     // Otherwise, mark as unreachable (owner can then delete it, e.g. on dhcp lease expire)
@@ -315,7 +296,7 @@ exit:
 void gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parser_t* parser) {
     when_null_trace(discoping, error, ERROR, "NULL argument");
     when_null_trace(parser, error, ERROR, "NULL argument parser");
-    *discoping = calloc(1, sizeof(gmap_eth_dev_discoping_t));
+    *discoping = (gmap_eth_dev_discoping_t*) calloc(1, sizeof(gmap_eth_dev_discoping_t));
     when_null_trace(*discoping, error, ERROR, "Out of mem");
 
     gmap_ext_discoping_new(&(*discoping)->ext_discoping, parser);
@@ -333,9 +314,13 @@ void gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parse
         SAH_TRACEZ_ERROR(ME, "Error initializing MAC query");
     }
 
-    gmap_ipquery_new(&(*discoping)->ipquery, AF_INET, "bridge", "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *discoping);
-    if((*discoping)->ipquery == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Error initializing ipquery");
+    gmap_ipquery_new(&(*discoping)->ipquery_ipv4, AF_INET, "bridge", "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *discoping);
+    if((*discoping)->ipquery_ipv4 == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Error initializing ipquery for ipv4");
+    }
+    gmap_ipquery_new(&(*discoping)->ipquery_ipv6, AF_INET6, "bridge", "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *discoping);
+    if((*discoping)->ipquery_ipv4 == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Error initializing ipquery for ipv4");
     }
 
     return;
@@ -349,7 +334,8 @@ void gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping) {
     }
 
     gmap_ext_discoping_delete(&(*discoping)->ext_discoping);
-    gmap_ipquery_delete(&(*discoping)->ipquery);
+    gmap_ipquery_delete(&(*discoping)->ipquery_ipv4);
+    gmap_ipquery_delete(&(*discoping)->ipquery_ipv6);
     free(*discoping);
     *discoping = NULL;
 }
@@ -361,6 +347,13 @@ exit:
     return;
 }
 
+void gmap_eth_dev_discoping_verify_once(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
+    gmap_ext_discoping_verify_once(discoping->ext_discoping, ip, mac);
+exit:
+    return;
+}
+
 void gmap_eth_dev_discoping_verify_if_unknown(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
 
@@ -368,6 +361,22 @@ void gmap_eth_dev_discoping_verify_if_unknown(gmap_eth_dev_discoping_t* discopin
         gmap_ext_discoping_verify(discoping->ext_discoping, ip, mac);
     }
 
+exit:
+    return;
+}
+
+void gmap_eth_dev_discoping_set_periodic_reverify_enabled(gmap_eth_dev_discoping_t* discoping, const char* ip, bool enabled) {
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
+
+    gmap_ext_discoping_set_periodic_reverify_enabled(discoping->ext_discoping, ip, enabled);
+exit:
+    return;
+}
+
+void gmap_eth_dev_discoping_mark_seen_network(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
+
+    gmap_ext_discoping_mark_seen_network(discoping->ext_discoping, ip, mac);
 exit:
     return;
 }

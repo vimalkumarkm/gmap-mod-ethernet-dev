@@ -228,7 +228,7 @@ exit:
  */
 static void s_on_query_result(gmap_query_t* query, const char* port_gmap_key,
                               amxc_var_t* port_gmap_fields, gmap_query_action_t action) {
-    gmap_eth_dev_linker_t* linker = query->data;
+    gmap_eth_dev_linker_t* linker = (gmap_eth_dev_linker_t*) query->data;
     when_null_trace(linker, exit, ERROR, "NULL");
 
     when_false_trace(action != gmap_query_error, exit, ERROR, "Error on query (%s)", port_gmap_key);
@@ -242,7 +242,7 @@ exit:
 
 void gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker) {
     when_null_trace(linker, exit, ERROR, "NULL");
-    *linker = calloc(1, sizeof(gmap_eth_dev_linker_t));
+    *linker = (gmap_eth_dev_linker_t*) calloc(1, sizeof(gmap_eth_dev_linker_t));
     when_null_trace(*linker, exit, ERROR, "Out of mem");
     (*linker)->query = gmap_query_open_ext("self interface && (eth || wifi) && .NetDevIndex != 0", "port-to-link-dev", s_on_query_result, *linker);
     if((*linker)->query == NULL) {

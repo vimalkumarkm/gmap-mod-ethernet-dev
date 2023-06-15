@@ -99,4 +99,13 @@ void mock_gmap_ext_discoping_assert(mock_gmap_ext_discoping_t* mock, int expecte
 void __wrap_gmap_ext_discoping_verify(gmap_ext_discoping_t* discoping, const char* ip, const char* mac);
 void mock_gmap_ext_discoping_expect_verify(const char* ip, const char* mac);
 
+void __wrap_gmap_ext_discoping_verify_once(gmap_ext_discoping_t* discoping, const char* ip, const char* mac);
+void mock_gmap_ext_discoping_expect_verify_once(const char* ip, const char* mac);
+
+void __wrap_gmap_ext_discoping_mark_seen_network(gmap_ext_discoping_t* discoping, const char* ip, const char* mac);
+void mock_gmap_ext_discoping_expect_mark_seen_network(const char* ip, const char* mac);
+
+void __wrap_gmap_ext_discoping_set_periodic_reverify_enabled(gmap_ext_discoping_t* discoping, const char* ip, bool enabled);
+void mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled(const char* ip, bool enabled);
+
 #endif
