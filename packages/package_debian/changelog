@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.11.0) unstable; urgency=medium
+
+  * ipv6 for discoping and neighbors
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 15 Jun 2023 08:17:55 +0000
+
 gmap-mod-ethernet-dev (1.10.3) unstable; urgency=medium
 
   * Fix collision detection late when IP from other source

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.11.0 - 2023-06-15(08:17:55 +0000)
+
+### Other
+
+- ipv6 for discoping and neighbors
+
 ## Release v1.10.3 - 2023-05-30(09:47:31 +0000)
 
 ### Other
