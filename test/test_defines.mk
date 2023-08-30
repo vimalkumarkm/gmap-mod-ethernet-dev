@@ -58,5 +58,6 @@ MOCK_WRAP = gmap_devices_setLink \
             discoping_verify_once \
             discoping_mark_seen_network \
             discoping_set_periodic_reverify_enabled \
+            discoping_get_open_sockets \
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

@@ -98,6 +98,12 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ipv4_discoping_down_device_does_not_exist, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ipv4_discoping_collision, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ipv6_discoping_collision, test_setup_without_component_init, test_teardown),
+
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_changes_mac, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__bridge_notif_for_irrelevant_field, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__mac_query_while_ip_also_changed, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__ip_query_while_mac_also_changed, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_discoping__multiple_sockets_mac_change, test_setup_without_component_init, test_teardown),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

@@ -80,13 +80,18 @@ typedef struct {
     discoping_collision_cb_t collision_cb;
     void* userdata;
     void* leak_canary;
+    /**
+     * Of type @ref AMXC_VAR_ID_LIST with elements of type @ref AMXC_VAR_ID_HTABLE
+     * with keys "mac", "ip", "netdev_name", "type". "type" has possible values "open" and "close".
+     */
+    amxc_var_t log;
 } mock_discoping_t;
 
 bool __wrap_discoping_new(discoping_t** discoping, amxo_parser_t* parser);
 void __wrap_discoping_delete(discoping_t** discoping);
 
-bool __wrap_discoping_open(discoping_t* discoping, const char* netdevname, const char* mac, const char* ip);
-bool __wrap_discoping_close(discoping_t* discoping, const char* netdevname);
+bool __wrap_discoping_open(discoping_t* discoping, const char* netdev_name, const char* mac, const char* ip);
+bool __wrap_discoping_close(discoping_t* discoping, const char* netdev_name, const char* mac, const char* ip);
 
 void __wrap_discoping_set_on_up_cb(discoping_t* discoping, discoping_up_cb_t up_cb);
 void __wrap_discoping_set_on_down_cb(discoping_t* discoping, discoping_down_cb_t down_cb);
@@ -107,5 +112,16 @@ void mock_discoping_expect_mark_seen_network(const char* ip, const char* mac);
 
 void __wrap_discoping_set_periodic_reverify_enabled(discoping_t* discoping, const char* ip, bool enabled);
 void mock_discoping_expect_set_periodic_reverify_enabled(const char* ip, bool enabled);
+
+amxc_var_t* __wrap_discoping_get_open_sockets(discoping_t* discoping);
+void mock_discoping_expect_get_open_sockets_none(void);
+void mock_discoping_expect_get_open_sockets_one(const char* netdev_name, const char* ip, const char* mac);
+
+void mock_discoping_assert_log(mock_discoping_t* mock_ext_discoping,
+                               int64_t index,
+                               const char* expected_type,
+                               const char* expected_mac,
+                               const char* expected_ip,
+                               const char* expected_netdev_name);
 
 #endif

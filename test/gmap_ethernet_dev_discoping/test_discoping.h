@@ -94,6 +94,12 @@ void test_gmap_eth_dev_discoping__ipv4_discoping_down_device_does_not_exist(void
 void test_gmap_eth_dev_discoping__ipv4_discoping_collision(void** state);
 void test_gmap_eth_dev_discoping__ipv6_discoping_collision(void** state);
 
+void test_gmap_eth_dev_discoping__bridge_changes_mac(void** state);
+void test_gmap_eth_dev_discoping__bridge_notif_for_irrelevant_field(void** state);
+void test_gmap_eth_dev_discoping__mac_query_while_ip_also_changed(void** state);
+void test_gmap_eth_dev_discoping__ip_query_while_mac_also_changed(void** state);
+void test_gmap_eth_dev_discoping__multiple_sockets_mac_change(void** state);
+
 #ifdef __cplusplus
 }
 #endif

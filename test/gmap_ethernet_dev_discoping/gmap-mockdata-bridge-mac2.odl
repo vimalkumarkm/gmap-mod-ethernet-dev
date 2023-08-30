@@ -1,0 +1,8 @@
+
+%populate {
+    object Devices.Device {
+        object bridge1 {
+            parameter PhysAddress = "0b:07:01:0d:09:02";
+        }
+    }
+}

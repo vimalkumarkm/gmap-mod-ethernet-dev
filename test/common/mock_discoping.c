@@ -79,6 +79,8 @@ bool __wrap_discoping_new(discoping_t** discoping, amxo_parser_t* parser) {
     assert_null(mock->leak_canary);
     mock->leak_canary = calloc(1, 1);
     *discoping = (discoping_t*) mock;
+    amxc_var_init(&mock->log);
+    amxc_var_set_type(&mock->log, AMXC_VAR_ID_LIST);
     return true;
 }
 
@@ -95,34 +97,65 @@ void __wrap_discoping_delete(discoping_t** discoping) {
     mock->ip = NULL;
     free(mock->mac);
     mock->mac = NULL;
+    amxc_var_clean(&mock->log);
     *discoping = NULL;
 }
 
-bool __wrap_discoping_open(discoping_t* discoping, const char* devname, const char* mac, const char* ip) {
+bool __wrap_discoping_open(discoping_t* discoping, const char* netdev_name, const char* mac, const char* ip) {
     mock_discoping_t* mock = (mock_discoping_t*) discoping;
     assert_non_null(mock);
-    mock->open_count++;
-    assert_null(mock->netdevname);
-    assert_null(mock->mac);
-    assert_null(mock->ip);
-    assert_non_null(devname);
+    assert_non_null(netdev_name);
     assert_non_null(mac);
     assert_non_null(ip);
-    mock->netdevname = strdup(devname);
-    mock->mac = strdup(mac);
-    mock->ip = strdup(ip);
+
+    amxc_var_t* log_item = amxc_var_add_new(&mock->log);
+    amxc_var_set_type(log_item, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, log_item, "mac", mac);
+    amxc_var_add_key(cstring_t, log_item, "ip", ip);
+    amxc_var_add_key(cstring_t, log_item, "netdev_name", netdev_name);
+    amxc_var_add_key(cstring_t, log_item, "type", "open");
+
+    if(mock->netdevname == NULL) {
+        mock->open_count++;
+        assert_null(mock->mac);
+        assert_null(mock->ip);
+        assert_null(mock->netdevname);
+        mock->netdevname = strdup(netdev_name);
+        mock->mac = strdup(mac);
+        mock->ip = strdup(ip);
+    } else {
+        // already something opened.
+        assert_non_null(mock->mac);
+        assert_non_null(mock->ip);
+        if((0 == strcmp(mock->mac, mac)) && (0 == strcmp(mock->netdevname, netdev_name)) && (0 == strcmp(mock->ip, ip))) {
+            // already the same thing opened -> it's a no-op.
+            return false;
+        } else {
+            // something else opened
+        }
+    }
     return true;
 }
 
-bool __wrap_discoping_close(discoping_t* discoping, const char* devname) {
+bool __wrap_discoping_close(discoping_t* discoping, const char* netdev_name, const char* mac, const char* ip) {
     mock_discoping_t* mock = (mock_discoping_t*) discoping;
     assert_non_null(mock);
-    assert_non_null(devname);
+    assert_non_null(netdev_name);
+    assert_non_null(mac);
+    assert_non_null(ip);
+
+    amxc_var_t* log_item = amxc_var_add_new(&mock->log);
+    amxc_var_set_type(log_item, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, log_item, "mac", mac);
+    amxc_var_add_key(cstring_t, log_item, "ip", ip);
+    amxc_var_add_key(cstring_t, log_item, "netdev_name", netdev_name);
+    amxc_var_add_key(cstring_t, log_item, "type", "close");
+
     if(mock->netdevname == NULL) {
         return false;
     }
     mock->close_count++;
-    assert_string_equal(mock->netdevname, devname);
+    assert_string_equal(mock->netdevname, netdev_name);
     free(mock->netdevname);
     mock->netdevname = NULL;
     free(mock->ip);
@@ -218,4 +251,55 @@ void __wrap_discoping_set_periodic_reverify_enabled(discoping_t* discoping, cons
 void mock_discoping_expect_set_periodic_reverify_enabled(const char* ip, bool enabled) {
     expect_string(__wrap_discoping_set_periodic_reverify_enabled, ip, ip);
     expect_value(__wrap_discoping_set_periodic_reverify_enabled, enabled, enabled);
+}
+
+amxc_var_t* __wrap_discoping_get_open_sockets(discoping_t* discoping) {
+    assert_non_null(discoping);
+
+    amxc_var_t* sockets = (amxc_var_t*) mock();
+    return sockets;
+}
+
+
+
+void mock_discoping_expect_get_open_sockets_none(void) {
+    amxc_var_t* list = NULL;
+    amxc_var_new(&list);
+    amxc_var_set_type(list, AMXC_VAR_ID_LIST);
+    will_return(__wrap_discoping_get_open_sockets, list);
+}
+
+void mock_discoping_expect_get_open_sockets_one(const char* netdev_name, const char* ip, const char* mac) {
+    amxc_var_t* list = NULL;
+    amxc_var_new(&list);
+    amxc_var_set_type(list, AMXC_VAR_ID_LIST);
+    amxc_var_t* entry = amxc_var_add_new(list);
+    amxc_var_set_type(entry, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_new_key_cstring_t(entry, "mac", mac);
+    amxc_var_add_new_key_cstring_t(entry, "ip", ip);
+    amxc_var_add_new_key_cstring_t(entry, "netdev_name", netdev_name);
+    will_return(__wrap_discoping_get_open_sockets, list);
+}
+
+void mock_discoping_assert_log(mock_discoping_t* mock_ext_discoping,
+                               int64_t index,
+                               const char* expected_type,
+                               const char* expected_mac,
+                               const char* expected_ip,
+                               const char* expected_netdev_name) {
+    amxc_var_t* log_entry = amxc_var_get_index(&mock_ext_discoping->log, index, AMXC_VAR_FLAG_DEFAULT);
+    const char* type = GET_CHAR(log_entry, "type");
+    const char* mac = GET_CHAR(log_entry, "mac");
+    const char* ip = GET_CHAR(log_entry, "ip");
+    const char* netdev_name = GET_CHAR(log_entry, "netdev_name");
+
+    bool ok = 0 == strcmp(type, expected_type) && 0 == strcmp(mac, expected_mac) && 0 == strcmp(ip, expected_ip) && 0 == strcmp(netdev_name, expected_netdev_name);
+    if(!ok) {
+        amxc_var_dump(&mock_ext_discoping->log, 0);
+    }
+
+    assert_string_equal(GET_CHAR(log_entry, "type"), expected_type);
+    assert_string_equal(GET_CHAR(log_entry, "mac"), expected_mac);
+    assert_string_equal(GET_CHAR(log_entry, "ip"), expected_ip);
+    assert_string_equal(GET_CHAR(log_entry, "netdev_name"), expected_netdev_name);
 }
