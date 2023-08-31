@@ -75,7 +75,7 @@
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
 #include "../common/mock_gmap.h"
-#include "../common/mock_gmap_ext_discoping.h"
+#include "../common/mock_discoping.h"
 #include "test_neighbors.h"
 #include <arpa/inet.h>
 #include <string.h>
@@ -94,7 +94,7 @@ static void s_expect_dev_create(const char* mac, const char* key, bool already_e
 }
 
 void test_gmap_eth_dev_neighbors_new__invalid_argument(UNUSED void** state) {
-    mock_gmap_ext_discoping_t mock_ext_discoping = {};
+    mock_discoping_t mock_ext_discoping = {};
     gmap_eth_dev_discoping_t* discoping = (gmap_eth_dev_discoping_t*) &mock_ext_discoping;
     gmap_eth_dev_neighbors_t* neighbors = NULL;
 
@@ -127,7 +127,7 @@ void test_gmap_eth_dev_neighbors__startup_entries(void** state) {
     // EXPECT IPv4 that does not exist in gmap, will be verified
     // ip of id7:
     mock_gmap_expect_ip_device_get_address("id7", AF_INET, "169.254.1.7", NULL);
-    mock_gmap_ext_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
+    mock_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
     // EXPECT IPv4 that exists will not be verified nor added
     amxc_var_new(&ip_found);
     amxc_var_set_type(ip_found, AMXC_VAR_ID_HTABLE);
@@ -135,13 +135,13 @@ void test_gmap_eth_dev_neighbors__startup_entries(void** state) {
     // EXPECT IPv4 that does not exist in gmap, will be verified
     // ip of id6:
     mock_gmap_expect_ip_device_get_address("id6", AF_INET, "192.168.1.6", NULL);
-    mock_gmap_ext_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
+    mock_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
 
     // EXPECT IPv6 will be verified, regardless of whether the IP already exists in gmap
     // ip of id10:
-    mock_gmap_ext_discoping_expect_verify_once("2a02:1802:94:4200:211:11ff:fe01:2410", "00:00:00:00:00:10");
+    mock_discoping_expect_verify_once("2a02:1802:94:4200:211:11ff:fe01:2410", "00:00:00:00:00:10");
     // ip of id3:
-    mock_gmap_ext_discoping_expect_verify_once("fe80::6e48:ac89:9e00:4303", "00:00:00:00:00:03");
+    mock_discoping_expect_verify_once("fe80::6e48:ac89:9e00:4303", "00:00:00:00:00:03");
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
@@ -162,14 +162,14 @@ void test_gmap_eth_dev_neighbors__notification_new_entries(void** state) {
     s_expect_dev_create("00:00:00:00:00:06", "id6", true);
     s_expect_dev_create("00:00:00:00:00:07", "id7", false);
 
-    // EXPECT for ipv6, gmap-ext's discoping will be told netdev saw a neighbor advertisement
-    mock_gmap_ext_discoping_expect_mark_seen_network("fe80::6e48:ac89:9e00:4303", "00:00:00:00:00:03");
-    mock_gmap_ext_discoping_expect_mark_seen_network("2a02:1802:94:4200:211:11ff:fe01:2410", "00:00:00:00:00:10");
+    // EXPECT for ipv6, discoping will be told netdev saw a neighbor advertisement
+    mock_discoping_expect_mark_seen_network("fe80::6e48:ac89:9e00:4303", "00:00:00:00:00:03");
+    mock_discoping_expect_mark_seen_network("2a02:1802:94:4200:211:11ff:fe01:2410", "00:00:00:00:00:10");
 
-    // EXPECT for ipv6, gmap-ext's discoping will not periodically verify since we rely on NetDev
+    // EXPECT for ipv6, discoping will not periodically verify since we rely on NetDev
     //        for that as long as NetDev says it's reachable
-    mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled("fe80::6e48:ac89:9e00:4303", false);
-    mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled("2a02:1802:94:4200:211:11ff:fe01:2410", false);
+    mock_discoping_expect_set_periodic_reverify_enabled("fe80::6e48:ac89:9e00:4303", false);
+    mock_discoping_expect_set_periodic_reverify_enabled("2a02:1802:94:4200:211:11ff:fe01:2410", false);
 
     // EXPECT IPv4 that exists will not be touched
     amxc_var_new(&ip_found);
@@ -180,10 +180,10 @@ void test_gmap_eth_dev_neighbors__notification_new_entries(void** state) {
     //        (and not just added immediately because that would skip collision check)
     // id6:
     mock_gmap_expect_ip_device_get_address("id6", AF_INET, "192.168.1.6", NULL);
-    mock_gmap_ext_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
+    mock_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
     // id7:
     mock_gmap_expect_ip_device_get_address("id7", AF_INET, "169.254.1.7", NULL);
-    mock_gmap_ext_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
+    mock_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
 
     // EXPECT error, incomplete, unreachable IPs will not be created
     // (nothing to do to expect that)
@@ -215,7 +215,7 @@ static void s_init_with_ipv4(void** test_state, const char* ip_state) {
     if(0 == strcmp(ip_state, "reachable")) {
         s_expect_dev_create("00:00:00:00:01:23", "myid", false);
         mock_gmap_expect_ip_device_get_address("myid", AF_INET, "192.168.1.123", NULL);
-        mock_gmap_ext_discoping_expect_verify("192.168.1.123", "00:00:00:00:01:23");
+        mock_discoping_expect_verify("192.168.1.123", "00:00:00:00:01:23");
     }
     test_setup_component_init(test_state);
     test_util_handle_events();
@@ -229,7 +229,7 @@ static void s_testhelper_ipv4_notification_become(void** test_state, const char*
         // EXPECT device and ip to be verified (including collision check):
         s_expect_dev_create("00:00:00:00:01:23", "myid", false);
         mock_gmap_expect_ip_device_get_address("myid", AF_INET, "192.168.1.123", NULL);
-        mock_gmap_ext_discoping_expect_verify("192.168.1.123", "00:00:00:00:01:23");
+        mock_discoping_expect_verify("192.168.1.123", "00:00:00:00:01:23");
     } else {
         // EXPECT no ip will be verified
     }
@@ -283,7 +283,7 @@ static void s_init_with_ipv6(void** test_state, const char* ip_state) {
     test_util_handle_events();
     if(0 == strcmp(ip_state, "reachable")) {
         s_expect_dev_create("00:00:00:00:01:23", "myid", false);
-        mock_gmap_ext_discoping_expect_verify_once("fe80::1:2:3:123", "00:00:00:00:01:23");
+        mock_discoping_expect_verify_once("fe80::1:2:3:123", "00:00:00:00:01:23");
     }
     test_setup_component_init(test_state);
     test_util_handle_events();
@@ -294,8 +294,8 @@ static void s_testhelper_ipv6_neighbor_advertisement_seen(void** test_state, con
     s_init_with_ipv6(test_state, old_state);
 
     // EXPECT
-    mock_gmap_ext_discoping_expect_mark_seen_network("fe80::1:2:3:123", "00:00:00:00:01:23");
-    mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled("fe80::1:2:3:123", false);
+    mock_discoping_expect_mark_seen_network("fe80::1:2:3:123", "00:00:00:00:01:23");
+    mock_discoping_expect_set_periodic_reverify_enabled("fe80::1:2:3:123", false);
 
     // WHEN
     s_set_state(new_state);
@@ -306,7 +306,7 @@ static void s_testhelper_ipv6_neighbor_advertisement_timeout(void** test_state, 
     s_init_with_ipv6(test_state, old_state);
 
     // EXPECT
-    mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled("fe80::1:2:3:123", true);
+    mock_discoping_expect_set_periodic_reverify_enabled("fe80::1:2:3:123", true);
 
     // WHEN
     s_set_state(new_state);

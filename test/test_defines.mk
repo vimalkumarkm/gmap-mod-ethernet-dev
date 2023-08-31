@@ -19,7 +19,7 @@ CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
 LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
 		   -lamxc -lamxj -lamxp -lamxd -lamxo -lamxb \
-		   -lgmap-client -lsahtrace -ldhcpoptions -lgmap-ext \
+		   -lgmap-client -lsahtrace -ldhcpoptions -ldiscoping -lgmap-ext \
 		   -ldl -lpthread
 
 WRAP_FUNC=-Wl,--wrap=
@@ -46,17 +46,17 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_device_clearTag \
             gmap_device_setName \
 			amxb_be_who_has \
-            gmap_ext_discoping_new \
-            gmap_ext_discoping_delete \
-            gmap_ext_discoping_open \
-            gmap_ext_discoping_close \
-            gmap_ext_discoping_set_on_up_cb \
-            gmap_ext_discoping_set_on_down_cb \
-            gmap_ext_discoping_set_on_collision_cb \
-            gmap_ext_discoping_set_userdata \
-            gmap_ext_discoping_verify \
-            gmap_ext_discoping_verify_once \
-            gmap_ext_discoping_mark_seen_network \
-            gmap_ext_discoping_set_periodic_reverify_enabled \
+            discoping_new \
+            discoping_delete \
+            discoping_open \
+            discoping_close \
+            discoping_set_on_up_cb \
+            discoping_set_on_down_cb \
+            discoping_set_on_collision_cb \
+            discoping_set_userdata \
+            discoping_verify \
+            discoping_verify_once \
+            discoping_mark_seen_network \
+            discoping_set_periodic_reverify_enabled \
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

@@ -65,7 +65,7 @@
 #include <gmap/gmap_ipquery.h>
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
-#include <gmap/extensions/discoping/gmap_ext_discoping.h>
+#include <discoping/discoping.h>
 #include <gmap/gmap_query.h>
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_device.h>
@@ -89,7 +89,7 @@
 
 
 struct gmap_eth_dev_discoping {
-    gmap_ext_discoping_t* ext_discoping;
+    discoping_t* lib_discoping;
     gmap_ipquery_t* ipquery_ipv4;
     gmap_ipquery_t* ipquery_ipv6;
     gmap_query_t* macquery;
@@ -116,9 +116,9 @@ static void s_on_bridge_ip_add_or_remove(const char* dev_key,
     when_str_empty_trace(netdev_name, exit, ERROR, "NetDevName not found for %s", dev_key);
 
     if(ip_exists) {
-        gmap_ext_discoping_open(discoping->ext_discoping, netdev_name, mac, ip);
+        discoping_open(discoping->lib_discoping, netdev_name, mac, ip);
     } else {
-        gmap_ext_discoping_close(discoping->ext_discoping, netdev_name, mac, ip);
+        discoping_close(discoping->lib_discoping, netdev_name, mac, ip);
     }
 
 exit:
@@ -151,7 +151,7 @@ static void s_on_bridge_mac_add_or_remove(gmap_query_t* query, const char* dev_k
     // Note: addresses can be an empty list because mac can be synced before ip.
     amxc_var_for_each(address, &addresses) {
         const char* ip = GET_CHAR(address, "Address");
-        bool ok = gmap_ext_discoping_open(discoping->ext_discoping, netdev_name, mac, ip);
+        bool ok = discoping_open(discoping->lib_discoping, netdev_name, mac, ip);
         if(!ok) {
             SAH_TRACEZ_ERROR(ME, "Error opening socket for %s %s %s %s", dev_key, netdev_name, mac, ip);
         }
@@ -231,7 +231,7 @@ exit:
 }
 
 /**
- * @implements gmap_ext_discoping_up_cb_t
+ * @implements discoping_up_cb_t
  *
  * Called when an IP was found to be up (not collision) according to ARP reply or gratuitous ARP.
  */
@@ -240,7 +240,7 @@ static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac
 }
 
 /**
- * @implements gmap_ext_discoping_collision_cb_t
+ * @implements discoping_collision_cb_t
  *
  * Called when an IP was found to be claimed by 2 or more MAC addresses.
  */
@@ -254,7 +254,7 @@ static void s_on_arp_collision(const char* dev_ip, uint32_t family, const amxc_v
 }
 
 /**
- * @implements gmap_ext_discoping_down_cb_t
+ * @implements discoping_down_cb_t
  *
  * Called when an IP was found to be down according to ARP reply timeout
  */
@@ -299,12 +299,12 @@ void gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parse
     *discoping = (gmap_eth_dev_discoping_t*) calloc(1, sizeof(gmap_eth_dev_discoping_t));
     when_null_trace(*discoping, error, ERROR, "Out of mem");
 
-    gmap_ext_discoping_new(&(*discoping)->ext_discoping, parser);
-    when_null_trace((*discoping)->ext_discoping, error, ERROR, "Error initializing discoping");
-    gmap_ext_discoping_set_userdata((*discoping)->ext_discoping, *discoping);
-    gmap_ext_discoping_set_on_up_cb((*discoping)->ext_discoping, s_on_arp_up);
-    gmap_ext_discoping_set_on_down_cb((*discoping)->ext_discoping, s_on_arp_down);
-    gmap_ext_discoping_set_on_collision_cb((*discoping)->ext_discoping, s_on_arp_collision);
+    discoping_new(&(*discoping)->lib_discoping, parser);
+    when_null_trace((*discoping)->lib_discoping, error, ERROR, "Error initializing discoping");
+    discoping_set_userdata((*discoping)->lib_discoping, *discoping);
+    discoping_set_on_up_cb((*discoping)->lib_discoping, s_on_arp_up);
+    discoping_set_on_down_cb((*discoping)->lib_discoping, s_on_arp_down);
+    discoping_set_on_collision_cb((*discoping)->lib_discoping, s_on_arp_collision);
 
     // Note: when gmap_query_open adds support for talking about IP adresess, then the following
     //       two queries can be merged into one.
@@ -333,7 +333,7 @@ void gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping) {
         return;
     }
 
-    gmap_ext_discoping_delete(&(*discoping)->ext_discoping);
+    discoping_delete(&(*discoping)->lib_discoping);
     gmap_ipquery_delete(&(*discoping)->ipquery_ipv4);
     gmap_ipquery_delete(&(*discoping)->ipquery_ipv6);
     free(*discoping);
@@ -342,14 +342,14 @@ void gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping) {
 
 void gmap_eth_dev_discoping_verify(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
-    gmap_ext_discoping_verify(discoping->ext_discoping, ip, mac);
+    discoping_verify(discoping->lib_discoping, ip, mac);
 exit:
     return;
 }
 
 void gmap_eth_dev_discoping_verify_once(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
-    gmap_ext_discoping_verify_once(discoping->ext_discoping, ip, mac);
+    discoping_verify_once(discoping->lib_discoping, ip, mac);
 exit:
     return;
 }
@@ -357,8 +357,8 @@ exit:
 void gmap_eth_dev_discoping_verify_if_unknown(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
 
-    if(!gmap_ext_discoping_is_watching(discoping->ext_discoping, ip, mac)) {
-        gmap_ext_discoping_verify(discoping->ext_discoping, ip, mac);
+    if(!discoping_is_watching(discoping->lib_discoping, ip, mac)) {
+        discoping_verify(discoping->lib_discoping, ip, mac);
     }
 
 exit:
@@ -368,7 +368,7 @@ exit:
 void gmap_eth_dev_discoping_set_periodic_reverify_enabled(gmap_eth_dev_discoping_t* discoping, const char* ip, bool enabled) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
 
-    gmap_ext_discoping_set_periodic_reverify_enabled(discoping->ext_discoping, ip, enabled);
+    discoping_set_periodic_reverify_enabled(discoping->lib_discoping, ip, enabled);
 exit:
     return;
 }
@@ -376,7 +376,7 @@ exit:
 void gmap_eth_dev_discoping_mark_seen_network(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
 
-    gmap_ext_discoping_mark_seen_network(discoping->ext_discoping, ip, mac);
+    discoping_mark_seen_network(discoping->lib_discoping, ip, mac);
 exit:
     return;
 }

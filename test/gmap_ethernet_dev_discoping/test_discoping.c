@@ -81,7 +81,7 @@
 #include "../common/test-util.h"
 #include "../common/mock_gmap.h"
 #include "test_discoping.h"
-#include "../common/mock_gmap_ext_discoping.h"
+#include "../common/mock_discoping.h"
 
 static gmap_eth_dev_discoping_t* s_testhelper_new_discoping(gmap_query_t* query_mac) {
     gmap_eth_dev_discoping_t* discoping = NULL;
@@ -104,10 +104,10 @@ static amxc_var_t* s_retval_of_gmap_get(const char* key, const char* netdev_name
 }
 
 static gmap_eth_dev_discoping_t* s_testhelper_new_discoping_ext(gmap_query_t* query_mac,
-                                                                mock_gmap_ext_discoping_t* mock_ext_discoping, bool has_mac) {
+                                                                mock_discoping_t* mock_ext_discoping, bool has_mac) {
     gmap_eth_dev_discoping_t* discoping = NULL;
 
-    will_return(__wrap_gmap_ext_discoping_new, mock_ext_discoping);
+    will_return(__wrap_discoping_new, mock_ext_discoping);
     gmap_client_init(get_dummy_bus_ctx());
     discoping = s_testhelper_new_discoping(query_mac);
     test_util_parse_odl("dummy-gmap.odl");
@@ -123,7 +123,7 @@ static gmap_eth_dev_discoping_t* s_testhelper_new_discoping_ext(gmap_query_t* qu
 static void s_test_gmap_eth_dev_discoping__bridge_new_ip(const char* odl_file, const char* ip) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping and a gmap bridge without IP
@@ -137,7 +137,7 @@ static void s_test_gmap_eth_dev_discoping__bridge_new_ip(const char* odl_file, c
     test_util_handle_events();
 
     // THEN it started listening on incoming ARP messages
-    mock_gmap_ext_discoping_assert(&mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
+    mock_discoping_assert(&mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
 
     gmap_eth_dev_discoping_delete(&discoping);
     amxc_var_delete(&gmap_bridge);
@@ -154,7 +154,7 @@ void test_gmap_eth_dev_discoping__bridge_new_ipv6(UNUSED void** state) {
 static void s_test_gmap_eth_dev_discoping__bridge_new_ip_no_mac(const char* odl) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping and a gmap bridge without IP and without mac
@@ -168,7 +168,7 @@ static void s_test_gmap_eth_dev_discoping__bridge_new_ip_no_mac(const char* odl)
     test_util_handle_events();
 
     // THEN it does not start listening on incoming ARP messages yet
-    mock_gmap_ext_discoping_assert(&mock_ext_discoping, 0, 0, NULL, NULL, NULL);
+    mock_discoping_assert(&mock_ext_discoping, 0, 0, NULL, NULL, NULL);
 
     gmap_eth_dev_discoping_delete(&discoping);
     amxc_var_delete(&gmap_bridge);
@@ -198,7 +198,7 @@ static void s_bridge_receives_new_mac(gmap_query_t* query_mac) {
 void test_gmap_eth_dev_discoping__bridge_new_mac_no_ip(UNUSED void** state) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
 
     // GIVEN an discoping and a gmap bridge without IP and without mac
     discoping = s_testhelper_new_discoping_ext(&query_mac, &mock_ext_discoping, false);
@@ -207,7 +207,7 @@ void test_gmap_eth_dev_discoping__bridge_new_mac_no_ip(UNUSED void** state) {
     s_bridge_receives_new_mac(&query_mac);
 
     // THEN it does not start listening on incoming ARP messages yet
-    mock_gmap_ext_discoping_assert(&mock_ext_discoping, 0, 0, NULL, NULL, NULL);
+    mock_discoping_assert(&mock_ext_discoping, 0, 0, NULL, NULL, NULL);
 
     gmap_eth_dev_discoping_delete(&discoping);
 }
@@ -215,7 +215,7 @@ void test_gmap_eth_dev_discoping__bridge_new_mac_no_ip(UNUSED void** state) {
 static void s_test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ip(const char* odl, const char* ip) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping and a gmap bridge with IP and without mac
@@ -230,7 +230,7 @@ static void s_test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ip(const c
     s_bridge_receives_new_mac(&query_mac);
 
     // THEN it started listening on incoming ARP/NDP messages
-    mock_gmap_ext_discoping_assert(&mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
+    mock_discoping_assert(&mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
 
     gmap_eth_dev_discoping_delete(&discoping);
     amxc_var_delete(&gmap_bridge);
@@ -247,9 +247,9 @@ void test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ipv6(UNUSED void** 
 static void s_test_gmap_eth_dev_discoping__bridge_already_had_ip(const char* odl, const char* ip) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = s_retval_of_gmap_get("bridge1", "bridge_netdevname", "0b:07:01:0d:09:03");
-    will_return(__wrap_gmap_ext_discoping_new, &mock_ext_discoping);
+    will_return(__wrap_discoping_new, &mock_ext_discoping);
 
     // GIVEN a gmap bridge with IP
     gmap_client_init(get_dummy_bus_ctx());
@@ -265,7 +265,7 @@ static void s_test_gmap_eth_dev_discoping__bridge_already_had_ip(const char* odl
     discoping = s_testhelper_new_discoping(&query_mac);
 
     // THEN it started listening on incoming ARP messages
-    mock_gmap_ext_discoping_assert(&mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
+    mock_discoping_assert(&mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
 
     gmap_eth_dev_discoping_delete(&discoping);
     amxc_var_delete(&gmap_bridge);
@@ -280,7 +280,7 @@ void test_gmap_eth_dev_discoping__bridge_already_had_ipv6(UNUSED void** state) {
 }
 
 static void s_create_bridge_and_discoping(
-    mock_gmap_ext_discoping_t* mock_ext_discoping,
+    mock_discoping_t* mock_ext_discoping,
     amxc_var_t** gmap_bridge,
     gmap_eth_dev_discoping_t** discoping,
     gmap_query_t* query_mac,
@@ -288,7 +288,7 @@ static void s_create_bridge_and_discoping(
     const char* ip) {
 
     *gmap_bridge = s_retval_of_gmap_get("bridge1", "bridge_netdevname", "0b:07:01:0d:09:03");
-    will_return(__wrap_gmap_ext_discoping_new, mock_ext_discoping);
+    will_return(__wrap_discoping_new, mock_ext_discoping);
     gmap_client_init(get_dummy_bus_ctx());
     test_util_parse_odl("dummy-gmap.odl");
     test_util_parse_odl("gmap-mockdata-bridge.odl");
@@ -298,11 +298,11 @@ static void s_create_bridge_and_discoping(
     expect_string(__wrap_gmap_device_get, key, "bridge1");
     will_return(__wrap_gmap_device_get, *gmap_bridge);
     *discoping = s_testhelper_new_discoping(query_mac);
-    mock_gmap_ext_discoping_assert(mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
+    mock_discoping_assert(mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
 }
 
 static void s_create_bridge_and_discoping_ipv4(
-    mock_gmap_ext_discoping_t* mock_ext_discoping,
+    mock_discoping_t* mock_ext_discoping,
     amxc_var_t** gmap_bridge,
     gmap_eth_dev_discoping_t** discoping,
     gmap_query_t* query_mac) {
@@ -312,7 +312,7 @@ static void s_create_bridge_and_discoping_ipv4(
 static void s_test_gmap_eth_dev_discoping__bridge_ip_removed(const char* ip_odl, const char* ip, const char* path) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
     amxd_trans_t trans;
 
@@ -330,7 +330,7 @@ static void s_test_gmap_eth_dev_discoping__bridge_ip_removed(const char* ip_odl,
     test_util_handle_events();
 
     // THEN it stopped listening on incoming ARP/NDP messages
-    mock_gmap_ext_discoping_assert(&mock_ext_discoping, 1, 1, NULL, NULL, NULL);
+    mock_discoping_assert(&mock_ext_discoping, 1, 1, NULL, NULL, NULL);
 
     gmap_eth_dev_discoping_delete(&discoping);
     amxc_var_delete(&gmap_bridge);
@@ -347,7 +347,7 @@ void test_gmap_eth_dev_discoping__bridge_ipv6_removed(UNUSED void** state) {
 static void s_test_gmap_eth_dev_discoping__bridge_ip_changes(const char* odl_ip, const char* ip_old, const char* new_ip, const char* path) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
     amxd_trans_t trans;
 
@@ -367,7 +367,7 @@ static void s_test_gmap_eth_dev_discoping__bridge_ip_changes(const char* odl_ip,
     test_util_handle_events();
 
     // THEN it closed and opened the ARP socket, with the new IP
-    mock_gmap_ext_discoping_assert(&mock_ext_discoping, 2, 1, "bridge_netdevname", "0b:07:01:0d:09:03", new_ip);
+    mock_discoping_assert(&mock_ext_discoping, 2, 1, "bridge_netdevname", "0b:07:01:0d:09:03", new_ip);
 
     gmap_eth_dev_discoping_delete(&discoping);
     amxc_var_delete(&gmap_bridge);
@@ -384,7 +384,7 @@ void test_gmap_eth_dev_discoping__bridge_ipv6_changes(UNUSED void** state) {
 static void s_test_discoping_up(const char* ip, uint32_t family, const char* expected_address_scope, const char* expected_address_source) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping with opened "arp socket":
@@ -428,7 +428,7 @@ void test_gmap_eth_dev_discoping__ipv6_discoping_up_link_local(UNUSED void** sta
 void test_gmap_eth_dev_discoping__ipv4_discoping_up_twice(UNUSED void** state) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
     amxc_var_t* address_data = NULL;
 
@@ -473,7 +473,7 @@ void test_gmap_eth_dev_discoping__ipv4_discoping_up_twice(UNUSED void** state) {
 void test_gmap_eth_dev_discoping__ipv4_discoping_down_exist_not_owned(UNUSED void** state) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
     amxc_var_t* address_data = NULL;
 
@@ -503,7 +503,7 @@ void test_gmap_eth_dev_discoping__ipv4_discoping_down_exist_not_owned(UNUSED voi
 static void s_test_gmap_eth_dev_discoping__discoping_down_exist_owned(const char* ip, uint32_t family) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
     amxc_var_t* address_data = NULL;
 
@@ -540,7 +540,7 @@ void test_gmap_eth_dev_discoping__ipv6_discoping_down_exist_owned(UNUSED void** 
 void test_gmap_eth_dev_discoping__ipv4_discoping_down_ip_does_not_exist(UNUSED void** state) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping
@@ -561,7 +561,7 @@ void test_gmap_eth_dev_discoping__ipv4_discoping_down_ip_does_not_exist(UNUSED v
 void test_gmap_eth_dev_discoping__ipv4_discoping_down_device_does_not_exist(UNUSED void** state) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping
@@ -580,7 +580,7 @@ void test_gmap_eth_dev_discoping__ipv4_discoping_down_device_does_not_exist(UNUS
 static void s_test_gmap_eth_dev_discoping__discoping_collision(const char* ip, uint32_t family) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     gmap_query_t query_mac = {0};
-    mock_gmap_ext_discoping_t mock_ext_discoping = {0};
+    mock_discoping_t mock_ext_discoping = {0};
     amxc_var_t* gmap_bridge = NULL;
     amxc_var_t maclist;
     amxc_var_t* address_data;

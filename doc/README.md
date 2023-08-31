@@ -62,13 +62,13 @@ The above information can also arrive in any order. For example, the port (ethIn
 
 For tracking whether an IPv6 address is reachable, we let NetDev track it as long as NetDev thinks
 it's reachable. As soon as NetDev is not sure it's reachable, we let
-[libgmap-ext](https://gitlab.com/prpl-foundation/components/gmap/libraries/lib_gmap-ext/)
+[libdiscoping](https://gitlab.com/prpl-foundation/components/core/libraries/lib_discoping/)
 take over tracking reachable.
-libgmap-ext will then periodically send NDP ICMPv6 Neighbor Discovery packets and listens
+libdiscoping will then periodically send NDP ICMPv6 Neighbor Discovery packets and listens
 for replies (NDP ICMPv6 Neighbor Advertisement). When NetDev picks up again that an IPv6 address
-is reachable, gmap-mod-ethernet-dev stops libgmap-ext's tracking of the IPv6 address again.
+is reachable, gmap-mod-ethernet-dev stops libdiscoping's tracking of the IPv6 address again.
 Note that final decicion that an IPv6 address is down, is done by
-libgmap-ext and not by NetDev.
+libdiscoping and not by NetDev.
 
 This is illustrated in the sequence diagram below:
 
@@ -84,39 +84,39 @@ linux -> NetDev : ip reachable
 NetDev -> "gmap-mod-eth-dev" : notify ip reachable
 deactivate NetDev
 
-"gmap-mod-eth-dev" -> "libgmap-ext" : mark_seen_network(ip)
+"gmap-mod-eth-dev" -> "libdiscoping" : mark_seen_network(ip)
 
-"libgmap-ext" -> "gmap-mod-eth-dev"  : callback ip is up
+"libdiscoping" -> "gmap-mod-eth-dev"  : callback ip is up
 
 "gmap-mod-eth-dev" -> "gmap-server": set reachable(ip, true)
 return
 return
 return
 
-"gmap-mod-eth-dev" -> "libgmap-ext" : disable periodic reverification of ip
+"gmap-mod-eth-dev" -> "libdiscoping" : disable periodic reverification of ip
 return
 deactivate "gmap-mod-eth-dev"
 
-== NetDev stops seeing IP, so lib_gmap-ext takes over ==
+== NetDev stops seeing IP, so libdiscoping takes over ==
 
 linux -> NetDev : ip stale
 
 NetDev -> "gmap-mod-eth-dev" : notify ip stale
 deactivate "NetDev"
 
-"gmap-mod-eth-dev" -> "libgmap-ext" : enable periodic reverification of ip
+"gmap-mod-eth-dev" -> "libdiscoping" : enable periodic reverification of ip
 return
 
 deactivate "gmap-mod-eth-dev"
 
-"amxp_timer" -[#blue]> "libgmap-ext": <font color=blue>timeblock timer timeout</font>
+"amxp_timer" -[#blue]> "libdiscoping": <font color=blue>timeblock timer timeout</font>
 
-"libgmap-ext" -> linux : send neighbor discovery
+"libdiscoping" -> linux : send neighbor discovery
 deactivate
 deactivate
 
-linux -> "libgmap-ext": received neighbor advertisement packet
-deactivate "libgmap-ext"
+linux -> "libdiscoping": received neighbor advertisement packet
+deactivate "libdiscoping"
 
 == NetDev sees IP again ==
 
@@ -125,10 +125,10 @@ linux -> NetDev : ip reachable
 NetDev -> "gmap-mod-eth-dev" : notify ip reachable
 deactivate NetDev
 
-"gmap-mod-eth-dev" -> "libgmap-ext" : mark_seen_network(ip)
+"gmap-mod-eth-dev" -> "libdiscoping" : mark_seen_network(ip)
 return
 
-"gmap-mod-eth-dev" -> "libgmap-ext" : disable periodic reverification of ip
+"gmap-mod-eth-dev" -> "libdiscoping" : disable periodic reverification of ip
 return
 deactivate "gmap-mod-eth-dev"
 
@@ -139,38 +139,38 @@ linux -> NetDev : ip stale
 NetDev -> "gmap-mod-eth-dev" : notify ip stale
 deactivate "NetDev"
 
-"gmap-mod-eth-dev" -> "libgmap-ext" : enable periodic reverification of ip
+"gmap-mod-eth-dev" -> "libdiscoping" : enable periodic reverification of ip
 return
 deactivate "gmap-mod-eth-dev"
 
-"amxp_timer" -[#blue]> "libgmap-ext": <font color=blue>timeblock timer timeout</font>
+"amxp_timer" -[#blue]> "libdiscoping": <font color=blue>timeblock timer timeout</font>
 
-"libgmap-ext" -> linux : send neighbor discovery
+"libdiscoping" -> linux : send neighbor discovery
 deactivate
 deactivate
 
-"amxp_timer" -[#blue]> "libgmap-ext": <font color=blue>request timer timeout</font>
-"libgmap-ext" -> linux : send neighbor discovery
+"amxp_timer" -[#blue]> "libdiscoping": <font color=blue>request timer timeout</font>
+"libdiscoping" -> linux : send neighbor discovery
 deactivate "linux"
 deactivate
 
-"amxp_timer" -[#blue]> "libgmap-ext": <font color=blue>request timer timeout</font>
-"libgmap-ext" -> linux : send neighbor discovery
+"amxp_timer" -[#blue]> "libdiscoping": <font color=blue>request timer timeout</font>
+"libdiscoping" -> linux : send neighbor discovery
 deactivate "linux"
 deactivate
 
-"amxp_timer" -[#blue]> "libgmap-ext": <font color=blue>request timer timeout</font>
-"libgmap-ext" -> linux : send neighbor discovery
+"amxp_timer" -[#blue]> "libdiscoping": <font color=blue>request timer timeout</font>
+"libdiscoping" -> linux : send neighbor discovery
 deactivate "linux"
 deactivate
 
-"amxp_timer" -[#blue]> "libgmap-ext": <font color=blue>request timer timeout</font>
-"libgmap-ext" -> "gmap-mod-eth-dev"  : callback ip is down
+"amxp_timer" -[#blue]> "libdiscoping": <font color=blue>request timer timeout</font>
+"libdiscoping" -> "gmap-mod-eth-dev"  : callback ip is down
 
 "gmap-mod-eth-dev" -> "gmap-server": set reachable(ip, false)
 return
 
-deactivate "libgmap-ext"
+deactivate "libdiscoping"
 
 
 @enduml

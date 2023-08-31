@@ -63,7 +63,7 @@
 #if !defined(__GMAP_ETH_DEV_MOCK_EXT_ARPING_H__)
 #define __GMAP_ETH_DEV_MOCK_EXT_ARPING_H__
 
-#include "gmap/extensions/discoping/gmap_ext_discoping.h"
+#include <discoping/discoping.h>
 
 typedef struct {
     /** currently open one, otherwise NULL */
@@ -75,37 +75,37 @@ typedef struct {
     int32_t open_count;
     /** only actual closes (does not count when closing while not opened) */
     int close_count;
-    gmap_ext_discoping_up_cb_t up_cb;
-    gmap_ext_discoping_up_cb_t down_cb;
-    gmap_ext_discoping_collision_cb_t collision_cb;
+    discoping_up_cb_t up_cb;
+    discoping_up_cb_t down_cb;
+    discoping_collision_cb_t collision_cb;
     void* userdata;
     void* leak_canary;
-} mock_gmap_ext_discoping_t;
+} mock_discoping_t;
 
-bool __wrap_gmap_ext_discoping_new(gmap_ext_discoping_t** discoping, amxo_parser_t* parser);
-void __wrap_gmap_ext_discoping_delete(gmap_ext_discoping_t** discoping);
+bool __wrap_discoping_new(discoping_t** discoping, amxo_parser_t* parser);
+void __wrap_discoping_delete(discoping_t** discoping);
 
-bool __wrap_gmap_ext_discoping_open(gmap_ext_discoping_t* discoping, const char* netdevname, const char* mac, const char* ip);
-bool __wrap_gmap_ext_discoping_close(gmap_ext_discoping_t* discoping, const char* netdevname);
+bool __wrap_discoping_open(discoping_t* discoping, const char* netdevname, const char* mac, const char* ip);
+bool __wrap_discoping_close(discoping_t* discoping, const char* netdevname);
 
-void __wrap_gmap_ext_discoping_set_on_up_cb(gmap_ext_discoping_t* discoping, gmap_ext_discoping_up_cb_t up_cb);
-void __wrap_gmap_ext_discoping_set_on_down_cb(gmap_ext_discoping_t* discoping, gmap_ext_discoping_down_cb_t down_cb);
-void __wrap_gmap_ext_discoping_set_on_collision_cb(gmap_ext_discoping_t* discoping, gmap_ext_discoping_collision_cb_t collision_cb);
+void __wrap_discoping_set_on_up_cb(discoping_t* discoping, discoping_up_cb_t up_cb);
+void __wrap_discoping_set_on_down_cb(discoping_t* discoping, discoping_down_cb_t down_cb);
+void __wrap_discoping_set_on_collision_cb(discoping_t* discoping, discoping_collision_cb_t collision_cb);
 
-void __wrap_gmap_ext_discoping_set_userdata(gmap_ext_discoping_t* discoping, void* userdata);
+void __wrap_discoping_set_userdata(discoping_t* discoping, void* userdata);
 
-void mock_gmap_ext_discoping_assert(mock_gmap_ext_discoping_t* mock, int expected_opencount, int expected_closecount, const char* expected_devname, const char* expected_mac, const char* expected_ip);
+void mock_discoping_assert(mock_discoping_t* mock, int expected_opencount, int expected_closecount, const char* expected_devname, const char* expected_mac, const char* expected_ip);
 
-void __wrap_gmap_ext_discoping_verify(gmap_ext_discoping_t* discoping, const char* ip, const char* mac);
-void mock_gmap_ext_discoping_expect_verify(const char* ip, const char* mac);
+void __wrap_discoping_verify(discoping_t* discoping, const char* ip, const char* mac);
+void mock_discoping_expect_verify(const char* ip, const char* mac);
 
-void __wrap_gmap_ext_discoping_verify_once(gmap_ext_discoping_t* discoping, const char* ip, const char* mac);
-void mock_gmap_ext_discoping_expect_verify_once(const char* ip, const char* mac);
+void __wrap_discoping_verify_once(discoping_t* discoping, const char* ip, const char* mac);
+void mock_discoping_expect_verify_once(const char* ip, const char* mac);
 
-void __wrap_gmap_ext_discoping_mark_seen_network(gmap_ext_discoping_t* discoping, const char* ip, const char* mac);
-void mock_gmap_ext_discoping_expect_mark_seen_network(const char* ip, const char* mac);
+void __wrap_discoping_mark_seen_network(discoping_t* discoping, const char* ip, const char* mac);
+void mock_discoping_expect_mark_seen_network(const char* ip, const char* mac);
 
-void __wrap_gmap_ext_discoping_set_periodic_reverify_enabled(gmap_ext_discoping_t* discoping, const char* ip, bool enabled);
-void mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled(const char* ip, bool enabled);
+void __wrap_discoping_set_periodic_reverify_enabled(discoping_t* discoping, const char* ip, bool enabled);
+void mock_discoping_expect_set_periodic_reverify_enabled(const char* ip, bool enabled);
 
 #endif

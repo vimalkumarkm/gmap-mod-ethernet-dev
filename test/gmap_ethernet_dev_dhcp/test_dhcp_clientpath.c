@@ -82,7 +82,7 @@
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
 #include "../common/mock_gmap.h"
-#include "../common/mock_gmap_ext_discoping.h"
+#include "../common/mock_discoping.h"
 
 void test_gmap_eth_dev_dhcp_clientpath_set__device_existed(UNUSED void** state) {
     // GIVEN nothing

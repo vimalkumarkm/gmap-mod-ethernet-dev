@@ -60,7 +60,7 @@
 **
 ****************************************************************************/
 
-#include "mock_gmap_ext_discoping.h"
+#include "mock_discoping.h"
 
 #include <stdarg.h> // needed for cmocka
 #include <setjmp.h> // needed for cmocka
@@ -72,19 +72,19 @@
 
 #include "test-util.h"
 
-bool __wrap_gmap_ext_discoping_new(gmap_ext_discoping_t** discoping, amxo_parser_t* parser) {
+bool __wrap_discoping_new(discoping_t** discoping, amxo_parser_t* parser) {
     assert_non_null(discoping);
     assert_ptr_equal(parser, get_dummy_parser());
-    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) mock();
+    mock_discoping_t* mock = (mock_discoping_t*) mock();
     assert_null(mock->leak_canary);
     mock->leak_canary = calloc(1, 1);
-    *discoping = (gmap_ext_discoping_t*) mock;
+    *discoping = (discoping_t*) mock;
     return true;
 }
 
-void __wrap_gmap_ext_discoping_delete(gmap_ext_discoping_t** discoping) {
+void __wrap_discoping_delete(discoping_t** discoping) {
     assert_non_null(discoping);
-    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) *discoping;
+    mock_discoping_t* mock = (mock_discoping_t*) *discoping;
     assert_non_null(mock);
     assert_non_null(mock->leak_canary);
     free(mock->leak_canary);
@@ -98,8 +98,8 @@ void __wrap_gmap_ext_discoping_delete(gmap_ext_discoping_t** discoping) {
     *discoping = NULL;
 }
 
-bool __wrap_gmap_ext_discoping_open(gmap_ext_discoping_t* discoping, const char* devname, const char* mac, const char* ip) {
-    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
+bool __wrap_discoping_open(discoping_t* discoping, const char* devname, const char* mac, const char* ip) {
+    mock_discoping_t* mock = (mock_discoping_t*) discoping;
     assert_non_null(mock);
     mock->open_count++;
     assert_null(mock->netdevname);
@@ -114,8 +114,8 @@ bool __wrap_gmap_ext_discoping_open(gmap_ext_discoping_t* discoping, const char*
     return true;
 }
 
-bool __wrap_gmap_ext_discoping_close(gmap_ext_discoping_t* discoping, const char* devname) {
-    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
+bool __wrap_discoping_close(discoping_t* discoping, const char* devname) {
+    mock_discoping_t* mock = (mock_discoping_t*) discoping;
     assert_non_null(mock);
     assert_non_null(devname);
     if(mock->netdevname == NULL) {
@@ -132,31 +132,31 @@ bool __wrap_gmap_ext_discoping_close(gmap_ext_discoping_t* discoping, const char
     return true;
 }
 
-void __wrap_gmap_ext_discoping_set_on_up_cb(gmap_ext_discoping_t* discoping, gmap_ext_discoping_up_cb_t up_cb) {
-    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
+void __wrap_discoping_set_on_up_cb(discoping_t* discoping, discoping_up_cb_t up_cb) {
+    mock_discoping_t* mock = (mock_discoping_t*) discoping;
     assert_non_null(mock);
     mock->up_cb = up_cb;
 }
 
-void __wrap_gmap_ext_discoping_set_on_down_cb(gmap_ext_discoping_t* discoping, gmap_ext_discoping_down_cb_t down_cb) {
-    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
+void __wrap_discoping_set_on_down_cb(discoping_t* discoping, discoping_down_cb_t down_cb) {
+    mock_discoping_t* mock = (mock_discoping_t*) discoping;
     assert_non_null(mock);
     mock->down_cb = down_cb;
 }
 
-void __wrap_gmap_ext_discoping_set_on_collision_cb(gmap_ext_discoping_t* discoping, gmap_ext_discoping_collision_cb_t collision_cb) {
-    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
+void __wrap_discoping_set_on_collision_cb(discoping_t* discoping, discoping_collision_cb_t collision_cb) {
+    mock_discoping_t* mock = (mock_discoping_t*) discoping;
     assert_non_null(mock);
     mock->collision_cb = collision_cb;
 }
 
-void __wrap_gmap_ext_discoping_set_userdata(gmap_ext_discoping_t* discoping, void* userdata) {
-    mock_gmap_ext_discoping_t* mock = (mock_gmap_ext_discoping_t*) discoping;
+void __wrap_discoping_set_userdata(discoping_t* discoping, void* userdata) {
+    mock_discoping_t* mock = (mock_discoping_t*) discoping;
     assert_non_null(mock);
     mock->userdata = userdata;
 }
 
-void mock_gmap_ext_discoping_assert(mock_gmap_ext_discoping_t* mock, int expected_opencount, int expected_closecount, const char* expected_netdevname, const char* expected_mac, const char* expected_ip) {
+void mock_discoping_assert(mock_discoping_t* mock, int expected_opencount, int expected_closecount, const char* expected_netdevname, const char* expected_mac, const char* expected_ip) {
     assert_non_null(mock);
     if(expected_netdevname != NULL) {
         assert_non_null(mock->netdevname);
@@ -176,46 +176,46 @@ void mock_gmap_ext_discoping_assert(mock_gmap_ext_discoping_t* mock, int expecte
     assert_int_equal(expected_closecount, mock->close_count);
 }
 
-void __wrap_gmap_ext_discoping_verify(gmap_ext_discoping_t* discoping, const char* ip, const char* mac) {
+void __wrap_discoping_verify(discoping_t* discoping, const char* ip, const char* mac) {
     assert_non_null(discoping);
     check_expected(ip);
     check_expected(mac);
 }
 
-void mock_gmap_ext_discoping_expect_verify(const char* ip, const char* mac) {
-    expect_string(__wrap_gmap_ext_discoping_verify, ip, ip);
-    expect_check(__wrap_gmap_ext_discoping_verify, mac, test_util_equals_ignorecase, mac);
+void mock_discoping_expect_verify(const char* ip, const char* mac) {
+    expect_string(__wrap_discoping_verify, ip, ip);
+    expect_check(__wrap_discoping_verify, mac, test_util_equals_ignorecase, mac);
 }
 
-void __wrap_gmap_ext_discoping_verify_once(gmap_ext_discoping_t* discoping, const char* ip, const char* mac) {
+void __wrap_discoping_verify_once(discoping_t* discoping, const char* ip, const char* mac) {
     assert_non_null(discoping);
     check_expected(ip);
     check_expected(mac);
 }
 
-void mock_gmap_ext_discoping_expect_verify_once(const char* ip, const char* mac) {
-    expect_string(__wrap_gmap_ext_discoping_verify_once, ip, ip);
-    expect_check(__wrap_gmap_ext_discoping_verify_once, mac, test_util_equals_ignorecase, mac);
+void mock_discoping_expect_verify_once(const char* ip, const char* mac) {
+    expect_string(__wrap_discoping_verify_once, ip, ip);
+    expect_check(__wrap_discoping_verify_once, mac, test_util_equals_ignorecase, mac);
 }
 
-void __wrap_gmap_ext_discoping_mark_seen_network(gmap_ext_discoping_t* discoping, const char* ip, const char* mac) {
+void __wrap_discoping_mark_seen_network(discoping_t* discoping, const char* ip, const char* mac) {
     assert_non_null(discoping);
     check_expected(ip);
     check_expected(mac);
 }
 
-void mock_gmap_ext_discoping_expect_mark_seen_network(const char* ip, const char* mac) {
-    expect_string(__wrap_gmap_ext_discoping_mark_seen_network, ip, ip);
-    expect_check(__wrap_gmap_ext_discoping_mark_seen_network, mac, test_util_equals_ignorecase, mac);
+void mock_discoping_expect_mark_seen_network(const char* ip, const char* mac) {
+    expect_string(__wrap_discoping_mark_seen_network, ip, ip);
+    expect_check(__wrap_discoping_mark_seen_network, mac, test_util_equals_ignorecase, mac);
 }
 
-void __wrap_gmap_ext_discoping_set_periodic_reverify_enabled(gmap_ext_discoping_t* discoping, const char* ip, bool enabled) {
+void __wrap_discoping_set_periodic_reverify_enabled(discoping_t* discoping, const char* ip, bool enabled) {
     assert_non_null(discoping);
     check_expected(ip);
     check_expected(enabled);
 }
 
-void mock_gmap_ext_discoping_expect_set_periodic_reverify_enabled(const char* ip, bool enabled) {
-    expect_string(__wrap_gmap_ext_discoping_set_periodic_reverify_enabled, ip, ip);
-    expect_value(__wrap_gmap_ext_discoping_set_periodic_reverify_enabled, enabled, enabled);
+void mock_discoping_expect_set_periodic_reverify_enabled(const char* ip, bool enabled) {
+    expect_string(__wrap_discoping_set_periodic_reverify_enabled, ip, ip);
+    expect_value(__wrap_discoping_set_periodic_reverify_enabled, enabled, enabled);
 }
