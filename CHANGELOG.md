@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.13.0 - 2023-08-31(09:02:20 +0000)
+
+### Other
+
+- adapt to discoping moved to libdiscoping
+
 ## Release v1.12.0 - 2023-06-15(09:59:26 +0000)
 
 ### Other
