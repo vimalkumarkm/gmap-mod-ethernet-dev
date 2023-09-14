@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.14.0 - 2023-09-14(08:10:31 +0000)
+
+### Other
+
+- Support changing MAC while gmap is running
+
 ## Release v1.13.0 - 2023-08-31(09:02:20 +0000)
 
 ### Other
