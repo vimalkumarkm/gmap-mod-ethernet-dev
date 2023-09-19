@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.14.1) unstable; urgency=medium
+
+  * Use link() instead of setLink()
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 19 Sep 2023 12:57:55 +0000
+
 gmap-mod-ethernet-dev (1.14.0) unstable; urgency=medium
 
   * Support changing MAC while gmap is running

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.14.1 - 2023-09-19(12:57:54 +0000)
+
+### Other
+
+- Use link() instead of setLink()
+
 ## Release v1.14.0 - 2023-09-14(08:10:31 +0000)
 
 ### Other
