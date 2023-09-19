@@ -87,7 +87,7 @@ static void s_try_link_in_gmap(const amxc_var_t* port, const char* device_key) {
     when_str_empty_trace(device_key, exit, ERROR, "EMPTY");
     when_str_empty_trace(port_key, exit, ERROR, "EMPTY");
 
-    ok = gmap_devices_setLink(port_key, device_key, link_type);
+    ok = gmap_devices_link(port_key, device_key, link_type);
     when_false_trace(ok, exit, ERROR, "Failed to link %s<->%s", port_key, device_key);
 
 exit:

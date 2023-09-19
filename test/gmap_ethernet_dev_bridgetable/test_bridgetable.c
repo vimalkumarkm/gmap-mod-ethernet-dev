@@ -132,8 +132,8 @@ static void s_testhelper_create_or_update_device__nonexist_active(const char* po
     s_testhelper_expect_createDeviceOrGetKey(false);
     // EXPECT port found
     test_util_expect_search_port("myPort", port);
-    // EXPECT link set
-    mock_gmap_expect_devices_setLink("myPort", "id1", expect_link_type);
+    // EXPECT device linked to port
+    mock_gmap_expect_devices_link("myPort", "id1", expect_link_type);
     // EXPECT values updated to be consistent with link
     expect_string(__wrap_gmap_device_set, key, "id1");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
@@ -231,9 +231,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(U
     // EXPECT port to be found
     test_util_expect_search_port("myport", eth_port);
     // EXPECT the device to be linked to the port in gmap
-    expect_string(__wrap_gmap_devices_setLink, upper, "myport");
-    expect_string(__wrap_gmap_devices_setLink, lower, "id1");
-    expect_string(__wrap_gmap_devices_setLink, type, "ethernet");
+    mock_gmap_expect_devices_link("myport", "id1", "ethernet");
     // EXPECT the device tags and values to be updated
     expect_string(__wrap_gmap_device_setTag, key, "id1");
     expect_string(__wrap_gmap_device_setTag, tags, "lan edev mac physical");
@@ -270,9 +268,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi(
     // EXPECT port to be found
     test_util_expect_search_port("myport", wifi_port);
     // EXPECT the device to be linked to the port in gmap
-    expect_string(__wrap_gmap_devices_setLink, upper, "myport");
-    expect_string(__wrap_gmap_devices_setLink, lower, "id1");
-    expect_string(__wrap_gmap_devices_setLink, type, "wifi");
+    mock_gmap_expect_devices_link("myport", "id1", "wifi");
     // EXPECT the device tags to be updated
     expect_string(__wrap_gmap_device_setTag, key, "id1");
     expect_string(__wrap_gmap_device_setTag, tags, "lan edev mac physical");
@@ -407,7 +403,7 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     // first device:
     test_util_expect_search_port("gmap-eth2", eth2_gmap);
     s_expect_tag_set("id1", "eth");
-    mock_gmap_expect_devices_setLink("gmap-eth2", "id1", "ethernet");
+    mock_gmap_expect_devices_link("gmap-eth2", "id1", "ethernet");
     expect_string(__wrap_gmap_device_set, key, "id1");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "gmap-eth2",
@@ -418,7 +414,7 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     test_util_expect_search_port("gmap-eth2", eth2_gmap);
     s_expect_tag_set("id2", "lan edev mac physical");
     s_expect_tag_set("id2", "eth");
-    mock_gmap_expect_devices_setLink("gmap-eth2", "id2", "ethernet");
+    mock_gmap_expect_devices_link("gmap-eth2", "id2", "ethernet");
     expect_string(__wrap_gmap_device_set, key, "id2");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "gmap-eth2",
@@ -451,7 +447,7 @@ void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void
     // EXPECT the device to be linked
     test_util_expect_search_port("myport-gmap", myport_gmap);
     s_expect_tag_set("id3", "wifi");
-    mock_gmap_expect_devices_setLink("myport-gmap", "id3", "wifi");
+    mock_gmap_expect_devices_link("myport-gmap", "id3", "wifi");
     expect_string(__wrap_gmap_device_set, key, "id3");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport-gmap",

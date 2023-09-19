@@ -146,11 +146,19 @@ char* __wrap_gmap_devices_findByIp(const char* mac);
 bool __wrap_gmap_device_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 void mock_gmap_expect_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
+
 bool __wrap_gmap_devices_setLink(const char* upper,
                                  const char* lower,
                                  const char* type);
 
 void mock_gmap_expect_devices_setLink(const char* upper, const char* lower, const char* type);
+
+
+bool __wrap_gmap_devices_link(const char* upper,
+                              const char* lower,
+                              const char* type);
+
+void mock_gmap_expect_devices_link(const char* upper, const char* lower, const char* type);
 
 bool __wrap_gmap_devices_unlink(const char* upper,
                                 const char* lower);

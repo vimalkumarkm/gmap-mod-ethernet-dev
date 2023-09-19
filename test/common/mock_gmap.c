@@ -226,6 +226,22 @@ void mock_gmap_expect_devices_setLink(const char* upper, const char* lower, cons
     expect_string(__wrap_gmap_devices_setLink, type, type);
 }
 
+bool __wrap_gmap_devices_link(const char* upper,
+                              const char* lower,
+                              const char* type) {
+    check_expected(upper);
+    check_expected(lower);
+    check_expected(type);
+    return true;
+}
+
+void mock_gmap_expect_devices_link(const char* upper, const char* lower, const char* type) {
+    expect_string(__wrap_gmap_devices_link, upper, upper);
+    expect_string(__wrap_gmap_devices_link, lower, lower);
+    assert_true(type != NULL && (0 == strcmp("ethernet", type) || 0 == strcmp("wifi", type)));
+    expect_string(__wrap_gmap_devices_link, type, type);
+}
+
 bool __wrap_gmap_devices_unlink(const char* upper,
                                 const char* lower) {
     check_expected(upper);
