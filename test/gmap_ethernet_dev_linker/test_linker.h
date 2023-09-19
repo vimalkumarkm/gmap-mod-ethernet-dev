@@ -71,8 +71,8 @@ void test_gmap_eth_dev_linker_link__port_exists(void** state);
 void test_gmap_eth_dev_linker_link__port_exists_and_not_cached(void** state);
 void test_gmap_eth_dev_linker_link__before_and_after_port_appears(void** state);
 void test_gmap_eth_dev_linker_link__automatic_late_link(void** state);
-void test_gmap_eth_dev_linker_unlink__pending(void** state);
-void test_gmap_eth_dev_linker_unlink__was_linked(void** state);
+void test_gmap_eth_dev_linker_make_inactive__pending(void** state);
+void test_gmap_eth_dev_linker_make_inactive__was_linked(void** state);
 
 #ifdef __cplusplus
 }

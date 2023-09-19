@@ -117,7 +117,7 @@ void gmap_eth_dev_bridgetable_create_or_update_device(gmap_eth_dev_bridgetable_t
         gmap_eth_dev_linker_link(bridgetable->linker, NULL, netdev_idx, dev_key);
     } else {
         if(already_existed) {
-            gmap_eth_dev_linker_unlink(bridgetable->linker, netdev_idx, dev_key);
+            gmap_eth_dev_linker_make_inactive(bridgetable->linker, netdev_idx, dev_key);
         }
     }
 exit:

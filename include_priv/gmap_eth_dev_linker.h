@@ -104,10 +104,14 @@ void PRIVATE gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker,
                                       const amxc_var_t* port_fields_cached, uint32_t port_netdev_idx, const char* dev_key);
 
 /**
+ * Consider a device<->port link obsolete.
+ *
+ * This does not actually remove the link in gmap (so the device still shows up in the topology when
+ * navigating the topology from the root node).
  *
  * @param port_netdev_idx: not 0.
  */
-void PRIVATE gmap_eth_dev_linker_unlink(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key);
+void PRIVATE gmap_eth_dev_linker_make_inactive(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key);
 
 #ifdef __cplusplus
 }

@@ -94,14 +94,14 @@ exit:
     return;
 }
 
-static amxc_var_t* s_dev_fields(const amxc_var_t* port, bool active) {
+static amxc_var_t* s_dev_fields(const amxc_var_t* port) {
     amxc_var_t* dev_fields = NULL;
     const char* port_name = "";
     const char* port_key = "";
     amxc_var_new(&dev_fields);
     amxc_var_set_type(dev_fields, AMXC_VAR_ID_HTABLE);
 
-    if(active && (port != NULL)) {
+    if(port != NULL) {
         port_key = GET_CHAR(port, "Key");
         port_name = GET_CHAR(port, "NetDevName");
     }
@@ -180,7 +180,7 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
     extra_tags = s_extra_tags_for_linking(port_fields);
     gmap_device_setTag(dev_key, extra_tags, NULL, gmap_traverse_this);
 
-    dev_fields = s_dev_fields(port_fields, true);
+    dev_fields = s_dev_fields(port_fields);
     gmap_device_set(dev_key, dev_fields);
 
     gmap_device_setActive(dev_key, true, ACTIVE_SOURCE_FROM_NETDEV, ACTIVE_PRIORITY);
@@ -193,30 +193,17 @@ exit:
     return;
 }
 
-void gmap_eth_dev_linker_unlink(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key) {
-    amxc_var_t* port_fields = NULL;
+void gmap_eth_dev_linker_make_inactive(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key) {
     amxc_var_t* dev_fields = NULL;
-    const char* port_key = NULL;
     when_null_trace(linker, exit, ERROR, "NULL");
     when_str_empty_trace(dev_key, exit, ERROR, "EMPTY");
     when_false_trace(port_netdev_idx != 0, exit, ERROR, "Invalid argument");
-
-    port_fields = gmap_eth_dev_util_get_gmap_device_fields(port_netdev_idx);
-    // Note: this can happen legitimately if gmap-mod-self has not populated the port in gmap yet.
-    when_null_trace(port_fields, exit, WARNING, "Unlinking from non-existing port netdevidx=%" PRIu32, port_netdev_idx);
-    port_key = GET_CHAR(port_fields, "Key");
-
-    dev_fields = s_dev_fields(port_fields, false);
-    gmap_device_set(dev_key, dev_fields);
 
     gmap_device_clearTag(dev_key, "wifi eth", NULL, gmap_traverse_this);
 
     gmap_device_setActive(dev_key, false, ACTIVE_SOURCE_FROM_NETDEV, ACTIVE_PRIORITY);
 
-    gmap_devices_unlink(port_key, dev_key);
-
 exit:
-    amxc_var_delete(&port_fields);
     amxc_var_delete(&dev_fields);
     return;
 }

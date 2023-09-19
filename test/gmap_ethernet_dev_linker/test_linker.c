@@ -258,7 +258,7 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
     amxc_var_delete(&gmap_port);
 }
 
-void test_gmap_eth_dev_linker_unlink__pending(UNUSED void** state) {
+void test_gmap_eth_dev_linker_make_inactive__pending(UNUSED void** state) {
     amxc_var_t* empty_list_of_ports;
 
     // GIVEN a linker, no gmap port, and a linker with a pending link
@@ -275,15 +275,17 @@ void test_gmap_eth_dev_linker_unlink__pending(UNUSED void** state) {
     will_return(__wrap_gmap_devices_find, empty_list_of_ports);
     gmap_eth_dev_linker_link(linker, NULL, port_netdev_idx, device_key);
 
-    // EXPECT port to be searched and not found
-    amxc_var_new(&empty_list_of_ports);
-    amxc_var_set_type(empty_list_of_ports, AMXC_VAR_ID_LIST);
-    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
-    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
-    will_return(__wrap_gmap_devices_find, empty_list_of_ports);
+    // EXPECT eth/wifi tag to be removed
+    expect_string(__wrap_gmap_device_clearTag, key, device_key);
+    expect_string(__wrap_gmap_device_clearTag, tags, "wifi eth");
+    expect_value(__wrap_gmap_device_clearTag, expression, NULL);
+    expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
 
-    // WHEN unlinking
-    gmap_eth_dev_linker_unlink(linker, port_netdev_idx, device_key);
+    // EXPECT the device to be set as inactive in gmap
+    mock_gmap_expect_setActive(device_key, false, true);
+
+    // WHEN marking the device as inactive
+    gmap_eth_dev_linker_make_inactive(linker, port_netdev_idx, device_key);
 
     // THEN no link is made when gmap reports that the port exists now
     gmap_port = test_util_create_port("portAppearingLateInGmap", "11:22:33:44:55:66");
@@ -295,9 +297,7 @@ void test_gmap_eth_dev_linker_unlink__pending(UNUSED void** state) {
     amxc_var_delete(&gmap_port);
 }
 
-void test_gmap_eth_dev_linker_unlink__was_linked(UNUSED void** state) {
-    amxc_var_t* list_of_ports;
-
+void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     // GIVEN a linker, a linked gmap port, and a linker
     const char* device_key = "mydevForUnlinking";
     amxc_var_t* gmap_port = test_util_create_port("myport", NULL);
@@ -322,27 +322,8 @@ void test_gmap_eth_dev_linker_unlink__was_linked(UNUSED void** state) {
     // actually link:
     gmap_eth_dev_linker_link(linker, gmap_port, port_netdev_idx, device_key);
 
-    // EXPECT a gmap unlink to happen
-    // find:
-    amxc_var_new(&list_of_ports);
-    amxc_var_set_type(list_of_ports, AMXC_VAR_ID_LIST);
-    amxc_var_add(cstring_t, list_of_ports, device_key);
-    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
-    expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
-    will_return(__wrap_gmap_devices_find, list_of_ports);
-    // get port:
-    expect_string(__wrap_gmap_device_get, key, device_key);
-    will_return(__wrap_gmap_device_get, gmap_port);
-    // update fields in device:
-    expect_string(__wrap_gmap_device_set, key, device_key);
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "",
-        .key2 = "Layer2Interface", .value2string = ""
-    }));
-    // unlink in gmap:
-    expect_string(__wrap_gmap_devices_unlink, upper, "myport");
-    expect_string(__wrap_gmap_devices_unlink, lower, device_key);
-    // set inactive:
+    // EXPECT a gmap unlink to not happen
+    // EXPECT the device to be set inactive
     mock_gmap_expect_setActive("mydevForUnlinking", false, true);
     // remove eth/wifi flag:
     expect_string(__wrap_gmap_device_clearTag, key, "mydevForUnlinking");
@@ -350,8 +331,8 @@ void test_gmap_eth_dev_linker_unlink__was_linked(UNUSED void** state) {
     expect_value(__wrap_gmap_device_clearTag, expression, NULL);
     expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
 
-    // WHEN unlinking
-    gmap_eth_dev_linker_unlink(linker, port_netdev_idx, device_key);
+    // WHEN marking the connection as inactive
+    gmap_eth_dev_linker_make_inactive(linker, port_netdev_idx, device_key);
 
     // cleanup:
     expect_value(__wrap_gmap_query_close, query, &query);

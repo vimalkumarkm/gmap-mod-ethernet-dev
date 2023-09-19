@@ -194,24 +194,11 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(UNU
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     // EXPECT the device's is set as inactive
     mock_gmap_expect_setActive("id1", false, true);
-    // EXPECT the device to become unlinked
-    expect_string(__wrap_gmap_devices_unlink, upper, "myport");
-    expect_string(__wrap_gmap_devices_unlink, lower, "id1");
     // EXPECT eth tag to be removed
     expect_string(__wrap_gmap_device_clearTag, key, "id1");
     expect_string(__wrap_gmap_device_clearTag, tags, "wifi eth");
     expect_value(__wrap_gmap_device_clearTag, expression, NULL);
     expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
-
-    // EXPECT port to be found
-    test_util_expect_search_port("myport", eth_port);
-
-    // EXPECT fields in device to adapt to not have a port anymore:
-    expect_string(__wrap_gmap_device_set, key, "id1");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "",
-        .key2 = "Layer2Interface", .value2string = ""
-    }));
 
     // WHEN calling create_or_update
     gmap_eth_dev_bridgetable_create_or_update_device(bridgetable, MAC_DEVICE, false, 123);
