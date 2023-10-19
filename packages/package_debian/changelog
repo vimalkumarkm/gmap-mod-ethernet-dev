@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.15.1) unstable; urgency=medium
+
+  * Change bridgetable Active priority to 50
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 19 Oct 2023 14:36:17 +0000
+
 gmap-mod-ethernet-dev (1.15.0) unstable; urgency=medium
 
   * Keep link to port on disconnect

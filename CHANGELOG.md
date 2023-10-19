@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.15.1 - 2023-10-19(14:36:16 +0000)
+
+### Other
+
+- Change bridgetable Active priority to 50
+
 ## Release v1.15.0 - 2023-09-19(13:05:25 +0000)
 
 ### Other
