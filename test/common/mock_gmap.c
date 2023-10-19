@@ -291,7 +291,7 @@ void mock_gmap_expect_setActive(const char* expect_key, bool expect_active, bool
     expect_string(__wrap_gmap_device_setActive, key, expect_key);
     expect_value(__wrap_gmap_device_setActive, active, expect_active);
     expect_string(__wrap_gmap_device_setActive, source, "mod-eth-from-netdev");
-    expect_value(__wrap_gmap_device_setActive, priority, 100);
+    expect_value(__wrap_gmap_device_setActive, priority, 50);
 
     will_return(__wrap_gmap_device_setActive, return_value);
 }

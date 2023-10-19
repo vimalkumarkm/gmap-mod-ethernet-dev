@@ -72,7 +72,7 @@
 #include <gmap/gmap.h>
 
 #define ACTIVE_SOURCE_FROM_NETDEV "mod-eth-from-netdev"
-#define ACTIVE_PRIORITY 100
+#define ACTIVE_PRIORITY 50
 
 struct gmap_eth_dev_linker {
     gmap_query_t* query;
