@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.16.0) unstable; urgency=medium
+
+  * [amx][gmap] move non-generic functions out of lib_gmap-client add libgmap-ext dep
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 30 Oct 2023 09:10:09 +0000
+
 gmap-mod-ethernet-dev (1.15.1) unstable; urgency=medium
 
   * Change bridgetable Active priority to 50

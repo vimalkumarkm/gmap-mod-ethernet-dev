@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.16.0 - 2023-10-30(09:10:09 +0000)
+
+### Other
+
+- [amx][gmap] move non-generic functions out of libgmap-client add libgmap-ext dep
+
 ## Release v1.15.1 - 2023-10-19(14:36:16 +0000)
 
 ### Other
