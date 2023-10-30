@@ -92,6 +92,9 @@ void test_gmap_eth_dev__start_stop(void** state) {
     assert_ptr_equal(gmap_eth_dev_get_dm(), dm);
     assert_ptr_equal(gmap_eth_dev_get_parser(), parser);
 
+    expect_any(__wrap_gmap_query_close, query);
+    expect_any(__wrap_gmap_query_close, query);
+
     assert_int_equal(_gmap_eth_dev_main(AMXO_STOP, dm, parser), 0);
     test_teardown(state);
 }

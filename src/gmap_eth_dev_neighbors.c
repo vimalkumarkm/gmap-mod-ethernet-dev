@@ -68,7 +68,7 @@
 
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_device.h>
-#include <gmap/gmap_ipaddress.h>
+#include <gmap/extensions/ip/gmap_ext_ipaddress.h>
 #include <amxc/amxc_htable.h>
 #include <amxc/amxc_variant.h>
 #include <amxd/amxd_path.h>

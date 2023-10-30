@@ -319,8 +319,23 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(UNUSED void** state) {
     amxc_htable_t* macs = NULL;
 
     // GIVEN a port does not exist in netdev (but other ports do)
+    mock_gmap_expect_createDeviceOrGetKey("00:00:00:00:00:01", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical",
+    }));
+    mock_gmap_expect_createDeviceOrGetKey("00:00:00:00:00:02", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+        .will_return_key = "id2",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical",
+    }));
+    test_util_expect_search_port(NULL, NULL);
+    test_util_expect_search_port(NULL, NULL);
     test_util_parse_odl("netdev-dm.odl");
     test_util_parse_odl("netdev-mockdata.odl");
+    test_util_handle_events();
     // non-existing port:
     assert_null(amxd_dm_findf(get_dummy_dm(), "NetDev.Link.2."));
     // existing port:

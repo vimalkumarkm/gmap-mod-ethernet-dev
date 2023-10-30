@@ -72,7 +72,7 @@
 #include <amxb/amxb.h>
 #include <amxd/amxd_path.h>
 #include <gmap/gmap_devices.h>
-#include <gmap/gmap_ipaddress.h>
+#include <gmap/extensions/ip/gmap_ext_ipaddress.h>
 #include <string.h>
 #include <stdlib.h>
 

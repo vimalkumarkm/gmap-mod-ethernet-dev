@@ -65,6 +65,7 @@
 #include <amxc/amxc_macros.h>
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
+#include <gmap/extensions/ip/gmap_ext_ipaddress.h>
 #include <string.h>
 #include <ctype.h>
 

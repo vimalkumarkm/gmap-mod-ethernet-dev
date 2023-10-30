@@ -75,10 +75,10 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path__null_left_part, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path__null_right_part, NULL, NULL),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path__null_parts, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__normal, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__notFound, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get, test_setup, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find, test_setup, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__normal, test_setup, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__notFound, test_setup, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get, test_setup, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find, test_setup, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_str_starts_with, NULL, NULL),
     };
 

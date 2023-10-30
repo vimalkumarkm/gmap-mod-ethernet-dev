@@ -62,18 +62,20 @@
 
 #include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev_includes.h"
-#include <gmap/gmap_ipquery.h>
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
+#include <gmap/extensions/ip/gmap_ext_ipaddress.h>
+
+#include <gmap/gmap_main.h>
+#include <gmap/gmap_devices_flags.h>
 #include <discoping/discoping.h>
 #include <gmap/gmap_query.h>
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_device.h>
+
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 #include <malloc.h>
 #include <amxb/amxb_subscribe.h>
-#include <gmap/gmap_main.h>
-#include <gmap/gmap_devices_flags.h>
-#include <gmap/gmap_ipaddress.h>
+
 #include <arpa/inet.h>
 #include <string.h>
 #include <inttypes.h>
@@ -90,8 +92,7 @@
 
 struct gmap_eth_dev_discoping {
     discoping_t* lib_discoping;
-    gmap_ipquery_t* ipquery_ipv4;
-    gmap_ipquery_t* ipquery_ipv6;
+    gmap_query_t* ipquery;
     gmap_query_t* macquery;
 };
 
@@ -178,22 +179,20 @@ exit:
     return;
 }
 
-/** @implements gmap_ipquery_cb_t */
-static void s_on_bridge_ip_add_or_remove(const char* dev_key,
-                                         const char* ip,
-                                         UNUSED bool ip_exists,
-                                         void* const userdata) {
-    gmap_eth_dev_discoping_t* discoping = (gmap_eth_dev_discoping_t*) userdata;
-    amxc_var_t* dev_fields_in_list = NULL;
+/** @implements gmap_query_cb_t */
+static void s_on_bridge_ip_add_or_remove(gmap_query_t* query, const char* dev_key, amxc_var_t* dev_fields, UNUSED gmap_query_action_t action) {
+    gmap_eth_dev_discoping_t* discoping = NULL;
+
+    when_null_trace(query, exit, ERROR, "NULL argument");
     when_null_trace(dev_key, exit, ERROR, "NULL argument");
-    when_null_trace(ip, exit, ERROR, "NULL argument");
+    when_null_trace(dev_fields, exit, ERROR, "NULL argument");
+
+    discoping = (gmap_eth_dev_discoping_t*) query->data;
     when_null_trace(discoping, exit, ERROR, "NULL argument");
 
-    dev_fields_in_list = gmap_device_get(dev_key, GMAP_NO_ACTIONS);
-    s_open_new_and_close_old_sockets(discoping, dev_key, amxc_var_get_first(dev_fields_in_list));
+    s_open_new_and_close_old_sockets(discoping, dev_key, dev_fields);
 
 exit:
-    amxc_var_delete(&dev_fields_in_list);
     return;
 }
 
@@ -237,7 +236,7 @@ error:
 
 const char* gmap_eth_dev_discoping_ip_disco_source(uint32_t family, const char* dev_ip) {
     return s_is_ip_address_auto(family, dev_ip) ? GMAP_DISCOVERY_SOURCE_IP_AUTO
-            : GMAP_DISCOVERY_SOURCE_IP_STATIC;
+           : GMAP_DISCOVERY_SOURCE_IP_STATIC;
 }
 
 /**
@@ -349,6 +348,10 @@ exit:
 }
 
 void gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parser_t* parser) {
+    amxc_string_t expr;
+
+    amxc_string_init(&expr, 0);
+
     when_null_trace(discoping, error, ERROR, "NULL argument");
     when_null_trace(parser, error, ERROR, "NULL argument parser");
     *discoping = (gmap_eth_dev_discoping_t*) calloc(1, sizeof(gmap_eth_dev_discoping_t));
@@ -361,25 +364,23 @@ void gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parse
     discoping_set_on_down_cb((*discoping)->lib_discoping, s_on_arp_down);
     discoping_set_on_collision_cb((*discoping)->lib_discoping, s_on_arp_collision);
 
-    // Note: when gmap_query_open adds support for talking about IP adresess, then the following
-    //       two queries can be merged into one.
-
     (*discoping)->macquery = gmap_query_open_ext("bridge mac interface lan && .PhysAddress != '' && .NetDevName != ''", "eth_dev_bridge_mac", s_on_bridge_mac_change, *discoping);
     if((*discoping)->macquery == NULL) {
         SAH_TRACEZ_ERROR(ME, "Error initializing MAC query");
     }
 
-    gmap_ipquery_new(&(*discoping)->ipquery_ipv4, AF_INET, "bridge", "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *discoping);
-    if((*discoping)->ipquery_ipv4 == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Error initializing ipquery for ipv4");
+    amxc_string_setf(&expr, "bridge && (%s || %s)", gmap_ip_family_id2string(AF_INET), gmap_ip_family_id2string(AF_INET6));
+
+    (*discoping)->ipquery = gmap_query_open_ext(amxc_string_get(&expr, 0), "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *discoping);
+    if((*discoping)->ipquery == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Error initializing a ip query");
     }
-    gmap_ipquery_new(&(*discoping)->ipquery_ipv6, AF_INET6, "bridge", "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *discoping);
-    if((*discoping)->ipquery_ipv4 == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Error initializing ipquery for ipv4");
-    }
+
+    amxc_string_clean(&expr);
 
     return;
 error:
+    amxc_string_clean(&expr);
     gmap_eth_dev_discoping_delete(discoping);
 }
 
@@ -389,8 +390,8 @@ void gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping) {
     }
 
     discoping_delete(&(*discoping)->lib_discoping);
-    gmap_ipquery_delete(&(*discoping)->ipquery_ipv4);
-    gmap_ipquery_delete(&(*discoping)->ipquery_ipv6);
+    gmap_query_close((*discoping)->macquery);
+    gmap_query_close((*discoping)->ipquery);
     free(*discoping);
     *discoping = NULL;
 }

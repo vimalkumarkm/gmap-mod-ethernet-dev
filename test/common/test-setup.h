@@ -76,6 +76,7 @@ int test_setup(UNUSED void** state);
 int test_setup_without_component_init(void** state);
 void test_setup_component_init(UNUSED void** state);
 int test_teardown(UNUSED void** state);
+int test_teardown_query(UNUSED void** state);
 amxd_dm_t* get_dummy_dm(void);
 amxo_parser_t* get_dummy_parser(void);
 amxb_bus_ctx_t* get_dummy_bus_ctx(void);

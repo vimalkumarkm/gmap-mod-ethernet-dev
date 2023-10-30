@@ -1,0 +1,8 @@
+
+%populate {
+    object Devices.Device.bridge1.IPv4Address {
+        object '1' {
+            parameter Address = "192.168.1.2";
+        }
+    }
+}

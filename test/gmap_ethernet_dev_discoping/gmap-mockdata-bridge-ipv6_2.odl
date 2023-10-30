@@ -1,0 +1,8 @@
+
+%populate {
+    object Devices.Device.bridge1.IPv6Address {
+        object '1' {
+            parameter Address = "2a02:1802:94:43c0::2";
+        }
+    }
+}

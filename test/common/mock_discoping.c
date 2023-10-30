@@ -293,6 +293,11 @@ void mock_discoping_assert_log(mock_discoping_t* mock_ext_discoping,
     const char* ip = GET_CHAR(log_entry, "ip");
     const char* netdev_name = GET_CHAR(log_entry, "netdev_name");
 
+    when_null(type, error);
+    when_null(mac, error);
+    when_null(ip, error);
+    when_null(netdev_name, error);
+
     bool ok = 0 == strcmp(type, expected_type) && 0 == strcmp(mac, expected_mac) && 0 == strcmp(ip, expected_ip) && 0 == strcmp(netdev_name, expected_netdev_name);
     if(!ok) {
         amxc_var_dump(&mock_ext_discoping->log, 0);
@@ -302,4 +307,9 @@ void mock_discoping_assert_log(mock_discoping_t* mock_ext_discoping,
     assert_string_equal(GET_CHAR(log_entry, "mac"), expected_mac);
     assert_string_equal(GET_CHAR(log_entry, "ip"), expected_ip);
     assert_string_equal(GET_CHAR(log_entry, "netdev_name"), expected_netdev_name);
+
+    return;
+
+error:
+    assert_false(true);
 }

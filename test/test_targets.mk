@@ -3,6 +3,7 @@ SHELL:=/bin/bash
 all: $(TARGET)
 
 VALGRIND?=valgrind --leak-check=full --exit-on-first-error=yes --error-exitcode=1
+GDB ?= gdb --args
 
 run: $(TARGET)
 	set -o pipefail; $(VALGRIND) ./$< 2>&1 | tee -a $(OBJDIR)/unit_test_results.txt;
