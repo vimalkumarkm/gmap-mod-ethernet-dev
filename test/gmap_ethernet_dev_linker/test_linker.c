@@ -168,6 +168,8 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** 
     expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
     will_return(__wrap_gmap_devices_find, empty_list_of_ports);
+    // EXPECT linking happens regarless of port not being found
+    mock_gmap_expect_setActive("mydev", true, true);
 
     // WHEN linking the device with the non-existing port
     gmap_eth_dev_linker_link(linker, gmap_port, port_netdev_idx, device_key);
@@ -216,6 +218,9 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
     expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 2");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
     will_return(__wrap_gmap_devices_find, empty_list_of_ports);
+    // EXPECT linking happens regarless of port not being found
+    mock_gmap_expect_setActive("mydev", true, true);
+
 
     // WHEN linking the device with the non-existing port
     gmap_eth_dev_linker_link(linker, gmap_port, port_netdev_idx, device_key);
@@ -273,6 +278,7 @@ void test_gmap_eth_dev_linker_make_inactive__pending(UNUSED void** state) {
     expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
     will_return(__wrap_gmap_devices_find, empty_list_of_ports);
+    mock_gmap_expect_setActive("mydev", true, true);
     gmap_eth_dev_linker_link(linker, NULL, port_netdev_idx, device_key);
 
     // EXPECT eth/wifi tag to be removed
@@ -338,4 +344,43 @@ void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     expect_value(__wrap_gmap_query_close, query, &query);
     gmap_eth_dev_linker_delete(&linker);
     amxc_var_delete(&gmap_port);
+}
+
+static void s_testhelper_link_type_for_port(const char* tags, const char* expected_link_type) {
+    amxc_var_t port;
+    amxc_var_init(&port);
+    amxc_var_set_type(&port, AMXC_VAR_ID_HTABLE);
+    if(tags != NULL) {
+        amxc_var_add_key(ssv_string_t, &port, "Tags", tags);
+    }
+
+    const char* actual_link_type = gmap_eth_dev_linker_link_type_for_port(&port);
+
+    if(expected_link_type == NULL) {
+        assert_null(actual_link_type);
+    } else {
+        assert_string_equal(expected_link_type, actual_link_type);
+    }
+
+    amxc_var_clean(&port);
+}
+
+void test_gmap_eth_dev_linker_link_type_for_port(UNUSED void** state) {
+    // Normal cases:
+    s_testhelper_link_type_for_port("self lan protected mac eth interface", "ethernet");
+    s_testhelper_link_type_for_port("self lan protected mac wifi interface", "wifi");
+
+    // Case: no other tags
+    s_testhelper_link_type_for_port("eth", "ethernet");
+    s_testhelper_link_type_for_port("wifi", "wifi");
+
+    // Case: no tags
+    s_testhelper_link_type_for_port("", NULL);
+    s_testhelper_link_type_for_port(NULL, NULL);
+
+    // Case: tag substring of other tag
+    s_testhelper_link_type_for_port("self lan protected mac eth_wifi interface", NULL);
+    s_testhelper_link_type_for_port("self lan protected mac wifi_eth interface", NULL);
+    s_testhelper_link_type_for_port("self lan protected mac wifi_eth eth_wifi wifi wifi_eth eth_wifi ", "wifi");
+    s_testhelper_link_type_for_port("self lan protected mac wifi_eth eth_wifi eth wifi_eth eth_wifi", "ethernet");
 }

@@ -133,6 +133,9 @@ amxc_var_t* test_util_create_port(const char* port_key, const char* bssid) {
     amxc_var_add_key(cstring_t, port, "NetDevName", "someNetDevName");
     if(bssid) {
         amxc_var_add_key(cstring_t, port, "BSSID", bssid);
+        amxc_var_add_key(ssv_string_t, port, "Tags", "self lan protected mac wifi interface");
+    } else {
+        amxc_var_add_key(ssv_string_t, port, "Tags", "self lan protected mac eth interface");
     }
     return port;
 }

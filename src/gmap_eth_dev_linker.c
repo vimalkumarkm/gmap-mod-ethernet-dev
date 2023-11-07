@@ -70,6 +70,7 @@
 #include <debug/sahtrace_macros.h>
 #include <stdbool.h>
 #include <gmap/gmap.h>
+#include <string.h>
 
 #define ACTIVE_SOURCE_FROM_NETDEV "mod-eth-from-netdev"
 #define ACTIVE_PRIORITY 50
@@ -78,10 +79,42 @@ struct gmap_eth_dev_linker {
     gmap_query_t* query;
 };
 
+const char* gmap_eth_dev_linker_link_type_for_port(const amxc_var_t* port) {
+    const char* link_type = NULL;
+    ssv_string_t tags_ssv = NULL;
+    amxc_string_t tags_str;
+    amxc_var_t tags_list;
+    amxc_string_split_status_t status = AMXC_ERROR_STRING_SPLIT_INVALID_INPUT;
+    amxc_string_init(&tags_str, 32);
+    amxc_var_init(&tags_list);
+
+    tags_ssv = amxc_var_dyncast(ssv_string_t, GET_ARG(port, "Tags"));
+    amxc_string_set(&tags_str, tags_ssv);
+    status = amxc_string_ssv_to_var(&tags_str, &tags_list, NULL);
+    when_failed_trace(status, exit, ERROR, "Error parsing tags %s", tags_ssv);
+    amxc_var_for_each(tag_var, &tags_list) {
+        const char* tag = amxc_var_constcast(cstring_t, tag_var);
+        when_null_trace(tag, exit, ERROR, "NULL tag");
+        if(0 == strcmp(tag, "eth")) {
+            link_type = "ethernet";
+            goto exit;
+        } else if(0 == strcmp(tag, "wifi")) {
+            link_type = "wifi";
+            goto exit;
+        }
+    }
+    SAH_TRACEZ_ERROR(ME, "Port neither wifi nor ethernet. Tags='%s'", tags_ssv);
+
+exit:
+    free(tags_ssv);
+    amxc_string_clean(&tags_str);
+    amxc_var_clean(&tags_list);
+    return link_type;
+}
+
 static void s_try_link_in_gmap(const amxc_var_t* port, const char* device_key) {
     const char* const port_key = GET_CHAR(port, "Key");
-    const bool port_is_wifi = amxc_var_get_key(port, "BSSID", AMXC_VAR_FLAG_DEFAULT) != NULL;
-    const char* link_type = port_is_wifi ? "wifi" : "ethernet";
+    const char* link_type = gmap_eth_dev_linker_link_type_for_port(port);
     bool ok = false;
     when_null_trace(port, exit, ERROR, "NULL");
     when_str_empty_trace(device_key, exit, ERROR, "EMPTY");
@@ -167,6 +200,10 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
     when_str_empty_trace(dev_key, exit, ERROR, "EMPTY");
     when_false_trace(port_netdev_idx != 0, exit, ERROR, "Invalid argument");
 
+    // Do setActive regardless of linking, such that in case of problems with linking,
+    // this does not propagate to also having problems with Active.
+    gmap_device_setActive(dev_key, true, ACTIVE_SOURCE_FROM_NETDEV, ACTIVE_PRIORITY);
+
     if(port_fields_cached != NULL) {
         port_fields = port_fields_cached;
     } else {
@@ -182,8 +219,6 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
 
     dev_fields = s_dev_fields(port_fields);
     gmap_device_set(dev_key, dev_fields);
-
-    gmap_device_setActive(dev_key, true, ACTIVE_SOURCE_FROM_NETDEV, ACTIVE_PRIORITY);
 
     s_try_link_in_gmap(port_fields, dev_key);
 

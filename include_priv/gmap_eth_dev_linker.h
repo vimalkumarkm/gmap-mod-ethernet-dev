@@ -113,6 +113,8 @@ void PRIVATE gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker,
  */
 void PRIVATE gmap_eth_dev_linker_make_inactive(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key);
 
+const char* PRIVATE gmap_eth_dev_linker_link_type_for_port(const amxc_var_t* port);
+
 #ifdef __cplusplus
 }
 #endif

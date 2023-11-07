@@ -162,7 +162,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_eth(
 }
 
 void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_portnonexist(UNUSED void** state) {
-    // GIVEN a b ridgetable and no port
+    // GIVEN a bridgetable and no port
     gmap_eth_dev_bridgetable_t* bridgetable = s_testhelper_new_bridgetable();
 
     // EXPECT device does not exist yet and is created
@@ -172,6 +172,8 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_port
     // EXPECT no link set
     // EXPECT no values updated to be consistent with link
     // EXPECT no "wifi" tag set
+    // EXPECT set active
+    mock_gmap_expect_setActive("id1", true, true);
 
     // WHEN the device is created and activated
     gmap_eth_dev_bridgetable_create_or_update_device(bridgetable, MAC_DEVICE, true, 123);
@@ -331,6 +333,8 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(UNUSED void** state) {
         .will_return_success = true,
         .expected_tags = "lan edev mac physical",
     }));
+    mock_gmap_expect_setActive("id1", true, true);
+    mock_gmap_expect_setActive("id2", true, true);
     test_util_expect_search_port(NULL, NULL);
     test_util_expect_search_port(NULL, NULL);
     test_util_parse_odl("netdev-dm.odl");
