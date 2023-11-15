@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.16.1 - 2023-11-15(16:56:13 +0000)
+
+### Other
+
+- Support wifi devices + also update Active on link error
+
 ## Release v1.16.0 - 2023-10-30(09:10:09 +0000)
 
 ### Other
