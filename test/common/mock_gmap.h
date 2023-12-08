@@ -88,6 +88,11 @@ typedef struct {
     const char* expected_discovery_source;
 } mock_gmap_devices_createDeviceOrGetKey_mockdata_t;
 
+typedef struct {
+    const char* wait_for_bridges_ipv4;
+    const char* wait_for_bridges_ipv6;
+} mock_gmap_devices_wait_for_bridges_config_t;
+
 /**
  *
  * `mock()` value is copied and must be of type @ref amxc_var_t of type @ref AMXC_VAR_ID_HTABLE.
@@ -205,6 +210,8 @@ amxd_status_t __wrap_gmap_ip_device_get_address(const char* key, uint32_t family
  */
 void mock_gmap_expect_ip_device_get_address(const char* key, uint32_t family,
                                             const char* address, amxc_var_t* ret_object);
+
+amxc_var_t* __wrap_gmap_config_get(const char* module, const char* option);
 
 #ifdef __cplusplus
 }

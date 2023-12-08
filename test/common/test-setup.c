@@ -72,12 +72,16 @@
 #include "test-util.h"
 #include "gmap_eth_dev.h"
 #include "mock_discoping.h"
+#include "mock_gmap.h"
 
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 mock_discoping_t mock_ext_discoping;
+static mock_gmap_devices_wait_for_bridges_config_t config_wait_for_no_bridges = {
+    .wait_for_bridges_ipv4 = "", .wait_for_bridges_ipv6 = ""
+};
 
 amxd_dm_t* get_dummy_dm(void) {
     return &dm;
@@ -116,6 +120,8 @@ int test_setup_without_component_init(UNUSED void** main) {
 }
 
 void test_setup_component_init(UNUSED void** state) {
+    will_return_maybe(__wrap_gmap_config_get, &config_wait_for_no_bridges);
+
     will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, NULL);

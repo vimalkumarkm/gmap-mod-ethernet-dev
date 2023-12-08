@@ -89,8 +89,6 @@ void test_gmap_eth_dev__start_stop(void** state) {
 
     // THEN globals that we unfortunately are still stuck with are correct
     assert_ptr_equal(gmap_eth_dev_get_ctx_netdev(), bus_ctx);
-    assert_ptr_equal(gmap_eth_dev_get_dm(), dm);
-    assert_ptr_equal(gmap_eth_dev_get_parser(), parser);
 
     expect_any(__wrap_gmap_query_close, query);
 

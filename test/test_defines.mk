@@ -1,7 +1,8 @@
 MACHINE = $(shell $(CC) -dumpmachine)
 
 SRCDIR = $(realpath ../../src)
-OBJDIR = $(realpath ../../output/$(MACHINE)/coverage)
+# for OBJDIR no `$(realpath something)` since it does not always exist yet initially.
+OBJDIR = ../../output/$(MACHINE)/coverage
 INCDIR = $(realpath ../../include ../../include_priv)
 MOCK_SRCDIR = $(realpath ../common/)
 
@@ -24,7 +25,7 @@ LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 
 WRAP_FUNC=-Wl,--wrap=
 
-MOCK_WRAP = gmap_devices_setLink \
+MOCK_WRAP+= gmap_devices_setLink \
             gmap_devices_link \
             gmap_devices_unlink \
             gmap_devices_createDevice \
@@ -46,6 +47,7 @@ MOCK_WRAP = gmap_devices_setLink \
             gmap_device_setActive \
             gmap_device_clearTag \
             gmap_device_setName \
+            gmap_config_get \
 			amxb_be_who_has \
             discoping_new \
             discoping_delete \

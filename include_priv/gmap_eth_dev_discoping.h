@@ -91,6 +91,7 @@ extern "C"
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
+#include "gmap_eth_dev_bridgesseen.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <amxp/amxp.h>
@@ -114,6 +115,8 @@ const char* PRIVATE gmap_eth_dev_discoping_ip_disco_source(uint32_t family, cons
 void PRIVATE gmap_eth_dev_discoping_set_periodic_reverify_enabled(gmap_eth_dev_discoping_t* discoping, const char* ip, bool enabled);
 
 void PRIVATE gmap_eth_dev_discoping_mark_seen_network(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
+
+gmap_eth_dev_bridgesseen_t* PRIVATE gmap_eth_dev_discoping_bridgesseen(gmap_eth_dev_discoping_t* discoping);
 
 #ifdef __cplusplus
 }

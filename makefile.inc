@@ -42,4 +42,3 @@ INITDIR ?= /etc/init.d
 ACLDIR ?= /etc/acl
 DOCDIR ?= $(PREFIX)share/doc/gmap-mod-ethernet-dev
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
-

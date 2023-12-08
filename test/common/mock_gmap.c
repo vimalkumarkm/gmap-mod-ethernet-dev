@@ -74,7 +74,7 @@
 #include <unistd.h>
 #include <malloc.h>
 #include "test-util.h"
-
+#include "gmap_eth_dev_bridgesseen.h"
 
 amxc_var_t* __wrap_gmap_device_get(const char* key,
                                    UNUSED uint32_t flags) {
@@ -406,4 +406,27 @@ void mock_gmap_expect_ip_device_get_address(const char* key, uint32_t family,
     expect_value(__wrap_gmap_ip_device_get_address, family, family);
     expect_string(__wrap_gmap_ip_device_get_address, address, address);
     will_return(__wrap_gmap_ip_device_get_address, ret_object);
+}
+
+amxc_var_t* __wrap_gmap_config_get(const char* module, const char* option) {
+    assert_string_equal(module, GMAP_CONFIG_MODULE_NAME);
+
+    mock_gmap_devices_wait_for_bridges_config_t* config = (mock_gmap_devices_wait_for_bridges_config_t*) mock();
+    assert_non_null(option);
+    const char* bridges = NULL;
+    if(0 == strcmp(option, GMAP_CONFIG_BRIDGES_PREFIX "ipv4")) {
+        bridges = config->wait_for_bridges_ipv4;
+    } else if(0 == strcmp(option, GMAP_CONFIG_BRIDGES_PREFIX "ipv6")) {
+        bridges = config->wait_for_bridges_ipv6;
+    } else {
+        fail();
+    }
+
+    amxc_var_t* list_of_csv = NULL;
+    amxc_var_new(&list_of_csv);
+    // Confusingly, gmap_config_get does not return the value,
+    // but a list with first element the value, so do that here too:
+    amxc_var_set_type(list_of_csv, AMXC_VAR_ID_LIST);
+    amxc_var_add(cstring_t, list_of_csv, bridges);
+    return list_of_csv;
 }

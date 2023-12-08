@@ -75,10 +75,9 @@ extern "C" {
 #include <amxb/amxb_types.h>
 
 int PRIVATE gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser);
+void PRIVATE gmap_eth_dev_init_after_bridges(void);
 void PRIVATE gmap_eth_dev_cleanup(void);
 
-amxd_dm_t* PRIVATE gmap_eth_dev_get_dm(void);
-amxo_parser_t* PRIVATE gmap_eth_dev_get_parser(void);
 amxb_bus_ctx_t* PRIVATE gmap_eth_dev_get_ctx_dhcp(void);
 amxb_bus_ctx_t* PRIVATE gmap_eth_dev_get_ctx_netdev(void);
 

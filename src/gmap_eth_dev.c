@@ -93,6 +93,7 @@ typedef struct {
     amxo_parser_t* parser;          /** the odl parser */
     amxb_bus_ctx_t* ctx_dhcp;
     amxb_bus_ctx_t* ctx_netdev;
+    gmap_eth_dev_bridgesseen_t* bridgesseen;
     gmap_eth_dev_bridgetable_t* bridgetable;
     gmap_eth_dev_dhcp_reader_t* dhcp;
     gmap_eth_dev_neighbors_t* neighbors;
@@ -100,6 +101,16 @@ typedef struct {
 } gmap_eth_dev_t;
 
 static gmap_eth_dev_t gmap_eth_dev;
+
+void gmap_eth_dev_init_after_bridges(void) {
+    when_null_trace(gmap_eth_dev.ctx_dhcp, exit, ERROR, "Init after bridges before gmap_eth_dev_init");
+    when_false_trace(gmap_eth_dev.dhcp == NULL, exit, ERROR, "Double init after bridges");
+    gmap_eth_dev_dhcp_reader_new(&gmap_eth_dev.dhcp, gmap_eth_dev.discoping);
+    gmap_eth_dev_neighbors_new(&gmap_eth_dev.neighbors, gmap_eth_dev.discoping);
+    gmap_eth_dev_bridgetable_new(&gmap_eth_dev.bridgetable);
+exit:
+    return;
+}
 
 int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = -1;
@@ -139,9 +150,8 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
 
     gmap_client_init(ctx_gmap);
     gmap_eth_dev_discoping_new(&gmap_eth_dev.discoping, parser);
-    gmap_eth_dev_dhcp_reader_new(&gmap_eth_dev.dhcp, gmap_eth_dev.discoping);
-    gmap_eth_dev_neighbors_new(&gmap_eth_dev.neighbors, gmap_eth_dev.discoping);
-    gmap_eth_dev_bridgetable_new(&gmap_eth_dev.bridgetable);
+    // In case of no bridges configured to wait for, we still want the rest to continue:
+    gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(gmap_eth_dev_discoping_bridgesseen(gmap_eth_dev.discoping));
 
     retval = 0;
 
@@ -158,14 +168,6 @@ void gmap_eth_dev_cleanup(void) {
     gmap_eth_dev.ctx_dhcp = NULL;
     gmap_eth_dev.gmap_eth_dev_dm = NULL;
     gmap_eth_dev.parser = NULL;
-}
-
-amxd_dm_t* gmap_eth_dev_get_dm(void) {
-    return gmap_eth_dev.gmap_eth_dev_dm;
-}
-
-amxo_parser_t* gmap_eth_dev_get_parser(void) {
-    return gmap_eth_dev.parser;
 }
 
 amxb_bus_ctx_t* gmap_eth_dev_get_ctx_dhcp(void) {

@@ -62,6 +62,7 @@
 
 #include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev_includes.h"
+#include "gmap_eth_dev_bridgesseen.h"
 #include <gmap/extensions/ip/gmap_ext_ipaddress.h>
 
 #include <gmap/gmap_main.h>
@@ -92,8 +93,17 @@
 
 struct gmap_eth_dev_discoping {
     discoping_t* lib_discoping;
+
+    /**
+     *
+     * Note: we must keep this query open ever after we've seen all bridges (see `bridges_seen`),
+     * because we can still get notifications from this query when the bridge changes IP or MAC.
+     */
     gmap_query_t* bridge_query;
+
+    gmap_eth_dev_bridgesseen_t* bridgesseen;
 };
+
 
 /** @param ips: list of hashmaps with key "Address". */
 static bool s_ips_contain(amxc_var_t* ips, const char* ip) {
@@ -167,9 +177,14 @@ static void s_open_new_and_close_old_sockets(gmap_eth_dev_discoping_t* discoping
     // Note: `ips` can be an empty list because mac can be synced before ip ever was synced.
     amxc_var_for_each(ip_var, &ips) {
         const char* ip = GET_CHAR(ip_var, "Address");
-        // Note: this is a no-op if the socket is already open.
         SAH_TRACEZ_INFO(ME, "Open socket if not opened yet: %s %s %s", netdev_name, mac, ip);
+        // Note: this is a no-op if the socket is already open.
         discoping_open(discoping->lib_discoping, netdev_name, mac, ip);
+
+        // Note: do this regardless of whether the socket opened successfully,
+        // otherwise the "continue startup after all bridges were seen" will block on that one
+        // socket failed to open.
+        gmap_eth_dev_bridgesseen_mark_seen(discoping->bridgesseen, dev_key, ip);
     }
 
 exit:
@@ -340,6 +355,9 @@ void gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parse
     *discoping = (gmap_eth_dev_discoping_t*) calloc(1, sizeof(gmap_eth_dev_discoping_t));
     when_null_trace(*discoping, error, ERROR, "Out of mem");
 
+
+    gmap_eth_dev_bridgesseen_new(&(*discoping)->bridgesseen);
+    when_null_trace((*discoping)->bridgesseen, error, ERROR, "Error initializing bridgesseen");
     discoping_new(&(*discoping)->lib_discoping, parser);
     when_null_trace((*discoping)->lib_discoping, error, ERROR, "Error initializing discoping");
     discoping_set_userdata((*discoping)->lib_discoping, *discoping);
@@ -369,6 +387,7 @@ void gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping) {
 
     discoping_delete(&(*discoping)->lib_discoping);
     gmap_query_close((*discoping)->bridge_query);
+    gmap_eth_dev_bridgesseen_delete(&(*discoping)->bridgesseen);
     free(*discoping);
     *discoping = NULL;
 }
@@ -416,4 +435,12 @@ void gmap_eth_dev_discoping_mark_seen_network(gmap_eth_dev_discoping_t* discopin
     discoping_mark_seen_network(discoping->lib_discoping, ip, mac);
 exit:
     return;
+}
+
+gmap_eth_dev_bridgesseen_t* gmap_eth_dev_discoping_bridgesseen(gmap_eth_dev_discoping_t* discoping) {
+    when_null_trace(discoping, error, ERROR, "NULL argument");
+    return discoping->bridgesseen;
+
+error:
+    return NULL;
 }

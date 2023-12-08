@@ -84,8 +84,14 @@
 #include "test_discoping.h"
 #include "../common/mock_discoping.h"
 
+static mock_gmap_devices_wait_for_bridges_config_t config_struct_wait_for_no_bridges = {
+    .wait_for_bridges_ipv4 = "",
+    .wait_for_bridges_ipv6 = "config"
+};
+
 static gmap_eth_dev_discoping_t* s_testhelper_new_discoping(gmap_query_t* query_macip) {
     gmap_eth_dev_discoping_t* discoping = NULL;
+    will_return_maybe(__wrap_gmap_config_get, &config_struct_wait_for_no_bridges);
     expect_string(__wrap_gmap_query_open_ext, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
     will_return(__wrap_gmap_query_open_ext, query_macip);
     gmap_eth_dev_discoping_new(&discoping, get_dummy_parser());
@@ -107,7 +113,6 @@ static amxc_var_t* s_retval_of_gmap_get(const char* key, const char* netdev_name
 static gmap_eth_dev_discoping_t* s_testhelper_new_discoping_ext(gmap_query_t* query_macip,
                                                                 mock_discoping_t* mock_ext_discoping, bool has_mac) {
     gmap_eth_dev_discoping_t* discoping = NULL;
-
     will_return(__wrap_discoping_new, mock_ext_discoping);
     gmap_client_init(get_dummy_bus_ctx());
     discoping = s_testhelper_new_discoping(query_macip);
