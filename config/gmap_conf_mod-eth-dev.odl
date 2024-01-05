@@ -8,7 +8,13 @@
                  * WaitForBridges-ipv6 list have an ipv6 address and a MAC.
                  * 
                  * Actions such as verifying whether an IP is reachable on a bridge, can only start
-                 * afting we know which bridges exist.
+                 * after we know which bridges exist.
+                 *
+                 * An element in this list is the name of the bridge. The name of the bridge is the
+                 * value of the Alias parameter of the corresponding gmap bridge device instance
+                 * (i.e. the value of Devices.Device.i.Alias). This is the same as the value of the
+                 * Alias parameter of the corresponding NetModel bridge instance
+                 * (i.e. the value of NetModel.Intf.i.Alias).
                  *
                  * @version 1.0
                  */
