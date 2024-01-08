@@ -123,8 +123,6 @@ void test_setup_component_init(UNUSED void** state) {
 
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, NULL);
-    expect_any(__wrap_gmap_query_open_ext, expression);
-    will_return(__wrap_gmap_query_open_ext, NULL);
 
     assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));
 
@@ -151,7 +149,6 @@ int test_teardown(UNUSED void** state) {
 }
 
 int test_teardown_query(UNUSED void** state) {
-    expect_any(__wrap_gmap_query_close, query);
     expect_any(__wrap_gmap_query_close, query);
     test_teardown(state);
 

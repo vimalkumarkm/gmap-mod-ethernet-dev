@@ -92,8 +92,7 @@
 
 struct gmap_eth_dev_discoping {
     discoping_t* lib_discoping;
-    gmap_query_t* ipquery;
-    gmap_query_t* macquery;
+    gmap_query_t* bridge_query;
 };
 
 /** @param ips: list of hashmaps with key "Address". */
@@ -130,8 +129,7 @@ static void s_open_new_and_close_old_sockets(gmap_eth_dev_discoping_t* discoping
     when_null_trace(dev_fields, exit, ERROR, "NULL argument");
 
     mac = GET_CHAR(dev_fields, "PhysAddress");
-    // Note: this can legitimately happen when IP is already filled in but MAC is not filled in yet.
-    when_str_empty_trace(mac, exit, INFO, "NULL/empty field PhysAddress");
+    when_str_empty_trace(mac, exit, ERROR, "NULL/empty field PhysAddress for %s", dev_key);
 
     netdev_name = GET_CHAR(dev_fields, "NetDevName");
     when_str_empty_trace(netdev_name, exit, ERROR, "NetDevName not found for %s", dev_key);
@@ -139,7 +137,7 @@ static void s_open_new_and_close_old_sockets(gmap_eth_dev_discoping_t* discoping
     open_sockets = discoping_get_open_sockets(discoping->lib_discoping);
 
     status = gmap_ip_device_get_addresses(dev_key, &ips);
-    when_failed_trace(status, exit, ERROR, "Error getting IPs");
+    when_failed_trace(status, exit, ERROR, "Error getting IPs of bridge %s", dev_key);
 
     // Close socket that is open with same netdevname and ip but different mac
     amxc_var_for_each(candidate_socket, open_sockets) {
@@ -170,6 +168,7 @@ static void s_open_new_and_close_old_sockets(gmap_eth_dev_discoping_t* discoping
     amxc_var_for_each(ip_var, &ips) {
         const char* ip = GET_CHAR(ip_var, "Address");
         // Note: this is a no-op if the socket is already open.
+        SAH_TRACEZ_INFO(ME, "Open socket if not opened yet: %s %s %s", netdev_name, mac, ip);
         discoping_open(discoping->lib_discoping, netdev_name, mac, ip);
     }
 
@@ -180,33 +179,14 @@ exit:
 }
 
 /** @implements gmap_query_cb_t */
-static void s_on_bridge_ip_add_or_remove(gmap_query_t* query, const char* dev_key, amxc_var_t* dev_fields, UNUSED gmap_query_action_t action) {
+static void s_on_bridge_query(gmap_query_t* query, const char* dev_key, amxc_var_t* dev_fields, UNUSED gmap_query_action_t action) {
     gmap_eth_dev_discoping_t* discoping = NULL;
-
-    when_null_trace(query, exit, ERROR, "NULL argument");
+    when_null_trace(query, exit, ERROR, "%s NULL argument", dev_key);
     when_null_trace(dev_key, exit, ERROR, "NULL argument");
-    when_null_trace(dev_fields, exit, ERROR, "NULL argument");
-
-    discoping = (gmap_eth_dev_discoping_t*) query->data;
-    when_null_trace(discoping, exit, ERROR, "NULL argument");
-
-    s_open_new_and_close_old_sockets(discoping, dev_key, dev_fields);
-
-exit:
-    return;
-}
-
-/** @implements gmap_query_cb_t */
-static void s_on_bridge_mac_change(gmap_query_t* query, const char* dev_key, amxc_var_t* dev_fields, gmap_query_action_t action) {
-    gmap_eth_dev_discoping_t* discoping = NULL;
-    when_null_trace(query, exit, ERROR, "NULL argument");
-    when_null_trace(dev_key, exit, ERROR, "NULL argument");
-    when_null_trace(dev_fields, exit, ERROR, "NULL argument");
+    when_null_trace(dev_fields, exit, ERROR, "%s NULL argument", dev_key);
 
     // Note: moving from having a MAC to not having a MAC anymore is not supported.
-    when_false(action == gmap_query_expression_start_matching || action == gmap_query_device_updated, exit);
     when_null_trace(query, exit, ERROR, "NULL argument query");
-    when_str_empty_trace(dev_key, exit, ERROR, "NULL/empty argument dev_key");
 
     discoping = (gmap_eth_dev_discoping_t*) query->data;
 
@@ -290,6 +270,7 @@ exit:
  * Called when an IP was found to be up (not collision) according to ARP reply or gratuitous ARP.
  */
 static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac, UNUSED void* userdata) {
+    SAH_TRACEZ_INFO(ME, "Discoping up: %s %s", dev_ip, dev_mac);
     s_add_or_update_ip(dev_ip, family, dev_mac, GMAP_IP_STATUS_REACHABLE);
 }
 
@@ -300,6 +281,8 @@ static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac
  */
 static void s_on_arp_collision(const char* dev_ip, uint32_t family, const amxc_var_t* dev_mac_list,
                                UNUSED void* userdata) {
+
+    SAH_TRACEZ_INFO(ME, "Discoping collision %s", dev_ip);
 
     amxc_var_for_each(mac_var, dev_mac_list) {
         const char* dev_mac = amxc_var_constcast(cstring_t, mac_var);
@@ -313,6 +296,7 @@ static void s_on_arp_collision(const char* dev_ip, uint32_t family, const amxc_v
  * Called when an IP was found to be down according to ARP reply timeout
  */
 static void s_on_arp_down(const char* dev_ip, uint32_t family, const char* dev_mac, UNUSED void* userdata) {
+    SAH_TRACEZ_INFO(ME, "Discoping down %s %s", dev_ip, dev_mac);
     char* dev_key = NULL;
     const char* address_source = NULL;
     amxc_var_t ip_data;
@@ -349,7 +333,6 @@ exit:
 
 void gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parser_t* parser) {
     amxc_string_t expr;
-
     amxc_string_init(&expr, 0);
 
     when_null_trace(discoping, error, ERROR, "NULL argument");
@@ -364,16 +347,11 @@ void gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, amxo_parse
     discoping_set_on_down_cb((*discoping)->lib_discoping, s_on_arp_down);
     discoping_set_on_collision_cb((*discoping)->lib_discoping, s_on_arp_collision);
 
-    (*discoping)->macquery = gmap_query_open_ext("bridge mac interface lan && .PhysAddress != '' && .NetDevName != ''", "eth_dev_bridge_mac", s_on_bridge_mac_change, *discoping);
-    if((*discoping)->macquery == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Error initializing MAC query");
-    }
-
-    amxc_string_setf(&expr, "bridge && (%s || %s)", gmap_ip_family_id2string(AF_INET), gmap_ip_family_id2string(AF_INET6));
-
-    (*discoping)->ipquery = gmap_query_open_ext(amxc_string_get(&expr, 0), "eth_dev_bridge_ip", s_on_bridge_ip_add_or_remove, *discoping);
-    if((*discoping)->ipquery == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Error initializing a ip query");
+    amxc_string_setf(&expr, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (%s || %s)",
+                     gmap_ip_family_id2string(AF_INET), gmap_ip_family_id2string(AF_INET6));
+    (*discoping)->bridge_query = gmap_query_open_ext(amxc_string_get(&expr, 0), "eth_dev_bridge", s_on_bridge_query, *discoping);
+    if((*discoping)->bridge_query == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Error initializing query");
     }
 
     amxc_string_clean(&expr);
@@ -390,14 +368,14 @@ void gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping) {
     }
 
     discoping_delete(&(*discoping)->lib_discoping);
-    gmap_query_close((*discoping)->macquery);
-    gmap_query_close((*discoping)->ipquery);
+    gmap_query_close((*discoping)->bridge_query);
     free(*discoping);
     *discoping = NULL;
 }
 
 void gmap_eth_dev_discoping_verify(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
+    SAH_TRACEZ_INFO(ME, "Discoping verify %s %s", ip, mac);
     discoping_verify(discoping->lib_discoping, ip, mac);
 exit:
     return;
@@ -405,6 +383,7 @@ exit:
 
 void gmap_eth_dev_discoping_verify_once(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
+    SAH_TRACEZ_INFO(ME, "Discoping verify once %s %s", ip, mac);
     discoping_verify_once(discoping->lib_discoping, ip, mac);
 exit:
     return;
@@ -424,6 +403,7 @@ exit:
 void gmap_eth_dev_discoping_set_periodic_reverify_enabled(gmap_eth_dev_discoping_t* discoping, const char* ip, bool enabled) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
 
+    SAH_TRACEZ_INFO(ME, "Discoping set periodic reverify enabled %s %d", ip, enabled);
     discoping_set_periodic_reverify_enabled(discoping->lib_discoping, ip, enabled);
 exit:
     return;
@@ -432,6 +412,7 @@ exit:
 void gmap_eth_dev_discoping_mark_seen_network(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
 
+    SAH_TRACEZ_INFO(ME, "Discoping mark seen on network %s %s", ip, mac);
     discoping_mark_seen_network(discoping->lib_discoping, ip, mac);
 exit:
     return;

@@ -36,7 +36,7 @@
         type = "syslog",
         level = 200
     };
-    trace-zones = { gmap-ethernet-dev = 200, gmap-eth_dhcp_lease = 200 };
+    trace-zones = { eth-dev = 200 };
 
 }
 

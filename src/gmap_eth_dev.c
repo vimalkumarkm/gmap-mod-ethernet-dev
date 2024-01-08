@@ -105,6 +105,8 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = -1;
     amxb_bus_ctx_t* ctx_gmap = NULL;
 
+    SAH_TRACEZ_INFO(ME, "Starting gmap-mod-ethernet-dev");
+
     when_false_trace(gmap_eth_dev.ctx_dhcp == NULL, leave, ERROR, "Double init");
 
     /* We use a bus context per component (one for gmap, one for dhcp, one for netdev) to avoid
