@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.17.0 - 2024-01-08(07:53:49 +0000)
+
+### Other
+
+- One query instead of two overlapping ones
+
 ## Release v1.16.1 - 2023-11-15(16:56:13 +0000)
 
 ### Other

@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.17.0) unstable; urgency=medium
+
+  * One query instead of two overlapping ones
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 08 Jan 2024 07:53:50 +0000
+
 gmap-mod-ethernet-dev (1.16.1) unstable; urgency=medium
 
   * Support wifi devices + also update Active on link error
