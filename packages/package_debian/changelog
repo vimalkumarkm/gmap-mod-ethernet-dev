@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.17.1) unstable; urgency=medium
+
+  * Fix ipv4 discoping not robust when low gmap/system performance
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 08 Jan 2024 15:35:42 +0000
+
 gmap-mod-ethernet-dev (1.17.0) unstable; urgency=medium
 
   * One query instead of two overlapping ones
