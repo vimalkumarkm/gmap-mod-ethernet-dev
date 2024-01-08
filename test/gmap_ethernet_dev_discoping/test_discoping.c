@@ -85,8 +85,7 @@
 #include "../common/mock_discoping.h"
 
 static mock_gmap_devices_wait_for_bridges_config_t config_struct_wait_for_no_bridges = {
-    .wait_for_bridges_ipv4 = "",
-    .wait_for_bridges_ipv6 = "config"
+    .wait_for_bridges = ""
 };
 
 static gmap_eth_dev_discoping_t* s_testhelper_new_discoping(gmap_query_t* query_macip) {

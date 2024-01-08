@@ -174,26 +174,21 @@ void gmap_eth_dev_bridgesseen_delete(gmap_eth_dev_bridgesseen_t** bridgesseen) {
     *bridgesseen = NULL;
 }
 
-amxc_var_t* gmap_eth_dev_bridgesseen_get_bridges_to_wait_for(const char* ip_protocol_name) {
+amxc_var_t* gmap_eth_dev_bridgesseen_get_bridges_to_wait_for(void) {
     amxc_string_split_status_t status = AMXC_ERROR_STRING_SPLIT_INVALID_INPUT;
     amxc_var_t* bridges_list_of_var_of_csv = NULL;
     const char* bridges_csv = NULL;
     amxc_var_t* bridges_list_of_cstr = NULL;
     amxc_var_t list_csv_amxstr;
     amxc_string_t bridges_amxstr_of_csv;
-    amxc_string_t config_parameter;
     amxc_var_init(&list_csv_amxstr);
     amxc_string_init(&bridges_amxstr_of_csv, 0);
-    amxc_string_init(&config_parameter, 32);
-    when_str_empty_trace(ip_protocol_name, exit, ERROR, "NULL/Empty parameter");
 
-    amxc_string_setf(&config_parameter, "%s%s", GMAP_CONFIG_BRIDGES_PREFIX, ip_protocol_name);
-
-    bridges_list_of_var_of_csv = gmap_config_get(GMAP_CONFIG_MODULE_NAME, amxc_string_get(&config_parameter, 0));
+    bridges_list_of_var_of_csv = gmap_config_get(GMAP_CONFIG_MODULE_NAME, GMAP_CONFIG_SUPPORTED_BRIDGES);
     bridges_csv = GETI_CHAR(bridges_list_of_var_of_csv, 0);
     when_null_trace(bridges_csv, exit, ERROR,
-                    "Error retrieving config value '%s' for module " GMAP_CONFIG_MODULE_NAME,
-                    amxc_string_get(&config_parameter, 0));
+                    "Error retrieving config value '" GMAP_CONFIG_SUPPORTED_BRIDGES
+                    "' for module '" GMAP_CONFIG_MODULE_NAME "'");
 
     amxc_string_set(&bridges_amxstr_of_csv, bridges_csv);
     amxc_var_new(&bridges_list_of_cstr);
@@ -205,7 +200,6 @@ error:
     amxc_var_delete(&bridges_list_of_cstr);
 
 exit:
-    amxc_string_clean(&config_parameter);
     amxc_string_clean(&bridges_amxstr_of_csv);
     amxc_var_delete(&bridges_list_of_var_of_csv);
     return bridges_list_of_cstr;
@@ -219,16 +213,13 @@ bool gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(gmap_eth_dev_bridgesseen
         return true;
     }
 
+    wait_for_bridges = gmap_eth_dev_bridgesseen_get_bridges_to_wait_for();
     for(int i = 0; i < NB_IP_PROTOCOLS; i++) {
-        wait_for_bridges = gmap_eth_dev_bridgesseen_get_bridges_to_wait_for(ip_protocols[i]);
-
         amxc_var_for_each(bridge_var, wait_for_bridges) {
             const char* bridge = GET_CHAR(bridge_var, NULL);
             amxc_htable_it_t* it = amxc_htable_get(bridgesseen->bridges_seen[i], bridge);
             when_null(it, exit);
         }
-
-        amxc_var_delete(&wait_for_bridges);
     }
 
     retval = true;

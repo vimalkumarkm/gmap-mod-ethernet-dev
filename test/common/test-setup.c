@@ -80,7 +80,7 @@ static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 mock_discoping_t mock_ext_discoping;
 static mock_gmap_devices_wait_for_bridges_config_t config_wait_for_no_bridges = {
-    .wait_for_bridges_ipv4 = "", .wait_for_bridges_ipv6 = ""
+    .wait_for_bridges = ""
 };
 
 amxd_dm_t* get_dummy_dm(void) {

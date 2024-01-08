@@ -96,22 +96,15 @@ static void s_assert_string_eq_or_null(const char* string1, const char* string2)
     }
 }
 
-static void s_testhelper_get_bridges_to_wait_for(const char* ip_protocol, const char* config, const char* expected_bridge1, const char* expected_bridge2, const char* expected_bridge3) {
+static void s_testhelper_get_bridges_to_wait_for(const char* config, const char* expected_bridge1, const char* expected_bridge2, const char* expected_bridge3) {
     // GIVEN a list of bridges in `config`
 
     // EXPECT the config to be retrieved
-    mock_gmap_devices_wait_for_bridges_config_t config_struct = {};
-    if(0 == strcmp(ip_protocol, "ipv4")) {
-        config_struct.wait_for_bridges_ipv4 = config;
-    } else if(0 == strcmp(ip_protocol, "ipv6")) {
-        config_struct.wait_for_bridges_ipv6 = config;
-    } else {
-        fail();
-    }
+    mock_gmap_devices_wait_for_bridges_config_t config_struct = { .wait_for_bridges = config};
     will_return(__wrap_gmap_config_get, &config_struct);
 
     // WHEN parsing this list of bridges in the config
-    amxc_var_t* wait_for = gmap_eth_dev_bridgesseen_get_bridges_to_wait_for(ip_protocol);
+    amxc_var_t* wait_for = gmap_eth_dev_bridgesseen_get_bridges_to_wait_for();
     assert_non_null(wait_for);
 
     // THEN the bridges are in the parsed result
@@ -124,15 +117,10 @@ static void s_testhelper_get_bridges_to_wait_for(const char* ip_protocol, const 
 }
 
 void test_gmap_eth_dev_bridgesseen_get_bridges_to_wait_for(UNUSED void** state) {
-    s_testhelper_get_bridges_to_wait_for("ipv4", "", NULL, NULL, NULL);
-    s_testhelper_get_bridges_to_wait_for("ipv4", "bridge1", "bridge1", NULL, NULL);
-    s_testhelper_get_bridges_to_wait_for("ipv4", "bridge-lan_bridge,bridge-guest_bridge", "bridge-lan_bridge", "bridge-guest_bridge", NULL);
-    s_testhelper_get_bridges_to_wait_for("ipv4", ",b,c", "", "b", "c");
-
-    s_testhelper_get_bridges_to_wait_for("ipv6", "", NULL, NULL, NULL);
-    s_testhelper_get_bridges_to_wait_for("ipv6", "bridge1", "bridge1", NULL, NULL);
-    s_testhelper_get_bridges_to_wait_for("ipv6", "bridge-lan_bridge,bridge-guest_bridge", "bridge-lan_bridge", "bridge-guest_bridge", NULL);
-    s_testhelper_get_bridges_to_wait_for("ipv6", ",b,c", "", "b", "c");
+    s_testhelper_get_bridges_to_wait_for("", NULL, NULL, NULL);
+    s_testhelper_get_bridges_to_wait_for("bridge1", "bridge1", NULL, NULL);
+    s_testhelper_get_bridges_to_wait_for("bridge-lan_bridge,bridge-guest_bridge", "bridge-lan_bridge", "bridge-guest_bridge", NULL);
+    s_testhelper_get_bridges_to_wait_for(",b,c", "", "b", "c");
 }
 
 typedef struct {
@@ -145,7 +133,7 @@ static void s_testhelper_mark_seen(const char* waitfor,
                                    bridge_ip_t* bridge_ips, size_t nb_bridge_ips
                                    ) {
     bool was_complete = false;
-    mock_gmap_devices_wait_for_bridges_config_t config_struct = {.wait_for_bridges_ipv4 = waitfor, .wait_for_bridges_ipv6 = waitfor};
+    mock_gmap_devices_wait_for_bridges_config_t config_struct = {.wait_for_bridges = waitfor};
     will_return_maybe(__wrap_gmap_config_get, &config_struct);
 
     // GIVEN a tracker of which bridges are seen
@@ -250,7 +238,7 @@ void test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(UNUSED void** state
     gmap_eth_dev_bridgesseen_t* bridgesseen = NULL;
     gmap_eth_dev_bridgesseen_new(&bridgesseen);
     assert_non_null(bridgesseen);
-    mock_gmap_devices_wait_for_bridges_config_t config_struct = {.wait_for_bridges_ipv4 = "bridge1,bridge2", .wait_for_bridges_ipv6 = "bridge1,bridge2"};
+    mock_gmap_devices_wait_for_bridges_config_t config_struct = {.wait_for_bridges = "bridge1,bridge2"};
     will_return_always(__wrap_gmap_config_get, &config_struct);
 
     // WHEN checking if they're all seen, THEN they're not all seen (because none were seen so far)
@@ -286,47 +274,13 @@ void test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen__nothing_to_wait_fo
     gmap_eth_dev_bridgesseen_new(&bridgesseen);
     assert_non_null(bridgesseen);
     // not waiting for any bridges:
-    mock_gmap_devices_wait_for_bridges_config_t config_struct = {.wait_for_bridges_ipv4 = "", .wait_for_bridges_ipv6 = ""};
+    mock_gmap_devices_wait_for_bridges_config_t config_struct = {.wait_for_bridges = ""};
     will_return_maybe(__wrap_gmap_config_get, &config_struct);
 
     // EXPECT the init-after-all-bridges-are-seen to be called
     will_return(__wrap_gmap_eth_dev_init_after_bridges, NULL);
 
     // WHEN asking whether all bridges are seen
-    assert_true(gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(bridgesseen));
-
-    gmap_eth_dev_bridgesseen_delete(&bridgesseen);
-}
-
-void test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen__different_ipv4_ipv6(UNUSED void** state) {
-    bool init_called = false;
-
-    // GIVEN a tracker of which bridges are seen, and a configuration that says bridge2 does not need ipv6 but bridge1 does
-    gmap_eth_dev_bridgesseen_t* bridgesseen = NULL;
-    gmap_eth_dev_bridgesseen_new(&bridgesseen);
-    assert_non_null(bridgesseen);
-    mock_gmap_devices_wait_for_bridges_config_t config_struct = {.wait_for_bridges_ipv4 = "bridge1,bridge2", .wait_for_bridges_ipv6 = "bridge1"};
-    will_return_always(__wrap_gmap_config_get, &config_struct);
-
-    // WHEN checking if they're all seen, THEN they're not all seen (because none were seen so far)
-    assert_false(gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(bridgesseen));
-
-    // WHEN seeing all bridges and their IP except one
-    gmap_eth_dev_bridgesseen_mark_seen(bridgesseen, "bridge1", "fe80::7ab6:9fe1:1da0:250");
-    gmap_eth_dev_bridgesseen_mark_seen(bridgesseen, "bridge1", "192.168.1.1");
-    // THEN nothing happens
-
-    // EXPECT the initialiazition will start that is supposed to start after the last bridge is seen
-    will_return(__wrap_gmap_eth_dev_init_after_bridges, &init_called);
-
-    // WHEN the last bridge's is seen (completeley, so also its second IP now)
-    gmap_eth_dev_bridgesseen_mark_seen(bridgesseen, "bridge2", "192.168.1.2");
-
-    // THEN the initialization-after-all-bridges was called
-    assert_true(init_called);
-
-    // THEN all bridges are considered to be seen
-    assert_true(gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(bridgesseen));
     assert_true(gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(bridgesseen));
 
     gmap_eth_dev_bridgesseen_delete(&bridgesseen);

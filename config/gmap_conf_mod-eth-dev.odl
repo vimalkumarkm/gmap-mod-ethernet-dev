@@ -4,8 +4,7 @@
             object mod-eth-dev {
                 /**
                  * gmap-mod-ethernet-dev defers its own startup until the bridges in
-                 * WaitForBridges-ipv4 have an IPv4 address and a MAC, and the bridges in 
-                 * WaitForBridges-ipv6 list have an ipv6 address and a MAC.
+                 * SupportedBridges have an IPv4 address, an IPv6 address and a MAC.
                  * 
                  * Actions such as verifying whether an IP is reachable on a bridge, can only start
                  * after we know which bridges exist.
@@ -18,15 +17,8 @@
                  *
                  * @version 1.0
                  */
-                %persistent csv_string WaitForBridges-ipv4 {
+                %persistent csv_string SupportedBridges {
                     default "bridge-lan_bridge,bridge-guest_bridge";
-                }
-
-                /**
-                 * Analogous to WaitForBridges-ipv4 parameter.
-                 */
-                %persistent csv_string WaitForBridges-ipv6 {
-                    default "bridge-lan_bridge";
                 }
             }
         }   

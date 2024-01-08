@@ -79,7 +79,6 @@ void test_gmap_eth_dev_bridgesseen_mark_seen__more_bridges_after_already_seen_al
 void test_gmap_eth_dev_bridgesseen_mark_seen__only_one_bridge(void** state);
 void test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(void** state);
 void test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen__nothing_to_wait_for(void** state);
-void test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen__different_ipv4_ipv6(void** state);
 
 #ifdef __cplusplus
 }

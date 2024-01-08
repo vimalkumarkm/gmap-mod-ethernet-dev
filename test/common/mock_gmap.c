@@ -414,10 +414,8 @@ amxc_var_t* __wrap_gmap_config_get(const char* module, const char* option) {
     mock_gmap_devices_wait_for_bridges_config_t* config = (mock_gmap_devices_wait_for_bridges_config_t*) mock();
     assert_non_null(option);
     const char* bridges = NULL;
-    if(0 == strcmp(option, GMAP_CONFIG_BRIDGES_PREFIX "ipv4")) {
-        bridges = config->wait_for_bridges_ipv4;
-    } else if(0 == strcmp(option, GMAP_CONFIG_BRIDGES_PREFIX "ipv6")) {
-        bridges = config->wait_for_bridges_ipv6;
+    if(0 == strcmp(option, GMAP_CONFIG_SUPPORTED_BRIDGES)) {
+        bridges = config->wait_for_bridges;
     } else {
         fail();
     }

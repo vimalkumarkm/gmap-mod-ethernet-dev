@@ -89,8 +89,7 @@ typedef struct {
 } mock_gmap_devices_createDeviceOrGetKey_mockdata_t;
 
 typedef struct {
-    const char* wait_for_bridges_ipv4;
-    const char* wait_for_bridges_ipv6;
+    const char* wait_for_bridges;
 } mock_gmap_devices_wait_for_bridges_config_t;
 
 /**

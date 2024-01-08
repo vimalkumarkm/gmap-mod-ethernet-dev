@@ -84,7 +84,6 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_mark_seen__only_one_bridge, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen__nothing_to_wait_for, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen__different_ipv4_ipv6, test_setup_without_component_init, test_teardown),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
