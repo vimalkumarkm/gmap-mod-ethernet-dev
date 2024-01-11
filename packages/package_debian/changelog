@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.18.0) unstable; urgency=medium
+
+  * Sync Layer1Interface from parent interface to edev device
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 11 Jan 2024 09:49:22 +0000
+
 gmap-mod-ethernet-dev (1.17.1) unstable; urgency=medium
 
   * Fix ipv4 discoping not robust when low gmap/system performance

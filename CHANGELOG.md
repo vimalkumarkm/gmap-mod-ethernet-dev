@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.18.0 - 2024-01-11(09:49:22 +0000)
+
+### Other
+
+- Sync Layer1Interface from parent interface to edev device
+
 ## Release v1.17.1 - 2024-01-08(15:35:41 +0000)
 
 ### Fixes
