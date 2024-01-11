@@ -125,7 +125,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_inactive(UN
 
 static void s_testhelper_create_or_update_device__nonexist_active(const char* port_bssid, const char* expect_link_type, const char* expected_tag) {
     // GIVEN bridgetable and wifi port
-    amxc_var_t* port = test_util_create_port("myPort", port_bssid);
+    amxc_var_t* port = test_util_create_port("myPort", port_bssid, "Device.Ethernet.Interface.100.");
     gmap_eth_dev_bridgetable_t* bridgetable = s_testhelper_new_bridgetable();
 
     // EXPECT device does not exist yet and is created
@@ -138,7 +138,8 @@ static void s_testhelper_create_or_update_device__nonexist_active(const char* po
     expect_string(__wrap_gmap_device_set, key, "id1");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myPort",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.100."
     }));
     // EXPECT tag set
     s_expect_tag_set("id1", expected_tag);
@@ -185,7 +186,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_port
 void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(UNUSED void** state) {
     // GIVEN a bridgetable and ethernet port fields
     gmap_eth_dev_bridgetable_t* bridgetable = s_testhelper_new_bridgetable();
-    amxc_var_t* eth_port = test_util_create_port("myport", NULL);
+    amxc_var_t* eth_port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.200.");
 
     // EXPECT device to already exist
     s_testhelper_expect_createDeviceOrGetKey(true);
@@ -213,7 +214,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(UNU
 void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(UNUSED void** state) {
     // GIVEN an ethernet port
     gmap_eth_dev_bridgetable_t* bridgetable = s_testhelper_new_bridgetable();
-    amxc_var_t* eth_port = test_util_create_port("myport", NULL);
+    amxc_var_t* eth_port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.300.");
 
     // EXPECT device to already exist
     s_testhelper_expect_createDeviceOrGetKey(true);
@@ -237,7 +238,8 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(U
     expect_string(__wrap_gmap_device_set, key, "id1");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.300."
     }));
 
     // WHEN notifying that an (existing) device on that port is active
@@ -250,7 +252,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(U
 void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi(UNUSED void** state) {
     // GIVEN a wifi port
     gmap_eth_dev_bridgetable_t* bridgetable = s_testhelper_new_bridgetable();
-    amxc_var_t* wifi_port = test_util_create_port("myport", "");
+    amxc_var_t* wifi_port = test_util_create_port("myport", "", "Device.Ethernet.Interface.400.");
 
     // EXPECT device to already exist
     s_testhelper_expect_createDeviceOrGetKey(true);
@@ -274,7 +276,8 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi(
     expect_string(__wrap_gmap_device_set, key, "id1");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.400."
     }));
 
     // WHEN notifying that an (existing) device on that port is active
@@ -387,7 +390,7 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__ok(UNUSED void** state) {
 
 void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     // GIVEN a port in NetDev and in gmap
-    amxc_var_t* eth2_gmap = test_util_create_port("gmap-eth2", NULL);
+    amxc_var_t* eth2_gmap = test_util_create_port("gmap-eth2", NULL, "Device.Ethernet.Interface.500.");
     test_util_parse_odl("netdev-dm.odl");
     test_util_parse_odl("netdev-mockdata.odl");
     test_util_handle_events();
@@ -413,7 +416,8 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     expect_string(__wrap_gmap_device_set, key, "id1");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "gmap-eth2",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.500."
     }));
     mock_gmap_expect_setActive("id1", true, true);
     // second device:
@@ -424,7 +428,8 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     expect_string(__wrap_gmap_device_set, key, "id2");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "gmap-eth2",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.500."
     }));
     mock_gmap_expect_setActive("id2", true, true);
 
@@ -437,7 +442,7 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
 
 void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void** state) {
     // GIVEN an empty netdev port and a gmap port
-    amxc_var_t* myport_gmap = test_util_create_port("myport-gmap", "");
+    amxc_var_t* myport_gmap = test_util_create_port("myport-gmap", "", "Device.Ethernet.Interface.600.");
     test_util_parse_odl("netdev-dm.odl");
     test_util_handle_events();
     test_util_parse_odl("netdev-mockdata-one-port.odl");
@@ -457,7 +462,8 @@ void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void
     expect_string(__wrap_gmap_device_set, key, "id3");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport-gmap",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.600."
     }));
     mock_gmap_expect_setActive("id3", true, true);
 

@@ -125,12 +125,13 @@ amxc_var_t* test_util_read_json_from_file(const char* fname) {
 }
 
 
-amxc_var_t* test_util_create_port(const char* port_key, const char* bssid) {
+amxc_var_t* test_util_create_port(const char* port_key, const char* bssid, const char* layer1interface) {
     amxc_var_t* port;
     amxc_var_new(&port);
     amxc_var_set_type(port, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, port, "Key", port_key);
     amxc_var_add_key(cstring_t, port, "NetDevName", "someNetDevName");
+    amxc_var_add_key(cstring_t, port, "Layer1Interface", layer1interface);
     if(bssid) {
         amxc_var_add_key(cstring_t, port, "BSSID", bssid);
         amxc_var_add_key(ssv_string_t, port, "Tags", "self lan protected mac wifi interface");
@@ -178,8 +179,10 @@ int test_util_check_fields(const LargestIntegralType value,
 
     const char* actual_value1 = GET_CHAR(values, expected_values->key1);
     const char* actual_value2 = GET_CHAR(values, expected_values->key2);
+    const char* actual_value3 = GET_CHAR(values, expected_values->key3);
     if((0 == strcmp(actual_value1, expected_values->value1string))
-       && (0 == strcmp(actual_value2, expected_values->value2string))) {
+       && (0 == strcmp(actual_value2, expected_values->value2string))
+       && (0 == strcmp(actual_value3, expected_values->value3string))) {
         return 1;
     } else {
         return 0;

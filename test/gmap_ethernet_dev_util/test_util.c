@@ -161,7 +161,7 @@ void test_gmap_eth_dev_util_get_gmap_device_fields__normal(UNUSED void** state) 
 
     // GIVEN a netdev index and a port
     uint32_t port_netdev_idx = 123;
-    amxc_var_t* port_fields_input = test_util_create_port("myport", "11:22:33:44:55:66");
+    amxc_var_t* port_fields_input = test_util_create_port("myport", "11:22:33:44:55:66", "Device.Ethernet.Interface.1300.");
     amxc_var_add_key(uint32_t, port_fields_input, "NetDevIndex", port_netdev_idx);
     amxc_var_add_key(int32_t, port_fields_input, "MysteriousField", -512);
 

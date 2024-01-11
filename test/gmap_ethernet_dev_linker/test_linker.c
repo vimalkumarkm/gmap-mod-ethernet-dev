@@ -89,7 +89,7 @@ static gmap_eth_dev_linker_t* s_create_linker(gmap_query_t* query) {
 void test_gmap_eth_dev_linker_link__port_exists(UNUSED void** state) {
     // GIVEN a linker, a device, and a port
     const char* device_key = "mydev";
-    amxc_var_t* port = test_util_create_port("myport", NULL);
+    amxc_var_t* port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.700.");
     amxc_var_add_key(uint32_t, port, "NetDevIndex", 1);
     gmap_query_t query = {0};
     gmap_eth_dev_linker_t* linker = s_create_linker(&query);
@@ -107,7 +107,8 @@ void test_gmap_eth_dev_linker_link__port_exists(UNUSED void** state) {
     expect_string(__wrap_gmap_device_set, key, "mydev");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.700."
     }));
     // WHEN linking the device with the port
     gmap_eth_dev_linker_link(linker, port, 1, device_key);
@@ -120,7 +121,7 @@ void test_gmap_eth_dev_linker_link__port_exists(UNUSED void** state) {
 void test_gmap_eth_dev_linker_link__port_exists_and_not_cached(UNUSED void** state) {
     // GIVEN a linker, a device, and a port
     const char* device_key = "mydev";
-    amxc_var_t* port = test_util_create_port("myport", NULL);
+    amxc_var_t* port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.800.");
     amxc_var_add_key(uint32_t, port, "NetDevIndex", 123);
     gmap_query_t query = {0};
     gmap_eth_dev_linker_t* linker = s_create_linker(&query);
@@ -141,7 +142,8 @@ void test_gmap_eth_dev_linker_link__port_exists_and_not_cached(UNUSED void** sta
     expect_string(__wrap_gmap_device_set, key, "mydev");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.800."
     }));
 
     // WHEN linking the device with the port, but without passing a cached port
@@ -188,13 +190,14 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** 
     expect_string(__wrap_gmap_device_set, key, "mydev");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "latePort",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.900."
     }));
     // set active:
     mock_gmap_expect_setActive("mydev", true, true);
 
     // WHEN the port appears and linking again
-    gmap_port = test_util_create_port("latePort", "");
+    gmap_port = test_util_create_port("latePort", "", "Device.Ethernet.Interface.900.");
     gmap_eth_dev_linker_link(linker, gmap_port, port_netdev_idx, device_key);
 
     expect_value(__wrap_gmap_query_close, query, &query);
@@ -243,7 +246,8 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
     expect_string(__wrap_gmap_device_set, key, "mydev");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "eth2",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.1000."
     }));
 
     // WHEN gmap reports that the port exists now and it also exists in netdev
@@ -253,7 +257,7 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
     assert_int_equal(0, amxo_parser_parse_file(get_dummy_parser(), "../common/data/netdev-eth2.odl", amxd_dm_get_root(get_dummy_dm())));
     test_util_handle_events();
     // gmap:
-    gmap_port = test_util_create_port("eth2", "11:22:33:44:55:66");
+    gmap_port = test_util_create_port("eth2", "11:22:33:44:55:66", "Device.Ethernet.Interface.1000.");
     amxc_var_add_key(uint32_t, gmap_port, "NetDevIndex", port_netdev_idx);
     query.fn(&query, "eth2", gmap_port, gmap_query_expression_start_matching);
 
@@ -294,7 +298,7 @@ void test_gmap_eth_dev_linker_make_inactive__pending(UNUSED void** state) {
     gmap_eth_dev_linker_make_inactive(linker, port_netdev_idx, device_key);
 
     // THEN no link is made when gmap reports that the port exists now
-    gmap_port = test_util_create_port("portAppearingLateInGmap", "11:22:33:44:55:66");
+    gmap_port = test_util_create_port("portAppearingLateInGmap", "11:22:33:44:55:66", "Device.Ethernet.Interface.1100.");
     amxc_var_add_key(uint32_t, gmap_port, "NetDevIndex", port_netdev_idx);
     query.fn(&query, "portAppearingLateInGmap", gmap_port, gmap_query_expression_start_matching);
 
@@ -306,7 +310,7 @@ void test_gmap_eth_dev_linker_make_inactive__pending(UNUSED void** state) {
 void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     // GIVEN a linker, a linked gmap port, and a linker
     const char* device_key = "mydevForUnlinking";
-    amxc_var_t* gmap_port = test_util_create_port("myport", NULL);
+    amxc_var_t* gmap_port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.1200.");
     uint32_t port_netdev_idx = 123;
     gmap_query_t query = {0};
     gmap_eth_dev_linker_t* linker = s_create_linker(&query);
@@ -321,7 +325,8 @@ void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     expect_string(__wrap_gmap_device_set, key, device_key);
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName"
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.1200."
     }));
     // set active:
     mock_gmap_expect_setActive("mydevForUnlinking", true, true);

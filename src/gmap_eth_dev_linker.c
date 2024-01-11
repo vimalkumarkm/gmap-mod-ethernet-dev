@@ -131,15 +131,18 @@ static amxc_var_t* s_dev_fields(const amxc_var_t* port) {
     amxc_var_t* dev_fields = NULL;
     const char* port_name = "";
     const char* port_key = "";
+    const char* port_layer1interface = "";
     amxc_var_new(&dev_fields);
     amxc_var_set_type(dev_fields, AMXC_VAR_ID_HTABLE);
 
     if(port != NULL) {
         port_key = GET_CHAR(port, "Key");
         port_name = GET_CHAR(port, "NetDevName");
+        port_layer1interface = GET_CHAR(port, "Layer1Interface");
     }
     amxc_var_add_key(cstring_t, dev_fields, "InterfaceName", port_key);
     amxc_var_add_key(cstring_t, dev_fields, "Layer2Interface", port_name);
+    amxc_var_add_key(cstring_t, dev_fields, "Layer1Interface", port_layer1interface);
 
     return dev_fields;
 }

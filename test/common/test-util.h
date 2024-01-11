@@ -78,11 +78,13 @@ typedef struct {
     const char* value1string;
     const char* key2;
     const char* value2string;
+    const char* key3;
+    const char* value3string;
 } test_util_simple_fields_t;
 
 void test_util_handle_events();
 amxc_var_t* test_util_read_json_from_file(const char* fname);
-amxc_var_t* test_util_create_port(const char* port_key, const char* bssid);
+amxc_var_t* test_util_create_port(const char* port_key, const char* bssid, const char* layer1interface);
 void test_util_expect_search_port(const char* port_name, amxc_var_t* port);
 void test_util_parse_odl(const char* odl_file_name);
 
