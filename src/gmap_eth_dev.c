@@ -107,7 +107,7 @@ void gmap_eth_dev_init_after_bridges(void) {
     when_false_trace(gmap_eth_dev.dhcp == NULL, exit, ERROR, "Double init after bridges");
     gmap_eth_dev_dhcp_reader_new(&gmap_eth_dev.dhcp, gmap_eth_dev.discoping);
     gmap_eth_dev_neighbors_new(&gmap_eth_dev.neighbors, gmap_eth_dev.discoping);
-    gmap_eth_dev_bridgetable_new(&gmap_eth_dev.bridgetable);
+    gmap_eth_dev_bridgetable_new(&gmap_eth_dev.bridgetable, gmap_eth_dev.discoping);
 exit:
     return;
 }

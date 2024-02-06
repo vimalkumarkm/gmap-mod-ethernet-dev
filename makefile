@@ -37,6 +37,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/gmap-mod-ethernet-dev.odl $(PKGDIR)/etc/amx/gmap-client/modules/gmap-mod-ethernet-dev.odl
 	$(INSTALL) -D -p -m 0644 config/gmap_conf_mod-eth-dev.odl $(PKGDIR)/etc/config/gmap-server/config/gmap_conf_mod-eth-dev.odl
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)/usr/bin/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/gmap-client/modules/$(COMPONENT).so
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .

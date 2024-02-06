@@ -84,20 +84,6 @@
 #include "test_discoping.h"
 #include "../common/mock_discoping.h"
 
-static mock_gmap_devices_wait_for_bridges_config_t config_struct_wait_for_no_bridges = {
-    .wait_for_bridges = ""
-};
-
-static gmap_eth_dev_discoping_t* s_testhelper_new_discoping(gmap_query_t* query_macip) {
-    gmap_eth_dev_discoping_t* discoping = NULL;
-    will_return_maybe(__wrap_gmap_config_get, &config_struct_wait_for_no_bridges);
-    expect_string(__wrap_gmap_query_open_ext, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
-    will_return(__wrap_gmap_query_open_ext, query_macip);
-    gmap_eth_dev_discoping_new(&discoping, get_dummy_parser());
-    assert_non_null(discoping);
-    return discoping;
-}
-
 /** construct result that gmap_device_get will return */
 static amxc_var_t* s_retval_of_gmap_get(const char* key, const char* netdev_name, const char* mac) {
     amxc_var_t* dev;
@@ -107,22 +93,6 @@ static amxc_var_t* s_retval_of_gmap_get(const char* key, const char* netdev_name
     amxc_var_add_key(cstring_t, dev, "PhysAddress", mac);
     amxc_var_add_key(cstring_t, dev, "NetDevName", netdev_name);
     return dev;
-}
-
-static gmap_eth_dev_discoping_t* s_testhelper_new_discoping_ext(gmap_query_t* query_macip,
-                                                                mock_discoping_t* mock_ext_discoping, bool has_mac) {
-    gmap_eth_dev_discoping_t* discoping = NULL;
-    will_return(__wrap_discoping_new, mock_ext_discoping);
-    gmap_client_init(get_dummy_bus_ctx());
-    discoping = s_testhelper_new_discoping(query_macip);
-    test_util_parse_odl("dummy-gmap.odl");
-    test_util_parse_odl("gmap-mockdata-bridge.odl");
-    if(has_mac) {
-        test_util_parse_odl("gmap-mockdata-bridge-mac.odl");
-    }
-    test_util_handle_events();
-
-    return discoping;
 }
 
 static void s_set_ip_data(gmap_query_t* query_macip, const char* mac, gmap_query_action_t action) {
@@ -164,14 +134,14 @@ static void s_test_gmap_eth_dev_discoping__bridge_new_ip(const char* odl_file, c
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping and a gmap bridge without IP
-    discoping = s_testhelper_new_discoping_ext(&query_macip, &mock_ext_discoping, true);
+    discoping = test_util_new_discoping_ext(&query_macip, &mock_ext_discoping, true);
     mock_discoping_expect_get_open_sockets_none();
 
     // WHEN the bridge receives a new IP
     test_util_parse_odl(odl_file);
     test_util_handle_events();
 
-    //s_bridge_receives_first_new_ip(&query_macip, gmap_bridge, "0b:07:01:0d:09:03");
+    will_return(__wrap_gmap_config_get, &test_setup_config_wait_for_no_bridges);
     s_set_ip_data(&query_macip, "0b:07:01:0d:09:03", gmap_query_expression_start_matching);
     test_util_handle_events();
 
@@ -199,7 +169,7 @@ static void s_test_gmap_eth_dev_discoping__bridge_new_ip_no_mac(const char* odl)
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping and a gmap bridge without IP and without mac
-    discoping = s_testhelper_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
+    discoping = test_util_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
     // Note: no `mock_discoping_expect_get_open_sockets_none();` needed because not queried when no mac.
 
     // WHEN the bridge receives a new IP
@@ -245,7 +215,7 @@ static void s_set_mac_data(amxc_var_t* bridge_query_fields, amxc_var_t* gmap_bri
 static void s_bridge_receives_first_new_mac(gmap_query_t* query_macip, amxc_var_t* gmap_bridge) {
     amxc_var_t bridge_query_fields;
     amxc_var_init(&bridge_query_fields);
-    s_set_mac_data(&bridge_query_fields, gmap_bridge, "gmap-mockdata-bridge-mac.odl", "0b:07:01:0d:09:03");
+    s_set_mac_data(&bridge_query_fields, gmap_bridge, "../common/gmap-mockdata-bridge-mac.odl", "0b:07:01:0d:09:03");
     query_macip->fn(query_macip, "bridge1", &bridge_query_fields, gmap_query_expression_start_matching);
     test_util_handle_events();
     amxc_var_clean(&bridge_query_fields);
@@ -266,7 +236,7 @@ void test_gmap_eth_dev_discoping__bridge_new_mac_no_ip(UNUSED void** state) {
     mock_discoping_t mock_ext_discoping = {0};
 
     // GIVEN an discoping and a gmap bridge without IP and without mac
-    discoping = s_testhelper_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
+    discoping = test_util_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
     mock_discoping_expect_get_open_sockets_none();
 
     // WHEN the bridge receives a new MAC
@@ -287,7 +257,7 @@ static void s_test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ip(const c
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping and a gmap bridge with IP and without mac
-    discoping = s_testhelper_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
+    discoping = test_util_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
     mock_discoping_expect_get_open_sockets_none();
 
     test_util_parse_odl(odl);
@@ -296,6 +266,7 @@ static void s_test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ip(const c
     s_set_ip_data(&query_macip, NULL, gmap_query_expression_start_matching);
     test_util_handle_events();
     // WHEN the bridge receives a new MAC
+    will_return(__wrap_gmap_config_get, &test_setup_config_wait_for_no_bridges);
     s_bridge_receives_first_new_mac(&query_macip, gmap_bridge);
 
     // THEN it started listening on incoming ARP/NDP messages
@@ -324,15 +295,16 @@ static void s_test_gmap_eth_dev_discoping__bridge_already_had_ip(const char* odl
 
     // GIVEN a gmap bridge with IP
     gmap_client_init(get_dummy_bus_ctx());
-    test_util_parse_odl("dummy-gmap.odl");
-    test_util_parse_odl("gmap-mockdata-bridge.odl");
-    test_util_parse_odl("gmap-mockdata-bridge-mac.odl");
+    test_util_parse_odl("../common/dummy-gmap.odl");
+    test_util_parse_odl("../common/gmap-mockdata-bridge.odl");
+    test_util_parse_odl("../common/gmap-mockdata-bridge-mac.odl");
     test_util_parse_odl(odl);
     test_util_handle_events();
     mock_discoping_expect_get_open_sockets_one("bridge_netdevname", ip, "0b:07:01:0d:09:03");
 
     // WHEN starting discoping
-    discoping = s_testhelper_new_discoping(&query_macip);
+    discoping = test_util_new_discoping(&query_macip);
+    will_return(__wrap_gmap_config_get, &test_setup_config_wait_for_no_bridges);
     s_set_ip_data(&query_macip, "0b:07:01:0d:09:03", gmap_query_expression_start_matching);
 
     // THEN it started listening on incoming ARP messages
@@ -363,14 +335,15 @@ static void s_create_bridge_and_discoping(
     *gmap_bridge = s_retval_of_gmap_get("bridge1", "bridge_netdevname", "0b:07:01:0d:09:03");
     will_return(__wrap_discoping_new, mock_ext_discoping);
     gmap_client_init(get_dummy_bus_ctx());
-    test_util_parse_odl("dummy-gmap.odl");
-    test_util_parse_odl("gmap-mockdata-bridge.odl");
-    test_util_parse_odl("gmap-mockdata-bridge-mac.odl");
+    test_util_parse_odl("../common/dummy-gmap.odl");
+    test_util_parse_odl("../common/gmap-mockdata-bridge.odl");
+    test_util_parse_odl("../common/gmap-mockdata-bridge-mac.odl");
     mock_discoping_expect_get_open_sockets_none();
     test_util_parse_odl(ip_odl);
     test_util_handle_events();
 
-    *discoping = s_testhelper_new_discoping(query_macip);
+    *discoping = test_util_new_discoping(query_macip);
+    will_return(__wrap_gmap_config_get, &test_setup_config_wait_for_no_bridges);
     s_set_ip_data(query_macip, "0b:07:01:0d:09:03", gmap_query_expression_start_matching);
     test_util_handle_events();
 
@@ -750,11 +723,12 @@ void test_gmap_eth_dev_discoping__bridge_changes_mac(UNUSED void** state) {
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping and a gmap bridge with IP and mac
-    discoping = s_testhelper_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
+    discoping = test_util_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
     gmap_bridge = s_retval_of_gmap_get("bridge1", "bridge_netdevname", NULL);
     test_util_parse_odl("gmap-mockdata-bridge-ip.odl");
     test_util_handle_events();
     mock_discoping_expect_get_open_sockets_none();
+    will_return(__wrap_gmap_config_get, &test_setup_config_wait_for_no_bridges);
     s_bridge_receives_first_new_mac(&query_macip, gmap_bridge);
 
     // EXPECT the open socket will be returned
@@ -785,17 +759,18 @@ void test_gmap_eth_dev_discoping__bridge_notif_for_irrelevant_field(UNUSED void*
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping and a gmap bridge with IP and mac
-    discoping = s_testhelper_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
+    discoping = test_util_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
     gmap_bridge = s_retval_of_gmap_get("bridge1", "bridge_netdevname", NULL);
     test_util_parse_odl("gmap-mockdata-bridge-ip.odl");
     test_util_handle_events();
     mock_discoping_expect_get_open_sockets_none();
+    will_return(__wrap_gmap_config_get, &test_setup_config_wait_for_no_bridges);
     s_bridge_receives_first_new_mac(&query_macip, gmap_bridge);
     assert_int_equal(1, amxc_llist_size(amxc_var_constcast(amxc_llist_t, &mock_ext_discoping.log)));
 
     // WHEN a bridge change happens for a irrelevant field (so the relevant fields stay the same)
     mock_discoping_expect_get_open_sockets_one("bridge_netdevname", "192.168.1.1", "0b:07:01:0d:09:03");
-    s_bridge_changes_mac(&query_macip, gmap_bridge, "gmap-mockdata-bridge-mac.odl", "0b:07:01:0d:09:03");
+    s_bridge_changes_mac(&query_macip, gmap_bridge, "../common/gmap-mockdata-bridge-mac.odl", "0b:07:01:0d:09:03");
 
     // THEN nothing happens (except the no-op)
     assert_int_equal(2, amxc_llist_size(amxc_var_constcast(amxc_llist_t, &mock_ext_discoping.log)));
@@ -854,7 +829,6 @@ static void s_test_mac_and_ip_change_at_same_time(bool ip_query_first) {
         test_util_handle_events();
     }
 
-    amxc_var_dump(&mock_ext_discoping.log, 1);
     // THEN it closed and opened the ARP socket, with the new IP and MAC
     mock_discoping_assert_log(&mock_ext_discoping, 2,
                               "close",
@@ -899,12 +873,13 @@ void test_gmap_eth_dev_discoping__multiple_sockets_mac_change(UNUSED void** stat
     amxc_var_t* gmap_bridge = NULL;
 
     // GIVEN an discoping and a gmap bridge with two IPs and a mac
-    discoping = s_testhelper_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
+    discoping = test_util_new_discoping_ext(&query_macip, &mock_ext_discoping, false);
     gmap_bridge = s_retval_of_gmap_get("bridge1", "bridge_netdevname", NULL);
     test_util_parse_odl("gmap-mockdata-bridge-ip.odl");
     test_util_parse_odl("gmap-mockdata-bridge-ipv6.odl");
     test_util_handle_events();
     mock_discoping_expect_get_open_sockets_none();
+    will_return(__wrap_gmap_config_get, &test_setup_config_wait_for_no_bridges);
     s_bridge_receives_first_new_mac(&query_macip, gmap_bridge);
 
     // EXPECT the two open socket will be returned

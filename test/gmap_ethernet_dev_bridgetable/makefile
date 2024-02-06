@@ -1,3 +1,6 @@
+
+MOCK_WRAP += gmap_ip_device_get_addresses
+
 include ../test_defines.mk
 
 TARGET = run_test

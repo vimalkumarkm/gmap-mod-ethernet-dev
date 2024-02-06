@@ -210,6 +210,14 @@ amxd_status_t __wrap_gmap_ip_device_get_address(const char* key, uint32_t family
 void mock_gmap_expect_ip_device_get_address(const char* key, uint32_t family,
                                             const char* address, amxc_var_t* ret_object);
 
+amxd_status_t __wrap_gmap_ip_device_get_addresses(const char* key, amxc_var_t* target_addresses);
+
+/**
+ *
+ * @param gmap_addresses_json_file filename containing data in format `{ip1 => { key: value, ...}, ip2 => { ... }, ...}`.
+ */
+void mock_gmap_ip_device_get_addresses(const char* key, const char* gmap_addresses_json_file);
+
 amxc_var_t* __wrap_gmap_config_get(const char* module, const char* option);
 
 #ifdef __cplusplus

@@ -1,0 +1,37 @@
+{
+    "192.168.1.10": {
+        "Address": "192.168.1.10",
+        "Status": "not reachable",
+        "Scope": "global",
+        "AddressSource": "src1",
+        "Reserved": true
+    },
+    "192.168.1.11": {
+        "Address": "192.168.1.11",
+        "Status": "reachable",
+        "Scope": "global",
+        "AddressSource": "src2",
+        "Reserved": false
+    },
+    "192.168.1.12": {
+        "Address": "192.168.1.12",
+        "Status": "error",
+        "Scope": "global",
+        "AddressSource": "src3",
+        "Reserved": false
+    },
+    "fe80::211:11ff:fe01:2401": {
+        "Address": "fe80::211:11ff:fe01:2401",
+        "Status": "reachable",
+        "Scope": "link",
+        "AddressSource": "self",
+        "Reserved": true
+    },
+    "fe80::211:11ff:fe01:2402": {
+        "Address": "fe80::211:11ff:fe01:2402",
+        "Status": "not reachable",
+        "Scope": "link",
+        "AddressSource": "self",
+        "Reserved": false
+    }
+}

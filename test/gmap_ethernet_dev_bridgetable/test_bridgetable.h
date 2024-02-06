@@ -67,6 +67,9 @@
 extern "C" {
 #endif
 
+int test_setup_bridgetable(void** state);
+int test_teardown_bridgetable(void** state);
+
 void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_inactive(void** state);
 void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_wifi(void** state);
 void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_eth(void** state);
@@ -83,6 +86,8 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__ok(void** state);
 
 void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state);
 void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(void** state);
+
+void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(void** state);
 
 #ifdef __cplusplus
 }

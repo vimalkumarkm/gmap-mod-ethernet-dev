@@ -419,6 +419,30 @@ exit:
     return;
 }
 
+void gmap_eth_dev_discoping_verify_all_unreachable_ips(gmap_eth_dev_discoping_t* discoping,
+                                                       const char* dev_mac, const char* dev_key) {
+    amxc_var_t ips;
+    amxc_var_init(&ips);
+    when_null_trace(discoping, exit, ERROR, "NULL argument");
+    when_null_trace(dev_mac, exit, ERROR, "NULL argument");
+    when_null_trace(dev_key, exit, ERROR, "NULL argument");
+
+    amxd_status_t status = gmap_ip_device_get_addresses(dev_key, &ips);
+    when_failed_trace(status, exit, ERROR, "Error getting IPs of bridge %s", dev_key);
+    amxc_var_for_each(ip_var, &ips) {
+        const char* ip_address = GET_CHAR(ip_var, "Address");
+        const char* ip_status = GET_CHAR(ip_var, "Status");
+        if((ip_status == NULL) || (ip_address == NULL)) {
+            SAH_TRACEZ_ERROR(ME, "Invalid address info");
+        } else if(0 != strcmp(ip_status, GMAP_IP_STATUS_REACHABLE)) {
+            gmap_eth_dev_discoping_verify(discoping, ip_address, dev_mac);
+        }
+    }
+
+exit:
+    amxc_var_clean(&ips);
+}
+
 void gmap_eth_dev_discoping_set_periodic_reverify_enabled(gmap_eth_dev_discoping_t* discoping, const char* ip, bool enabled) {
     when_null_trace(discoping, exit, ERROR, "NULL argument");
 

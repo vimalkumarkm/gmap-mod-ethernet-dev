@@ -118,6 +118,8 @@ void PRIVATE gmap_eth_dev_discoping_mark_seen_network(gmap_eth_dev_discoping_t* 
 
 gmap_eth_dev_bridgesseen_t* PRIVATE gmap_eth_dev_discoping_bridgesseen(gmap_eth_dev_discoping_t* discoping);
 
+void PRIVATE gmap_eth_dev_discoping_verify_all_unreachable_ips(gmap_eth_dev_discoping_t* discoping, const char* dev_mac, const char* key);
+
 #ifdef __cplusplus
 }
 #endif

@@ -68,6 +68,9 @@
 #include <setjmp.h> // needed for cmocka
 #include <unistd.h> // needed for cmocka
 #include <cmocka.h>
+#include "gmap_eth_dev_discoping.h"
+#include "mock_discoping.h"
+#include <gmap/gmap_query.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -117,6 +120,11 @@ int test_util_hasExpectedField(const char* field_name, LargestIntegralType fun_a
 /** cmocka validation function for "values" argument of @ref __wrap_gmap_device_set */
 int test_util_has_expected_dhcpv4client(LargestIntegralType fun_arg_untyped,
                                         LargestIntegralType expected_dhcpv4client_untyped);
+
+gmap_eth_dev_discoping_t* test_util_new_discoping_ext(gmap_query_t* query_macip,
+                                                      mock_discoping_t* mock_ext_discoping, bool has_mac);
+
+gmap_eth_dev_discoping_t* test_util_new_discoping(gmap_query_t* query_macip);
 
 #ifdef __cplusplus
 }

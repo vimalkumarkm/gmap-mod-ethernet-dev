@@ -65,12 +65,15 @@
 #include <amxo/amxo.h>
 #include <amxp/amxp_slot.h>
 #include <amxb/amxb.h>
+#include "mock_gmap.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #define UNUSED __attribute__((unused))
+
+extern const mock_gmap_devices_wait_for_bridges_config_t test_setup_config_wait_for_no_bridges;
 
 int test_setup(UNUSED void** state);
 int test_setup_without_component_init(void** state);

@@ -400,12 +400,35 @@ amxd_status_t __wrap_gmap_ip_device_get_address(const char* key, uint32_t family
     }
 }
 
+// Note: not activated for all test groups
+//       (gmap_ip_device_get_addresses not in MOCK_WRAP in all test makefiles)
 void mock_gmap_expect_ip_device_get_address(const char* key, uint32_t family,
                                             const char* address, amxc_var_t* ret_object) {
     expect_string(__wrap_gmap_ip_device_get_address, key, key);
     expect_value(__wrap_gmap_ip_device_get_address, family, family);
     expect_string(__wrap_gmap_ip_device_get_address, address, address);
     will_return(__wrap_gmap_ip_device_get_address, ret_object);
+}
+
+// Note: not activated for all test groups
+//       (gmap_ip_device_get_addresses not in MOCK_WRAP in all test makefiles)
+amxd_status_t __wrap_gmap_ip_device_get_addresses(const char* key, amxc_var_t* target_addresses) {
+    check_expected(key);
+    const char* addresses_json_file = (const char*) mock();
+    if(addresses_json_file != NULL) {
+        amxc_var_t* ret = test_util_read_json_from_file(addresses_json_file);
+        assert_non_null(ret);
+        amxc_var_copy(target_addresses, ret);
+        amxc_var_delete(&ret);
+        return amxd_status_ok;
+    } else {
+        return amxd_status_object_not_found;
+    }
+}
+
+void mock_gmap_ip_device_get_addresses(const char* key, const char* gmap_addresses_json_file) {
+    expect_string(__wrap_gmap_ip_device_get_addresses, key, key);
+    will_return(__wrap_gmap_ip_device_get_addresses, gmap_addresses_json_file);
 }
 
 amxc_var_t* __wrap_gmap_config_get(const char* module, const char* option) {

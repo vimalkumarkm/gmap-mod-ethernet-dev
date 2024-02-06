@@ -72,13 +72,13 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_inactive, test_setup, test_teardown_query),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_wifi, test_setup, test_teardown_query),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_eth, test_setup, test_teardown_query),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_portnonexist, test_setup, test_teardown_query),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive, test_setup, test_teardown_query),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth, test_setup, test_teardown_query),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi, test_setup, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_inactive, test_setup_bridgetable, test_teardown_bridgetable),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_wifi, test_setup_bridgetable, test_teardown_bridgetable),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_eth, test_setup_bridgetable, test_teardown_bridgetable),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_portnonexist, test_setup_bridgetable, test_teardown_bridgetable),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive, test_setup_bridgetable, test_teardown_bridgetable),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth, test_setup_bridgetable, test_teardown_bridgetable),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi, test_setup_bridgetable, test_teardown_bridgetable),
 
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_index_of_path, NULL, NULL),
 
@@ -88,6 +88,8 @@ int main(void) {
 
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_scenario_macs_at_startup, test_setup_without_component_init, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev, test_setup, test_teardown_query),
+
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping, test_setup, test_teardown_query),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
