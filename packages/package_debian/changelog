@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.18.1) unstable; urgency=medium
+
+  * do discoping on bridgetable entry reappearance
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 06 Feb 2024 14:00:51 +0000
+
 gmap-mod-ethernet-dev (1.18.0) unstable; urgency=medium
 
   * Sync Layer1Interface from parent interface to edev device

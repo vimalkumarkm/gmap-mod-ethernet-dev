@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.18.1 - 2024-02-06(14:00:51 +0000)
+
+### Other
+
+- do discoping on bridgetable entry reappearance
+
 ## Release v1.18.0 - 2024-01-11(09:49:22 +0000)
 
 ### Other
