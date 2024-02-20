@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.18.2) unstable; urgency=medium
+
+  * Install config defaults in /etc/amx/ instead of in /etc/config/
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 20 Feb 2024 11:44:51 +0000
+
 gmap-mod-ethernet-dev (1.18.1) unstable; urgency=medium
 
   * do discoping on bridgetable entry reappearance
