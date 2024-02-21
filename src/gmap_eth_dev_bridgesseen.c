@@ -144,16 +144,10 @@ void gmap_eth_dev_bridgesseen_new(gmap_eth_dev_bridgesseen_t** bridgesseen) {
     when_null_trace(bridgesseen, error, ERROR, "NULL argument");
     *bridgesseen = (gmap_eth_dev_bridgesseen_t*) calloc(1, sizeof(gmap_eth_dev_bridgesseen_t));
     when_null_trace(*bridgesseen, error, ERROR, "Out of mem");
-    bool ok = false;
 
     for(int i = 0; i < NB_IP_PROTOCOLS; i++) {
         status = amxc_htable_new(&(*bridgesseen)->bridges_seen[i], 4);
         when_failed_trace(status, error, ERROR, "Out of mem");
-    }
-
-    ok = gmap_config_load(GMAP_CONFIG_MODULE_NAME);
-    if(!ok) {
-        SAH_TRACEZ_ERROR(ME, "Error loading config " GMAP_CONFIG_MODULE_NAME);
     }
 
     return;
