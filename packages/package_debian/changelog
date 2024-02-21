@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.18.3) unstable; urgency=medium
+
+  * Do not load gmap-server config since gmap-server does that by itself now
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 21 Feb 2024 08:44:49 +0000
+
 gmap-mod-ethernet-dev (1.18.2) unstable; urgency=medium
 
   * Install config defaults in /etc/amx/ instead of in /etc/config/
