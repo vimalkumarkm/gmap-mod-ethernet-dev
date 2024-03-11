@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.18.4) unstable; urgency=medium
+
+  * [gmap][wifi] Wifi devices in gmap have the 'eth' tag instead of the 'wifi' tag
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 11 Mar 2024 10:51:35 +0000
+
 gmap-mod-ethernet-dev (1.18.3) unstable; urgency=medium
 
   * Do not load gmap-server config since gmap-server does that by itself now

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.18.4 - 2024-03-11(10:51:35 +0000)
+
+### Other
+
+- [gmap][wifi] Wifi devices in gmap have the 'eth' tag instead of the 'wifi' tag
+
 ## Release v1.18.3 - 2024-02-21(08:44:49 +0000)
 
 ### Other
