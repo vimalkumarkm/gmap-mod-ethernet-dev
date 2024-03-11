@@ -86,7 +86,7 @@ static gmap_eth_dev_linker_t* s_create_linker(gmap_query_t* query) {
     return linker;
 }
 
-void test_gmap_eth_dev_linker_link__port_exists(UNUSED void** state) {
+void test_gmap_eth_dev_linker_link_eth_port_exists(UNUSED void** state) {
     // GIVEN a linker, a device, and a port
     const char* device_key = "mydev";
     amxc_var_t* port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.700.");
@@ -109,6 +109,37 @@ void test_gmap_eth_dev_linker_link__port_exists(UNUSED void** state) {
         .key1 = "InterfaceName", .value1string = "myport",
         .key2 = "Layer2Interface", .value2string = "someNetDevName",
         .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.700."
+    }));
+    // WHEN linking the device with the port
+    gmap_eth_dev_linker_link(linker, port, 1, device_key);
+
+    amxc_var_delete(&port);
+    expect_value(__wrap_gmap_query_close, query, &query);
+    gmap_eth_dev_linker_delete(&linker);
+}
+
+void test_gmap_eth_dev_linker_link_wifi_port_exists(UNUSED void** state) {
+    // GIVEN a linker, a device, and a port
+    const char* device_key = "mydev";
+    amxc_var_t* port = test_util_create_port("myport", "11:22:33:44:55:66", "Device.WiFi.SSID.1.");
+    gmap_query_t query = {0};
+    gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+
+    // EXPECT the device to be linked to the port in gmap
+    // set tag:
+    expect_string(__wrap_gmap_device_setTag, key, "mydev");
+    expect_string(__wrap_gmap_device_setTag, tags, "wifi");
+    expect_value(__wrap_gmap_device_setTag, expression, NULL);
+    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
+    // set active:
+    mock_gmap_expect_setActive(device_key, true, true);
+    // link:
+    mock_gmap_expect_devices_link("myport", device_key, "wifi");
+    expect_string(__wrap_gmap_device_set, key, "mydev");
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "myport",
+        .key2 = "Layer2Interface", .value2string = "someNetDevName",
+        .key3 = "Layer1Interface", .value3string = "Device.WiFi.SSID.1."
     }));
     // WHEN linking the device with the port
     gmap_eth_dev_linker_link(linker, port, 1, device_key);
@@ -351,41 +382,26 @@ void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     amxc_var_delete(&gmap_port);
 }
 
-static void s_testhelper_link_type_for_port(const char* tags, const char* expected_link_type) {
-    amxc_var_t port;
-    amxc_var_init(&port);
-    amxc_var_set_type(&port, AMXC_VAR_ID_HTABLE);
-    if(tags != NULL) {
-        amxc_var_add_key(ssv_string_t, &port, "Tags", tags);
-    }
-
-    const char* actual_link_type = gmap_eth_dev_linker_link_type_for_port(&port);
-
-    if(expected_link_type == NULL) {
-        assert_null(actual_link_type);
-    } else {
-        assert_string_equal(expected_link_type, actual_link_type);
-    }
-
-    amxc_var_clean(&port);
-}
-
-void test_gmap_eth_dev_linker_link_type_for_port(UNUSED void** state) {
+void test_gmap_eth_dev_taglist_contains_tag(UNUSED void** state) {
     // Normal cases:
-    s_testhelper_link_type_for_port("self lan protected mac eth interface", "ethernet");
-    s_testhelper_link_type_for_port("self lan protected mac wifi interface", "wifi");
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth interface", "eth"));
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi interface", "wifi"));
 
     // Case: no other tags
-    s_testhelper_link_type_for_port("eth", "ethernet");
-    s_testhelper_link_type_for_port("wifi", "wifi");
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("eth", "eth"));
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("wifi", "wifi"));
 
     // Case: no tags
-    s_testhelper_link_type_for_port("", NULL);
-    s_testhelper_link_type_for_port(NULL, NULL);
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("", "eth"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag(NULL, "eth"));
 
     // Case: tag substring of other tag
-    s_testhelper_link_type_for_port("self lan protected mac eth_wifi interface", NULL);
-    s_testhelper_link_type_for_port("self lan protected mac wifi_eth interface", NULL);
-    s_testhelper_link_type_for_port("self lan protected mac wifi_eth eth_wifi wifi wifi_eth eth_wifi ", "wifi");
-    s_testhelper_link_type_for_port("self lan protected mac wifi_eth eth_wifi eth wifi_eth eth_wifi", "ethernet");
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth_wifi interface", "eth"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth_wifi interface", "wifi"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth interface", "eth"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth interface", "wifi"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi wifi wifi_eth eth_wifi ", "eth"));
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi wifi wifi_eth eth_wifi ", "wifi"));
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi eth wifi_eth eth_wifi", "eth"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi eth wifi_eth eth_wifi", "wifi"));
 }

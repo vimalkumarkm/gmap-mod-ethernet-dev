@@ -63,6 +63,7 @@
 #include "gmap_eth_dev_linker.h"
 #include "gmap_eth_dev_bridgetable.h"
 #include "gmap_eth_dev_includes.h"
+#include "gmap_eth_dev_util.h"
 #include <amxc/amxc.h>
 #include <amxc/amxc_variant.h>
 #include <amxc/amxc_macros.h>
@@ -79,42 +80,8 @@ struct gmap_eth_dev_linker {
     gmap_query_t* query;
 };
 
-const char* gmap_eth_dev_linker_link_type_for_port(const amxc_var_t* port) {
-    const char* link_type = NULL;
-    ssv_string_t tags_ssv = NULL;
-    amxc_string_t tags_str;
-    amxc_var_t tags_list;
-    amxc_string_split_status_t status = AMXC_ERROR_STRING_SPLIT_INVALID_INPUT;
-    amxc_string_init(&tags_str, 32);
-    amxc_var_init(&tags_list);
-
-    tags_ssv = amxc_var_dyncast(ssv_string_t, GET_ARG(port, "Tags"));
-    amxc_string_set(&tags_str, tags_ssv);
-    status = amxc_string_ssv_to_var(&tags_str, &tags_list, NULL);
-    when_failed_trace(status, exit, ERROR, "Error parsing tags %s", tags_ssv);
-    amxc_var_for_each(tag_var, &tags_list) {
-        const char* tag = amxc_var_constcast(cstring_t, tag_var);
-        when_null_trace(tag, exit, ERROR, "NULL tag");
-        if(0 == strcmp(tag, "eth")) {
-            link_type = "ethernet";
-            goto exit;
-        } else if(0 == strcmp(tag, "wifi")) {
-            link_type = "wifi";
-            goto exit;
-        }
-    }
-    SAH_TRACEZ_ERROR(ME, "Port neither wifi nor ethernet. Tags='%s'", tags_ssv);
-
-exit:
-    free(tags_ssv);
-    amxc_string_clean(&tags_str);
-    amxc_var_clean(&tags_list);
-    return link_type;
-}
-
-static void s_try_link_in_gmap(const amxc_var_t* port, const char* device_key) {
+static void s_try_link_in_gmap(const amxc_var_t* port, const char* device_key, const char* link_type) {
     const char* const port_key = GET_CHAR(port, "Key");
-    const char* link_type = gmap_eth_dev_linker_link_type_for_port(port);
     bool ok = false;
     when_null_trace(port, exit, ERROR, "NULL");
     when_str_empty_trace(device_key, exit, ERROR, "EMPTY");
@@ -180,25 +147,14 @@ exit:
     return;
 }
 
-static const char* s_extra_tags_for_linking(const amxc_var_t* port) {
-    if(port == NULL) {
-        return "";
-    } else {
-        const bool port_is_wifi = amxc_var_get_key(port, "BSSID", AMXC_VAR_FLAG_DEFAULT) != NULL;
-        if(port_is_wifi) {
-            return "wifi";
-        } else {
-            return "eth";
-        }
-    }
-}
-
 void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* port_fields_cached,
                               uint32_t port_netdev_idx, const char* dev_key) {
     const amxc_var_t* port_fields = NULL;
     amxc_var_t* port_fields_fresh = NULL;
     amxc_var_t* dev_fields = NULL;
+    char* tags_list = NULL;
     const char* extra_tags = NULL;
+    const char* link_type = NULL;
     when_null_trace(linker, exit, ERROR, "NULL");
     when_str_empty_trace(dev_key, exit, ERROR, "EMPTY");
     when_false_trace(port_netdev_idx != 0, exit, ERROR, "Invalid argument");
@@ -217,17 +173,28 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
         port_fields = port_fields_fresh;
     }
 
-    extra_tags = s_extra_tags_for_linking(port_fields);
+    tags_list = amxc_var_dyncast(cstring_t, GET_ARG(port_fields, "Tags"));
+    if(gmap_eth_dev_util_taglist_contains_tag(tags_list, "eth")) {
+        link_type = "ethernet";
+        extra_tags = "eth";
+    } else if(gmap_eth_dev_util_taglist_contains_tag(tags_list, "wifi")) {
+        link_type = "wifi";
+        extra_tags = "wifi";
+    }
+
     gmap_device_setTag(dev_key, extra_tags, NULL, gmap_traverse_this);
 
     dev_fields = s_dev_fields(port_fields);
     gmap_device_set(dev_key, dev_fields);
 
-    s_try_link_in_gmap(port_fields, dev_key);
+    s_try_link_in_gmap(port_fields, dev_key, link_type);
 
-exit:
+    /* Free now and not in exit, otherwise a double free is possible */
     amxc_var_delete(&port_fields_fresh);
     amxc_var_delete(&dev_fields);
+    free(tags_list);
+
+exit:
     return;
 }
 

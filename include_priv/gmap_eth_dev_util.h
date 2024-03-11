@@ -121,6 +121,8 @@ bool PRIVATE gmap_eth_dev_util_does_ip_exists_in_gmap(const char* dev_key, const
 
 const char* PRIVATE gmap_eth_dev_util_scope_of_ip(const char* ip);
 
+bool PRIVATE gmap_eth_dev_util_taglist_contains_tag(const ssv_string_t taglist, const char* tag);
+
 #ifdef __cplusplus
 }
 #endif

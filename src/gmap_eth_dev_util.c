@@ -228,3 +228,33 @@ const char* gmap_eth_dev_util_scope_of_ip(const char* ip) {
 exit:
     return ip_scope_str;
 }
+
+/**
+ *
+ * Preconditions:
+ *   - `tag` and 'taglist' only contains "normal" characters (i.e. a-zA-Z0-9_- ), so no '%' or '\''.
+ *   - `tag` is not empty
+ */
+bool gmap_eth_dev_util_taglist_contains_tag(const ssv_string_t taglist, const char* tag) {
+    amxc_string_t haystack_str;
+    amxc_llist_t list;
+    bool retval = false;
+    amxc_string_init(&haystack_str, 0);
+    amxc_llist_init(&list);
+    when_null_trace(taglist, exit, ERROR, "NULL");
+    when_str_empty_trace(tag, exit, ERROR, "EMPTY");
+
+    amxc_string_set(&haystack_str, taglist);
+    amxc_string_split_to_llist(&haystack_str, &list, ' ');
+    amxc_llist_for_each(it, &list) {
+        const char* candidate = amxc_string_get(amxc_string_from_llist_it(it), 0);
+        if(0 == strcmp(candidate, tag)) {
+            retval = true;
+            goto exit;
+        }
+    }
+exit:
+    amxc_llist_clean(&list, amxc_string_list_it_free);
+    amxc_string_clean(&haystack_str);
+    return retval;
+}
