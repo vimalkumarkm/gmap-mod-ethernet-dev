@@ -221,8 +221,9 @@ void connection_read(UNUSED int fd, UNUSED void* priv) {
     // Do nothing
 }
 
-amxb_bus_ctx_t* __wrap_amxb_be_who_has(UNUSED const char* object_path) {
+amxb_bus_ctx_t* __wrap_amxb_be_who_has(const char* object_path) {
     amxb_bus_ctx_t* rv = NULL;
+    check_expected(object_path);
     rv = (amxb_bus_ctx_t*) mock();
     return rv;
 }

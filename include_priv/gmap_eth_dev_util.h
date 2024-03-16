@@ -123,6 +123,8 @@ const char* PRIVATE gmap_eth_dev_util_scope_of_ip(const char* ip);
 
 bool PRIVATE gmap_eth_dev_util_taglist_contains_tag(const ssv_string_t taglist, const char* tag);
 
+amxb_bus_ctx_t* PRIVATE gmap_eth_dev_util_who_has_with_retries(const char* object_path, uint32_t max_nb_retries);
+
 #ifdef __cplusplus
 }
 #endif

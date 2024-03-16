@@ -80,6 +80,12 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get, test_setup, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find, test_setup, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_str_starts_with, NULL, NULL),
+
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__all_fail, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__immediate_success, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__intermediate_success, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__success_in_last_possible_attempt, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__invalid_argument, NULL, NULL),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

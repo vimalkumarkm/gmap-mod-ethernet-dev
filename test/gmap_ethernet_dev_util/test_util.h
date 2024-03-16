@@ -77,6 +77,12 @@ void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get(void** state);
 void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find(void** state);
 void test_gmap_eth_dev_util_str_starts_with(void** state);
 
+void test_gmap_eth_dev_util_who_has_with_retries__all_fail(void** state);
+void test_gmap_eth_dev_util_who_has_with_retries__immediate_success(void** state);
+void test_gmap_eth_dev_util_who_has_with_retries__intermediate_success(void** state);
+void test_gmap_eth_dev_util_who_has_with_retries__success_in_last_possible_attempt(void** state);
+void test_gmap_eth_dev_util_who_has_with_retries__invalid_argument(void** state);
+
 #ifdef __cplusplus
 }
 #endif

@@ -67,13 +67,16 @@
 #include "gmap_eth_dev_neighbors.h"
 #include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev_includes.h"
+#include "gmap_eth_dev_util.h"
 
 #include <amxb/amxb_be_mngr.h>
 #include <amxb/amxb_connect.h>
+#include <amxb/amxb_types.h>
 #include <amxc/amxc_htable.h>
 #include <amxc/amxc_llist.h>
 #include <amxc/amxc_variant.h>
 #include <amxc/amxc_macros.h>
+#include <amxd/amxd_path.h>
 #include <amxo/amxo.h>
 #include <amxo/amxo_types.h>
 #include <amxp/amxp_slot.h>
@@ -138,11 +141,23 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     ctx_gmap = amxb_be_who_has("Devices.Device.");
     when_null_trace(ctx_gmap, leave, ERROR, "gMap data model not found 'Devices.Device' "
                     "is gmap-server running?");
-    gmap_eth_dev.ctx_dhcp = amxb_be_who_has(GMAP_DHCPV4SERVER_PATH);
-    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found '" GMAP_DHCPV4SERVER_PATH "' "
-                    "is dhcp-server running?");
+
+
+    /* HACK / workaround
+     *
+     * sometimes amxb_be_who_has("DHCPv4Server.") returns NULL. At that moment, there is an error log
+     *   gmap-mod-ethernet-dev[3061406976]: pcb     - [x]Timeout (socket 14 - request id 5) - no reply available - (pcb_waitForReply@core/pcb_main.c:1987)
+     * This normally causes initialization of gmap-mod-ethernet-dev to fail here.
+     * So to avoid that, retry a number of times first.
+     * To be replaced by a simple amxb_be_who_has() when that works reliable again.
+     */
+    gmap_eth_dev.ctx_dhcp = gmap_eth_dev_util_who_has_with_retries(GMAP_DHCPV4SERVER_PATH, 10);
+
+
+    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "data model not found '" GMAP_DHCPV4SERVER_PATH "' "
+                    "is dhcpv4-manager running?");
     gmap_eth_dev.ctx_netdev = amxb_be_who_has("NetDev.Link.");
-    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "gMap data model not found 'NetDev.Link' "
+    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "data model not found 'NetDev.Link' "
                     "is netdev-plugin running?");
 
     gmap_eth_dev.gmap_eth_dev_dm = dm;

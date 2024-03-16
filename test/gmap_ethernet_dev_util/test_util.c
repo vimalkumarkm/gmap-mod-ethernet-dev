@@ -248,3 +248,37 @@ void test_gmap_eth_dev_util_str_starts_with(UNUSED void** state) {
     assert_false(gmap_eth_dev_util_str_starts_with("abcdefg", NULL));
     assert_false(gmap_eth_dev_util_str_starts_with(NULL, "abc"));
 }
+
+
+void test_gmap_eth_dev_util_who_has_with_retries__all_fail(UNUSED void** state) {
+    expect_string_count(__wrap_amxb_be_who_has, object_path, "DHCPv4Server.", 11);
+    will_return_count(__wrap_amxb_be_who_has, NULL, 11);
+    assert_null(gmap_eth_dev_util_who_has_with_retries("DHCPv4Server.", 10));
+}
+
+void test_gmap_eth_dev_util_who_has_with_retries__immediate_success(UNUSED void** state) {
+    amxb_bus_ctx_t ctx = {};
+    expect_string(__wrap_amxb_be_who_has, object_path, "DHCPv4Server.");
+    will_return(__wrap_amxb_be_who_has, &ctx);
+    assert_ptr_equal(gmap_eth_dev_util_who_has_with_retries("DHCPv4Server.", 20), &ctx);
+}
+
+void test_gmap_eth_dev_util_who_has_with_retries__intermediate_success(UNUSED void** state) {
+    amxb_bus_ctx_t ctx = {};
+    expect_string_count(__wrap_amxb_be_who_has, object_path, "DHCPv4Server.", 6);
+    will_return_count(__wrap_amxb_be_who_has, NULL, 5);
+    will_return(__wrap_amxb_be_who_has, &ctx);
+    assert_ptr_equal(gmap_eth_dev_util_who_has_with_retries("DHCPv4Server.", 30), &ctx);
+}
+
+void test_gmap_eth_dev_util_who_has_with_retries__success_in_last_possible_attempt(UNUSED void** state) {
+    amxb_bus_ctx_t ctx = {};
+    expect_string_count(__wrap_amxb_be_who_has, object_path, "DHCPv4Server.", 41);
+    will_return_count(__wrap_amxb_be_who_has, NULL, 40);
+    will_return(__wrap_amxb_be_who_has, &ctx);
+    assert_ptr_equal(gmap_eth_dev_util_who_has_with_retries("DHCPv4Server.", 40), &ctx);
+}
+
+void test_gmap_eth_dev_util_who_has_with_retries__invalid_argument(UNUSED void** state) {
+    assert_null(gmap_eth_dev_util_who_has_with_retries(NULL, 40));
+}

@@ -122,6 +122,7 @@ int test_setup_without_component_init(UNUSED void** main) {
 void test_setup_component_init(UNUSED void** state) {
     will_return_maybe(__wrap_gmap_config_get, &test_setup_config_wait_for_no_bridges);
 
+    expect_any_always(__wrap_amxb_be_who_has, object_path);
     will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, NULL);

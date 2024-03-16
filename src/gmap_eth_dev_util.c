@@ -258,3 +258,31 @@ exit:
     amxc_string_clean(&haystack_str);
     return retval;
 }
+
+
+/**
+ * HACK / workaround - like amxb_be_who_has, but retries a number of times
+ *
+ * Sometimes @ref amxb_be_who_has timesout.
+ * To workaround, this function retries a couple of times.
+ *
+ * This function should be removed when not needed anymore.
+ */
+amxb_bus_ctx_t* gmap_eth_dev_util_who_has_with_retries(const char* object_path, uint32_t max_nb_retries) {
+    amxb_bus_ctx_t* bus_ctx = NULL;
+    when_null_trace(object_path, exit, ERROR, "NULL argument");
+
+    bus_ctx = amxb_be_who_has(object_path);
+    uint32_t nb_retries = 0;
+    while(bus_ctx == NULL && nb_retries < max_nb_retries) {
+        SAH_TRACEZ_ERROR(ME, "Error on amxb_be_who_has(\"%s\") - retrying", object_path);
+        bus_ctx = amxb_be_who_has(object_path);
+        nb_retries++;
+    }
+    if(bus_ctx == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Giving up amxb_be_who_has(\"%s\") after %" PRIu32 " retries", object_path, max_nb_retries);
+    }
+
+exit:
+    return bus_ctx;
+}
