@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.18.5) unstable; urgency=medium
+
+  * workaround amxb_be_who_has("DHCPv4Server.") timeout by retrying 10x
+
+ -- SAH bot <sahbot@softathome.com>  Sat, 16 Mar 2024 08:45:03 +0000
+
 gmap-mod-ethernet-dev (1.18.4) unstable; urgency=medium
 
   * [gmap][wifi] Wifi devices in gmap have the 'eth' tag instead of the 'wifi' tag

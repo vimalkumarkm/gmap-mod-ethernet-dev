@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.18.5 - 2024-03-16(08:45:03 +0000)
+
+### Other
+
+- workaround amxb_be_who_has("DHCPv4Server.") timeout by retrying 10x
+
 ## Release v1.18.4 - 2024-03-11(10:51:35 +0000)
 
 ### Other
