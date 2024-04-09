@@ -1,5 +1,7 @@
 #!/usr/bin/amxrt
 
+#include "global_amxb_timeouts.odl";
+
 %config {
     // Application name
     name = "gmap-mod-ethernet-dev";
