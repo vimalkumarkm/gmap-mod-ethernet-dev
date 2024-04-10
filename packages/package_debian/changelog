@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.18.6) unstable; urgency=medium
+
+  * Make amxb timeouts configurable
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 10 Apr 2024 10:08:00 +0000
+
 gmap-mod-ethernet-dev (1.18.5) unstable; urgency=medium
 
   * workaround amxb_be_who_has("DHCPv4Server.") timeout by retrying 10x
