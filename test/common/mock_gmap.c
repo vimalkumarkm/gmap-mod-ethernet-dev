@@ -211,42 +211,52 @@ void mock_gmap_expect_setTag(const char* key, const char* tags, const char* expr
     expect_value(__wrap_gmap_device_setTag, mode, mode);
 }
 
-bool __wrap_gmap_devices_setLink(const char* upper,
-                                 const char* lower,
-                                 const char* type) {
-    check_expected(upper);
-    check_expected(lower);
+bool __wrap_gmap_devices_linkAdd(const char* upper_device,
+                                 const char* lower_device,
+                                 const char* type,
+                                 const char* datasource,
+                                 UNUSED uint32_t priority) {
+    check_expected(upper_device);
+    check_expected(lower_device);
     check_expected(type);
+    check_expected(datasource);
     return true;
 }
 
-void mock_gmap_expect_devices_setLink(const char* upper, const char* lower, const char* type) {
-    expect_string(__wrap_gmap_devices_setLink, upper, upper);
-    expect_string(__wrap_gmap_devices_setLink, lower, lower);
+void mock_gmap_expect_devices_linkAdd(const char* upper_device, const char* lower_device, const char* type, const char* datasource) {
+    expect_string(__wrap_gmap_devices_linkAdd, upper_device, upper_device);
+    expect_string(__wrap_gmap_devices_linkAdd, lower_device, lower_device);
     assert_true(type != NULL && (0 == strcmp("ethernet", type) || 0 == strcmp("wifi", type)));
-    expect_string(__wrap_gmap_devices_setLink, type, type);
+    expect_string(__wrap_gmap_devices_linkAdd, type, type);
+    expect_string(__wrap_gmap_devices_linkAdd, datasource, datasource);
 }
 
-bool __wrap_gmap_devices_link(const char* upper,
-                              const char* lower,
-                              const char* type) {
-    check_expected(upper);
-    check_expected(lower);
+bool __wrap_gmap_devices_linkReplace(const char* upper_device,
+                                     const char* lower_device,
+                                     const char* type,
+                                     const char* datasource,
+                                     UNUSED uint32_t priority) {
+    check_expected(upper_device);
+    check_expected(lower_device);
     check_expected(type);
+    check_expected(datasource);
     return true;
 }
 
-void mock_gmap_expect_devices_link(const char* upper, const char* lower, const char* type) {
-    expect_string(__wrap_gmap_devices_link, upper, upper);
-    expect_string(__wrap_gmap_devices_link, lower, lower);
+void mock_gmap_expect_devices_linkReplace(const char* upper_device, const char* lower_device, const char* type, const char* datasource) {
+    expect_string(__wrap_gmap_devices_linkReplace, upper_device, upper_device);
+    expect_string(__wrap_gmap_devices_linkReplace, lower_device, lower_device);
     assert_true(type != NULL && (0 == strcmp("ethernet", type) || 0 == strcmp("wifi", type)));
-    expect_string(__wrap_gmap_devices_link, type, type);
+    expect_string(__wrap_gmap_devices_linkReplace, type, type);
+    expect_string(__wrap_gmap_devices_linkReplace, datasource, datasource);
 }
 
-bool __wrap_gmap_devices_unlink(const char* upper,
-                                const char* lower) {
+bool __wrap_gmap_devices_linkRemove(const char* upper,
+                                    const char* lower,
+                                    const char* datasource) {
     check_expected(upper);
     check_expected(lower);
+    check_expected(datasource);
     return false;
 }
 

@@ -25,9 +25,9 @@ LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 
 WRAP_FUNC=-Wl,--wrap=
 
-MOCK_WRAP+= gmap_devices_setLink \
-            gmap_devices_link \
-            gmap_devices_unlink \
+MOCK_WRAP+= gmap_devices_linkAdd \
+            gmap_devices_linkReplace \
+            gmap_devices_linkRemove \
             gmap_devices_createDevice \
             gmap_device_get \
             gmap_device_set \

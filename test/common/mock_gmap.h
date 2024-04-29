@@ -141,21 +141,26 @@ bool __wrap_gmap_device_setTag(const char* key, const char* tags, const char* ex
 void mock_gmap_expect_setTag(const char* key, const char* tags, const char* expression, gmap_traverse_mode_t mode);
 
 
-bool __wrap_gmap_devices_setLink(const char* upper,
+bool __wrap_gmap_devices_linkAdd(const char* upper,
                                  const char* lower,
-                                 const char* type);
+                                 const char* type,
+                                 const char* datasource,
+                                 uint32_t priority);
 
-void mock_gmap_expect_devices_setLink(const char* upper, const char* lower, const char* type);
+void mock_gmap_expect_devices_linkAdd(const char* upper, const char* lower, const char* type, const char* datasource);
 
 
-bool __wrap_gmap_devices_link(const char* upper,
-                              const char* lower,
-                              const char* type);
+bool __wrap_gmap_devices_linkReplace(const char* upper,
+                                     const char* lower,
+                                     const char* type,
+                                     const char* datasource,
+                                     uint32_t priority);
 
-void mock_gmap_expect_devices_link(const char* upper, const char* lower, const char* type);
+void mock_gmap_expect_devices_linkReplace(const char* upper, const char* lower, const char* type, const char* datasource);
 
-bool __wrap_gmap_devices_unlink(const char* upper,
-                                const char* lower);
+bool __wrap_gmap_devices_linkRemove(const char* upper,
+                                    const char* lower,
+                                    const char* datasource);
 
 gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, const char* name,
                                          gmap_query_cb_t fn, void* user_data);

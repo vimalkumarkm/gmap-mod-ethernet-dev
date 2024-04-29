@@ -109,7 +109,7 @@ void test_gmap_eth_dev_linker_link_eth_port_exists(UNUSED void** state) {
     // set active:
     mock_gmap_expect_setActive(device_key, true, true);
     // link:
-    mock_gmap_expect_devices_link("myport", device_key, "ethernet");
+    mock_gmap_expect_devices_linkReplace("myport", device_key, "ethernet", "mod-eth-dev");
     expect_string(__wrap_gmap_device_set, key, "mydev");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport",
@@ -145,7 +145,7 @@ void test_gmap_eth_dev_linker_link_wifi_port_exists(UNUSED void** state) {
     // set active:
     mock_gmap_expect_setActive(device_key, true, true);
     // link:
-    mock_gmap_expect_devices_link("myport", device_key, "wifi");
+    mock_gmap_expect_devices_linkReplace("myport", device_key, "wifi", "mod-eth-dev");
     expect_string(__wrap_gmap_device_set, key, "mydev");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport",
@@ -184,7 +184,7 @@ void test_gmap_eth_dev_linker_link__port_exists_and_not_cached(UNUSED void** sta
     // find port name to link:
     test_util_expect_search_port("myport", port);
     // link:
-    mock_gmap_expect_devices_link("myport", device_key, "ethernet");
+    mock_gmap_expect_devices_linkReplace("myport", device_key, "ethernet", "mod-eth-dev");
     // update fields:
     expect_string(__wrap_gmap_device_set, key, "mydev");
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
@@ -232,7 +232,7 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** 
 
     // EXPECT the device to be linked to the port in gmap
     // link:
-    mock_gmap_expect_devices_link("latePort", device_key, "wifi");
+    mock_gmap_expect_devices_linkReplace("latePort", device_key, "wifi", "mod-eth-dev");
     // set tag:
     expect_string(__wrap_gmap_device_setTag, key, "mydev");
     expect_string(__wrap_gmap_device_setTag, tags, "wifi");
@@ -296,7 +296,7 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
     expect_value(__wrap_gmap_device_setTag, expression, NULL);
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     // link:
-    mock_gmap_expect_devices_link("eth2", device_key, "wifi");
+    mock_gmap_expect_devices_linkReplace("eth2", device_key, "wifi", "mod-eth-dev");
     // set active:
     mock_gmap_expect_setActive("mydev", true, true);
     // update fields:
@@ -387,7 +387,7 @@ void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     expect_value(__wrap_gmap_device_setTag, expression, NULL);
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     // link:
-    mock_gmap_expect_devices_link("myport", device_key, "ethernet");
+    mock_gmap_expect_devices_linkReplace("myport", device_key, "ethernet", "mod-eth-dev");
     // update fields:
     expect_string(__wrap_gmap_device_set, key, device_key);
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {

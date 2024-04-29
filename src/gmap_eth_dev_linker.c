@@ -73,6 +73,7 @@
 #include <gmap/gmap.h>
 #include <string.h>
 
+#define LINK_DATASOURCE "mod-eth-dev"
 #define ACTIVE_SOURCE_FROM_NETDEV "mod-eth-from-netdev"
 #define ACTIVE_PRIORITY 50
 
@@ -87,7 +88,7 @@ static void s_try_link_in_gmap(const amxc_var_t* port, const char* device_key, c
     when_str_empty_trace(device_key, exit, ERROR, "EMPTY");
     when_str_empty_trace(port_key, exit, ERROR, "EMPTY");
 
-    ok = gmap_devices_link(port_key, device_key, link_type);
+    ok = gmap_devices_linkReplace(port_key, device_key, link_type, LINK_DATASOURCE, 0);
     when_false_trace(ok, exit, ERROR, "Failed to link %s<->%s", port_key, device_key);
 
 exit:
