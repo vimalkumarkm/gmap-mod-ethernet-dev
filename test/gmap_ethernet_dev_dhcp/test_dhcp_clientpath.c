@@ -61,6 +61,7 @@
 ****************************************************************************/
 
 #include "test_dhcp_clientpath.h"
+#include "test_dhcp_context.h"
 
 #include <stdarg.h> // needed for cmocka
 #include <setjmp.h> // needed for cmocka
@@ -92,9 +93,9 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_existed(UNUSED void** state) 
         .will_return_key = "my_id",
         .will_return_already_exists = true,
         .will_return_success = true,
-        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+        .expected_tags = "lan edev mac physical ipv4 dhcp",
     }));
-    mock_gmap_expect_setTag("my_id", "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
+    mock_gmap_expect_setTag("my_id", "ipv4 dhcp", NULL, gmap_traverse_this);
 
     // EXPECT dhcp client path will be set
     expect_string(__wrap_gmap_device_set, key, "my_id");
@@ -112,7 +113,7 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_did_not_exist(UNUSED void** s
         .will_return_key = "my_id",
         .will_return_already_exists = false,
         .will_return_success = true,
-        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+        .expected_tags = "lan edev mac physical ipv4 dhcp",
     }));
 
     // EXPECT dhcp client path will be set
@@ -131,7 +132,7 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_creation_failed(UNUSED void**
         .will_return_key = "my_id",
         .will_return_already_exists = false,
         .will_return_success = false,
-        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+        .expected_tags = "lan edev mac physical ipv4 dhcp",
     }));
 
     // WHEN setting dhcp client path
@@ -182,11 +183,9 @@ void test_gmap_eth_dev_dhcp_clientpath_set__unset_with_no_device(UNUSED void** s
 
 void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     // GIVEN a dhcp server, two dhcp pools, and a gmap_eth_dev_dhcp_reader (by test-setup)
-    test_util_parse_odl("dhcpv4-dm.odl");
+    test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
     test_util_handle_events();
-    test_util_parse_odl("dhcpv4-mockdata-pool.odl");
-    test_util_handle_events();
-    test_util_parse_odl("dhcpv4-mockdata-pool.odl"); // second pool
+    test_util_parse_odl("dhcpv4-mockdata-pool-1.odl"); // second pool, same bridge
     test_util_handle_events();
 
     // ---------------
@@ -196,7 +195,7 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
         .will_return_key = "dev1",
         .will_return_already_exists = false,
         .will_return_success = true,
-        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+        .expected_tags = "lan edev mac physical ipv4 dhcp",
     }));
 
     // EXPECT dhcp client path will be set
@@ -214,7 +213,7 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
         .will_return_key = "dev2",
         .will_return_already_exists = false,
         .will_return_success = true,
-        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+        .expected_tags = "lan edev mac physical ipv4 dhcp",
     }));
 
     // EXPECT dhcp client path will be set, of correct device, with correct path
@@ -232,7 +231,7 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
         .will_return_key = "dev3",
         .will_return_already_exists = false,
         .will_return_success = true,
-        .expected_tags = "lan edev mac physical ipv4 ipv6 dhcp",
+        .expected_tags = "lan edev mac physical ipv4 dhcp",
     }));
 
     // EXPECT dhcp client path will be set, of correct device, with path in second pool
@@ -261,5 +260,4 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);
     test_util_handle_events();
-
 }

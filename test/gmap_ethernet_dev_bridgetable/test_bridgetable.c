@@ -84,45 +84,62 @@
 
 #define MAC_DEVICE "11:22:AA:BB:CC:DD"
 
-static gmap_query_t query_macip = {0};
+static gmap_query_t query_linker = {0};
+static gmap_query_t query_bridge = {0};
 static mock_discoping_t mock_ext_discoping = {0};
+static gmap_eth_dev_bridge_collection_t bridges = { 0 };
+static gmap_eth_dev_bridge_t bridge = {
+    .netdev = (char*) "mybridge",
+    .netdev_index = 5,
+    .mac = (char*) "60:50:40:30:20:10",
+};
 static gmap_eth_dev_discoping_t* discoping = NULL;
 static gmap_eth_dev_bridgetable_t* test_bridgetable = NULL;
 
-static gmap_eth_dev_bridgetable_t* s_testhelper_new_bridgetable() {
-    gmap_eth_dev_bridgetable_t* bridgetable = NULL;
-    amxc_var_t list_of_ports;
-    amxc_var_init(&list_of_ports);
-
+static void s_testhelper_create_bridgetable() {
     assert_null(discoping);
-    discoping = test_util_new_discoping_ext(&query_macip, &mock_ext_discoping, true);
+    discoping = test_util_new_discoping_ext(&mock_ext_discoping, true);
+    bridge.discoping = discoping;
+    bridge.collection = &bridges;
 
+    /* bridgetable linker expression */
     expect_string(__wrap_gmap_query_open_ext, expression,
-                  "self interface && (eth || wifi) && .NetDevIndex != 0");
-    will_return(__wrap_gmap_query_open_ext, NULL);
+                  "self interface && (eth || wifi) && .NetDevIndex != 0 && .PhysAddress ^= \"60:50:40:30:20:10\"");
+    will_return(__wrap_gmap_query_open_ext, &query_linker);
 
-    gmap_eth_dev_bridgetable_new(&bridgetable, discoping);
-    assert_non_null(bridgetable);
-    return bridgetable;
+    gmap_eth_dev_bridgetable_new(&test_bridgetable, &bridge);
+    assert_non_null(test_bridgetable);
+}
+
+static void s_testhelper_delete_bridgetable() {
+    assert_non_null(test_bridgetable);
+    assert_non_null(bridge.discoping);
+    assert_non_null(bridge.collection);
+
+    expect_value(__wrap_gmap_query_close, query, &query_linker);
+    gmap_eth_dev_bridgetable_delete(&test_bridgetable);
+    gmap_eth_dev_discoping_delete(&discoping);
+
+    bridge.collection = NULL;
+    bridge.discoping = NULL;
+    discoping = NULL;
+    test_bridgetable = NULL;
+    mock_ext_discoping = (mock_discoping_t) {};
+    query_linker = (gmap_query_t) {};
+    query_bridge = (gmap_query_t) {};
 }
 
 int test_setup_bridgetable(void** state) {
     test_setup_without_component_init(state);
     assert_null(test_bridgetable);
-    test_bridgetable = s_testhelper_new_bridgetable();
+    assert_null(bridge.discoping);
+    assert_null(bridge.collection);
+    s_testhelper_create_bridgetable();
     return 0;
 }
 
 int test_teardown_bridgetable(void** state) {
-    gmap_eth_dev_bridgetable_delete(&test_bridgetable);
-    expect_value(__wrap_gmap_query_close, query, &query_macip);
-    gmap_eth_dev_discoping_delete(&discoping);
-
-    discoping = NULL;
-    test_bridgetable = NULL;
-    mock_ext_discoping = (mock_discoping_t) {};
-    query_macip = (gmap_query_t) {};
-
+    s_testhelper_delete_bridgetable();
     return test_teardown(state);
 }
 
@@ -145,6 +162,7 @@ static void s_expect_tag_set(const char* key, const char* tag) {
 void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_inactive(UNUSED void** state) {
     // GIVEN a bridgetable
     gmap_eth_dev_bridgetable_t* bridgetable = test_bridgetable;
+    assert_non_null(bridgetable);
 
     // EXPECT device does not exist yet, is created, and no links set
     s_testhelper_expect_createDeviceOrGetKey(false);
@@ -156,7 +174,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_inactive(UN
 static void s_testhelper_create_or_update_device__nonexist_active(const char* port_bssid, const char* expect_link_type, const char* expected_tag) {
     // GIVEN bridgetable and wifi port
     amxc_var_t* port = test_util_create_port("myPort", port_bssid, "Device.Ethernet.Interface.100.");
-    gmap_eth_dev_bridgetable_t* bridgetable = test_bridgetable;
+    assert_non_null(test_bridgetable);
 
     // EXPECT device does not exist yet and is created
     s_testhelper_expect_createDeviceOrGetKey(false);
@@ -177,7 +195,7 @@ static void s_testhelper_create_or_update_device__nonexist_active(const char* po
     mock_gmap_expect_setActive("id1", true, true);
 
     // WHEN the device is created and activated
-    gmap_eth_dev_bridgetable_create_or_update_device(bridgetable, MAC_DEVICE, true, 123);
+    gmap_eth_dev_bridgetable_create_or_update_device(test_bridgetable, MAC_DEVICE, true, 123);
 
     // cleanup
     amxc_var_delete(&port);
@@ -193,7 +211,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_eth(
 
 void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_portnonexist(UNUSED void** state) {
     // GIVEN a bridgetable and no port
-    gmap_eth_dev_bridgetable_t* bridgetable = test_bridgetable;
+    assert_non_null(test_bridgetable);
 
     // EXPECT device does not exist yet and is created
     s_testhelper_expect_createDeviceOrGetKey(false);
@@ -206,7 +224,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_port
     mock_gmap_expect_setActive("id1", true, true);
 
     // WHEN the device is created and activated
-    gmap_eth_dev_bridgetable_create_or_update_device(bridgetable, MAC_DEVICE, true, 123);
+    gmap_eth_dev_bridgetable_create_or_update_device(test_bridgetable, MAC_DEVICE, true, 123);
 }
 
 static void s_expect_cleartag_for_inactive(const char* key) {
@@ -218,8 +236,8 @@ static void s_expect_cleartag_for_inactive(const char* key) {
 
 void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(UNUSED void** state) {
     // GIVEN a bridgetable and ethernet port fields
-    gmap_eth_dev_bridgetable_t* bridgetable = test_bridgetable;
     amxc_var_t* eth_port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.200.");
+    assert_non_null(test_bridgetable);
 
     // EXPECT device to already exist
     s_testhelper_expect_createDeviceOrGetKey(true);
@@ -234,7 +252,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(UNU
     s_expect_cleartag_for_inactive("id1");
 
     // WHEN calling create_or_update
-    gmap_eth_dev_bridgetable_create_or_update_device(bridgetable, MAC_DEVICE, false, 123);
+    gmap_eth_dev_bridgetable_create_or_update_device(test_bridgetable, MAC_DEVICE, false, 123);
 
     // cleanup
     amxc_var_delete(&eth_port);
@@ -242,8 +260,8 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(UNU
 
 void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(UNUSED void** state) {
     // GIVEN an ethernet port
-    gmap_eth_dev_bridgetable_t* bridgetable = test_bridgetable;
     amxc_var_t* eth_port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.300.");
+    assert_non_null(test_bridgetable);
 
     // EXPECT device to already exist
     s_testhelper_expect_createDeviceOrGetKey(true);
@@ -273,7 +291,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(U
     mock_gmap_ip_device_get_addresses("id1", "gmap-mockdata-empty-addresses.json");
 
     // WHEN notifying that an (existing) device on that port is active
-    gmap_eth_dev_bridgetable_create_or_update_device(bridgetable, MAC_DEVICE, true, 123);
+    gmap_eth_dev_bridgetable_create_or_update_device(test_bridgetable, MAC_DEVICE, true, 123);
 
     // cleanup
     amxc_var_delete(&eth_port);
@@ -281,8 +299,8 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(U
 
 void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi(UNUSED void** state) {
     // GIVEN a wifi port
-    gmap_eth_dev_bridgetable_t* bridgetable = test_bridgetable;
     amxc_var_t* wifi_port = test_util_create_port("myport", "", "Device.Ethernet.Interface.400.");
+    assert_non_null(test_bridgetable);
 
     // EXPECT device to already exist
     s_testhelper_expect_createDeviceOrGetKey(true);
@@ -312,7 +330,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi(
     mock_gmap_ip_device_get_addresses("id1", "gmap-mockdata-empty-addresses.json");
 
     // WHEN notifying that an (existing) device on that port is active
-    gmap_eth_dev_bridgetable_create_or_update_device(bridgetable, MAC_DEVICE, true, 123);
+    gmap_eth_dev_bridgetable_create_or_update_device(test_bridgetable, MAC_DEVICE, true, 123);
 
     // cleanup
     amxc_var_delete(&wifi_port);
@@ -353,6 +371,7 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_netdev(UNUSED void** state)
 
 void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(UNUSED void** state) {
     amxc_htable_t* macs = NULL;
+    s_testhelper_create_bridgetable();
 
     // GIVEN a port does not exist in netdev (but other ports do)
     mock_gmap_expect_createDeviceOrGetKey("00:00:00:00:00:01", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
@@ -374,6 +393,7 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(UNUSED void** state) {
     test_util_parse_odl("netdev-dm.odl");
     test_util_parse_odl("netdev-mockdata.odl");
     test_util_handle_events();
+
     // non-existing port:
     assert_null(amxd_dm_findf(get_dummy_dm(), "NetDev.Link.2."));
     // existing port:
@@ -385,7 +405,9 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(UNUSED void** state) {
     // THEN retrieving macs failed
     assert_true(macs == NULL || amxc_htable_size(macs) == 0);
 
+    // cleanup:
     amxc_htable_delete(&macs, variant_htable_it_free);
+    s_testhelper_delete_bridgetable();
 }
 
 static uint32_t s_htable_get_uint32(amxc_htable_t* htable, const char* key) {
@@ -416,6 +438,7 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__ok(UNUSED void** state) {
     assert_int_equal(123, s_htable_get_uint32(macs, "00:00:00:00:00:01"));
     assert_int_equal(123, s_htable_get_uint32(macs, "00:00:00:00:00:02"));
 
+    // cleanup:
     amxc_htable_delete(&macs, variant_htable_it_free);
 }
 
@@ -467,14 +490,21 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
+    s_testhelper_create_bridgetable();
     test_util_handle_events();
 
+    // cleanup:
     amxc_var_delete(&eth2_gmap);
+    s_testhelper_delete_bridgetable();
 }
 
 void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void** state) {
+    amxc_var_t* myport_gmap = NULL;
+
+    s_testhelper_create_bridgetable();
+
     // GIVEN an empty netdev port and a gmap port
-    amxc_var_t* myport_gmap = test_util_create_port("myport-gmap", "", "Device.Ethernet.Interface.600.");
+    myport_gmap = test_util_create_port("myport-gmap", "", "Device.Ethernet.Interface.600.");
     test_util_parse_odl("netdev-dm.odl");
     test_util_handle_events();
     test_util_parse_odl("netdev-mockdata-one-port.odl");
@@ -505,11 +535,16 @@ void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void
 
     // cleanup:
     amxc_var_delete(&myport_gmap);
+    s_testhelper_delete_bridgetable();
 }
 
 void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(UNUSED void** state) {
+    amxc_var_t* myport_gmap = NULL;
+
+    s_testhelper_create_bridgetable();
+
     // GIVEN an empty netdev port and a gmap port
-    amxc_var_t* myport_gmap = test_util_create_port("myport-gmap", "", "Device.Ethernet.Interface.600.");
+    myport_gmap = test_util_create_port("myport-gmap", "", "Device.Ethernet.Interface.600.");
     test_util_parse_odl("netdev-dm.odl");
     test_util_handle_events();
     test_util_parse_odl("netdev-mockdata-one-port.odl");
@@ -546,4 +581,5 @@ void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(UNUSED void** st
 
     // cleanup:
     amxc_var_delete(&myport_gmap);
+    s_testhelper_delete_bridgetable();
 }

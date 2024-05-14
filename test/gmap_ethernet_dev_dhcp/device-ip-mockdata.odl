@@ -1,0 +1,12 @@
+%populate {
+    object Device.IP {
+        object Interface {
+            instance add() {
+                parameter Name = "mybridge";
+            }
+            instance add() {
+                parameter Name = "myotherbridge";
+            }
+        }
+    }
+}

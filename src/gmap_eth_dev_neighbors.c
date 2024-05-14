@@ -88,6 +88,7 @@
 struct gmap_eth_dev_neighbors {
     amxb_subscription_t* subscription;
     gmap_eth_dev_discoping_t* discoping;
+    uint32_t family;
 };
 
 typedef struct {
@@ -95,7 +96,7 @@ typedef struct {
     const char* dev_mac;
     /** Not NULL. Not owned. */
     const char* dev_ip;
-    int family;
+    uint32_t family;
     bool reachable;
     bool prev_state_exists_and_was_reachable;
     /** datastructure that strings in this struct can point to. Owned. */
@@ -107,19 +108,25 @@ static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const
     char* dev_key = NULL;
     bool dev_already_existed = false;
     bool ip_already_existed = false;
+    const char* family_str = gmap_ip_family_id2string(family);
+    amxc_string_t tags;
+
+    amxc_string_init(&tags, 0);
+
     when_null_trace(mac, exit, ERROR, "NULL argument");
     when_null_trace(ip, exit, ERROR, "NULL argument");
     when_null_trace(discoping, exit, ERROR, "NULL argument");
     when_false_trace(0 != strcmp("0.0.0.0", ip), exit, ERROR, "Invalid IP");
     when_false_trace(family == AF_INET || family == AF_INET6, exit, ERROR, "Unsupported family: %u", family);
+    amxc_string_setf(&tags, "lan edev mac physical %s", family_str);
 
     ok = gmap_devices_createDeviceOrGetKey(&dev_key, &dev_already_existed, mac, GMAP_DISCOVERY_SOURCE_DEVICE_NEIGHBORS,
-                                           "lan edev mac physical ipv4 ipv6", true, NULL, NULL);
+                                           amxc_string_get(&tags, 0), true, NULL, NULL);
     when_false_trace(ok, exit, ERROR, "Failed to create/get a gmap device");
     when_str_empty_trace(dev_key, exit, ERROR, "Device create/get did not yield key");
 
     if(dev_already_existed) {
-        ok = gmap_device_setTag(dev_key, "ipv4 ipv6", NULL, gmap_traverse_this);
+        ok = gmap_device_setTag(dev_key, family_str, NULL, gmap_traverse_this);
         if(!ok) {
             SAH_TRACEZ_ERROR(ME, "%s %s Error setting tag!", dev_key, mac);
         }
@@ -143,6 +150,7 @@ static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const
 
 exit:
     free(dev_key);
+    amxc_string_clean(&tags);
 }
 
 static bool s_parse_notif(neighbor_notif_t* tgt_notif, const amxc_var_t* const data) {
@@ -213,6 +221,8 @@ static void s_subscription_callback(const char* const sig_name UNUSED,
     neighbor_notif_t notif;
     bool ok = s_parse_notif(&notif, data);
     when_false_trace(ok, exit, ERROR, "Error parsing NetDev's neighbor notification");
+    /* Silently ignore notifications not meant for us. */
+    when_false(notif.family == neighbors->family, exit);
 
     if(notif.family == AF_INET) {
         if(notif.reachable) {
@@ -232,22 +242,35 @@ exit:
     return;
 }
 
-static void s_subscribe(gmap_eth_dev_neighbors_t* neighbors) {
-    int status = amxb_subscription_new(&neighbors->subscription, gmap_eth_dev_get_ctx_netdev(),
-                                       "NetDev.Link.[Kind == 'bridge'].Neigh.",
-                                       "notification in ['dm:instance-added', 'dm:object-changed']",
-                                       s_subscription_callback, neighbors);
+static void s_subscribe(gmap_eth_dev_neighbors_t* neighbors, const char* netdev_name) {
+    int status = -1;
+    amxc_string_t expression;
+    amxc_string_init(&expression, 0);
+
+    status = amxc_string_setf(&expression, "NetDev.Link.%s.Neigh.", netdev_name);
+    when_failed_trace(status, exit, ERROR, "Error building path");
+    status = amxb_subscription_new(&neighbors->subscription, gmap_eth_dev_get_ctx_netdev(),
+                                   amxc_string_get(&expression, 0),
+                                   "notification in ['dm:instance-added', 'dm:object-changed']",
+                                   s_subscription_callback, neighbors);
+
     when_failed_trace(status, exit, ERROR, "Error subscribing to NetDev");
 exit:
+    amxc_string_clean(&expression);
     return;
 }
 
-static void s_initial_populate(gmap_eth_dev_neighbors_t* neighbors) {
+static void s_initial_populate(gmap_eth_dev_neighbors_t* neighbors, const char* netdev_name) {
     int status = -1;
     amxc_var_t ret;
+    amxc_string_t expression;
     const amxc_var_t* netdev_dm = NULL;
+    amxc_string_init(&expression, 0);
     amxc_var_init(&ret);
-    status = amxb_get(gmap_eth_dev_get_ctx_netdev(), "NetDev.Link.[Kind == 'bridge'].Neigh.", 1,
+
+    status = amxc_string_setf(&expression, "NetDev.Link.%s.Neigh.", netdev_name);
+    when_failed_trace(status, exit, ERROR, "Error building path");
+    status = amxb_get(gmap_eth_dev_get_ctx_netdev(), amxc_string_get(&expression, 0), 1,
                       &ret, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
     when_failed_trace(status, exit, ERROR, "amxb_get() failed (%d)", status);
     netdev_dm = amxc_var_get_first(&ret);
@@ -270,23 +293,36 @@ static void s_initial_populate(gmap_eth_dev_neighbors_t* neighbors) {
             SAH_TRACEZ_INFO(ME, "Unsupported family: %s", family_str);
             continue;
         }
+        if(family != neighbors->family) {
+            continue;
+        }
 
         s_add_ip(neighbors->discoping, mac, ip, family);
 
     }
 exit:
+    amxc_string_clean(&expression);
     amxc_var_clean(&ret);
 }
 
-void gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** neighbors, gmap_eth_dev_discoping_t* discoping) {
+void gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** neighbors, const gmap_eth_dev_bridge_t* bridge) {
+    gmap_eth_dev_discoping_t* discoping = NULL;
+    const char* netdev_name = NULL;
     when_null_trace(neighbors, exit, ERROR, "NULL");
+    when_null_trace(bridge, exit, ERROR, "NULL");
+
+    discoping = gmap_eth_dev_bridge_get_discoping(bridge);
+    netdev_name = gmap_eth_dev_bridge_get_netdev_name(bridge);
     when_null_trace(discoping, exit, ERROR, "NULL");
+    when_str_empty_trace(netdev_name, exit, ERROR, "Null/empty");
+
     *neighbors = (gmap_eth_dev_neighbors_t*) calloc(1, sizeof(gmap_eth_dev_neighbors_t));
     when_null_trace(*neighbors, exit, ERROR, "Out of mem");
     (*neighbors)->discoping = discoping;
+    (*neighbors)->family = gmap_eth_dev_bridge_get_protocol_family(bridge);
 
-    s_subscribe(*neighbors);
-    s_initial_populate(*neighbors);
+    s_subscribe(*neighbors, netdev_name);
+    s_initial_populate(*neighbors, netdev_name);
 
 exit:
     return;

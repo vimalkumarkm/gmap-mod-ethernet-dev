@@ -60,26 +60,12 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_TEST_ARPING_H__)
-#define __GMAP_ETH_DEV_TEST_TEST_ARPING_H__
+#if !defined(__GMAP_ETH_DEV_TEST_DISCOPING_H__)
+#define __GMAP_ETH_DEV_TEST_DISCOPING_H__
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-void test_gmap_eth_dev_discoping__bridge_new_ip(void** state);
-void test_gmap_eth_dev_discoping__bridge_new_ipv6(void** state);
-void test_gmap_eth_dev_discoping__bridge_already_had_ipv4(void** state);
-void test_gmap_eth_dev_discoping__bridge_already_had_ipv6(void** state);
-void test_gmap_eth_dev_discoping__bridge_new_ipv4_no_mac(void** state);
-void test_gmap_eth_dev_discoping__bridge_new_ipv6_no_mac(void** state);
-void test_gmap_eth_dev_discoping__bridge_new_mac_no_ip(void** state);
-void test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ipv6(void** state);
-void test_gmap_eth_dev_discoping__bridge_new_mac_already_has_ipv4(void** state);
-void test_gmap_eth_dev_discoping__bridge_ipv4_removed(void** state);
-void test_gmap_eth_dev_discoping__bridge_ipv6_removed(void** state);
-void test_gmap_eth_dev_discoping__bridge_ipv4_changes(void** state);
-void test_gmap_eth_dev_discoping__bridge_ipv6_changes(void** state);
 
 void test_gmap_eth_dev_discoping__ipv4_discoping_up(void** state);
 void test_gmap_eth_dev_discoping__ipv6_discoping_up(void** state);
@@ -93,12 +79,6 @@ void test_gmap_eth_dev_discoping__ipv4_discoping_down_ip_does_not_exist(void** s
 void test_gmap_eth_dev_discoping__ipv4_discoping_down_device_does_not_exist(void** state);
 void test_gmap_eth_dev_discoping__ipv4_discoping_collision(void** state);
 void test_gmap_eth_dev_discoping__ipv6_discoping_collision(void** state);
-
-void test_gmap_eth_dev_discoping__bridge_changes_mac(void** state);
-void test_gmap_eth_dev_discoping__bridge_notif_for_irrelevant_field(void** state);
-void test_gmap_eth_dev_discoping__mac_query_while_ip_also_changed(void** state);
-void test_gmap_eth_dev_discoping__ip_query_while_mac_also_changed(void** state);
-void test_gmap_eth_dev_discoping__multiple_sockets_mac_change(void** state);
 
 #ifdef __cplusplus
 }

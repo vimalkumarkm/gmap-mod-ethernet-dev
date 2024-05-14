@@ -3,19 +3,10 @@
         select Config {
             object mod-eth-dev {
                 /**
-                 * gmap-mod-ethernet-dev defers its own startup until the bridges in
-                 * SupportedBridges have an IPv4 address, an IPv6 address and a MAC.
-                 * 
-                 * Actions such as verifying whether an IP is reachable on a bridge, can only start
-                 * after we know which bridges exist.
-                 *
-                 * An element in this list is the name of the bridge. The name of the bridge is the
-                 * value of the Alias parameter of the corresponding gmap bridge device instance
-                 * (i.e. the value of Devices.Device.i.Alias). This is the same as the value of the
-                 * Alias parameter of the corresponding NetModel bridge instance
-                 * (i.e. the value of NetModel.Intf.i.Alias).
-                 *
                  * @version 1.0
+                 * @deprecated gmap-mod-ethernet-dev automatically discovers the
+                 * available bridges based on the information already present in
+                 * gmap.
                  */
                 %persistent csv_string SupportedBridges {
                     default "bridge-lan_bridge,bridge-guest_bridge";

@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,18 +60,48 @@
 **
 ****************************************************************************/
 
-#include <stdarg.h> // needed for cmocka
-#include <setjmp.h> // needed for cmocka
-#include <unistd.h> // needed for cmocka
-#include <cmocka.h>
+#if !defined(__GMAP_ETH_DEV_TEST_DISCOPING_H__)
+#define __GMAP_ETH_DEV_TEST_DISCOPING_H__
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-#include "dummy_gmap_eth_dev.h"
-#include <stdbool.h>
+void test_gmap_eth_dev_bridge__bridge_new_ip(void** state);
+void test_gmap_eth_dev_bridge__bridge_new_ipv6(void** state);
+void test_gmap_eth_dev_bridge__bridge_already_had_ipv4(void** state);
+void test_gmap_eth_dev_bridge__bridge_already_had_ipv6(void** state);
+void test_gmap_eth_dev_bridge__bridge_new_ipv4_no_mac(void** state);
+void test_gmap_eth_dev_bridge__bridge_new_ipv6_no_mac(void** state);
+void test_gmap_eth_dev_bridge__bridge_new_mac_no_ip(void** state);
+void test_gmap_eth_dev_bridge__bridge_new_mac_already_has_ipv6(void** state);
+void test_gmap_eth_dev_bridge__bridge_new_mac_already_has_ipv4(void** state);
+void test_gmap_eth_dev_bridge__bridge_ipv4_removed(void** state);
+void test_gmap_eth_dev_bridge__bridge_ipv6_removed(void** state);
+void test_gmap_eth_dev_bridge__bridge_ipv4_changes(void** state);
+void test_gmap_eth_dev_bridge__bridge_ipv6_changes(void** state);
 
-void __wrap_gmap_eth_dev_init_after_bridges(void) {
-    bool* called = (bool*) mock();
-    if(called != NULL) {
-        *called = true;
-    }
+void test_gmap_eth_dev_bridge__ipv4_discoping_up(void** state);
+void test_gmap_eth_dev_bridge__ipv6_discoping_up(void** state);
+void test_gmap_eth_dev_bridge__ipv4_discoping_up_autoip(void** state);
+void test_gmap_eth_dev_bridge__ipv6_discoping_up_link_local(void** state);
+void test_gmap_eth_dev_bridge__ipv4_discoping_up_twice(void** state);
+void test_gmap_eth_dev_bridge__ipv4_discoping_down_exist_not_owned(void** state);
+void test_gmap_eth_dev_bridge__ipv4_discoping_down_exist_owned(void** state);
+void test_gmap_eth_dev_bridge__ipv6_discoping_down_exist_owned(void** state);
+void test_gmap_eth_dev_bridge__ipv4_discoping_down_ip_does_not_exist(void** state);
+void test_gmap_eth_dev_bridge__ipv4_discoping_down_device_does_not_exist(void** state);
+void test_gmap_eth_dev_bridge__ipv4_discoping_collision(void** state);
+void test_gmap_eth_dev_bridge__ipv6_discoping_collision(void** state);
+
+void test_gmap_eth_dev_bridge__bridge_changes_mac(void** state);
+void test_gmap_eth_dev_bridge__bridge_notif_for_irrelevant_field(void** state);
+void test_gmap_eth_dev_bridge__mac_query_while_ip_also_changed(void** state);
+void test_gmap_eth_dev_bridge__ip_query_while_mac_also_changed(void** state);
+void test_gmap_eth_dev_bridge__multiple_sockets_mac_change(void** state);
+
+#ifdef __cplusplus
 }
+#endif
+
+#endif

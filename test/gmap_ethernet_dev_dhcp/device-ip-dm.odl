@@ -1,0 +1,10 @@
+%define {
+    object Device {
+        object IP {
+            object Interface[] {
+                %unique %key string Alias;
+                %read-only string Name;
+            }
+        }
+    }
+}

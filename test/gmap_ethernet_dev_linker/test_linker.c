@@ -67,8 +67,6 @@
 
  #include <fcntl.h>
 #include "gmap_eth_dev_linker.h"
-#include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h
-#include "amxj/amxj_variant.h"
 #include "amxd/amxd_object_event.h"
 #include "amxo/amxo.h"
 #include <string.h>
@@ -78,11 +76,14 @@
 #include "test_linker.h"
 #include "../common/mock_gmap.h"
 
-static gmap_eth_dev_linker_t* s_create_linker(gmap_query_t* query) {
+#define NETDEV_NAME "mybridge"
+#define NETDEV_MAC "60:50:40:30:20:10"
+
+static gmap_eth_dev_linker_t* s_create_linker(gmap_query_t* query, gmap_eth_dev_bridge_t* bridge) {
     gmap_eth_dev_linker_t* linker = NULL;
-    expect_string(__wrap_gmap_query_open_ext, expression, "self interface && (eth || wifi) && .NetDevIndex != 0");
+    expect_string(__wrap_gmap_query_open_ext, expression, "self interface && (eth || wifi) && .NetDevIndex != 0 && .PhysAddress ^= \"" NETDEV_MAC "\"");
     will_return(__wrap_gmap_query_open_ext, query);
-    gmap_eth_dev_linker_new(&linker);
+    gmap_eth_dev_linker_new(&linker, bridge);
     return linker;
 }
 
@@ -92,7 +93,12 @@ void test_gmap_eth_dev_linker_link_eth_port_exists(UNUSED void** state) {
     amxc_var_t* port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.700.");
     amxc_var_add_key(uint32_t, port, "NetDevIndex", 1);
     gmap_query_t query = {0};
-    gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+    gmap_eth_dev_bridge_t bridge = {
+        .netdev = (char*) NETDEV_NAME,
+        .netdev_index = 5,
+        .mac = (char*) NETDEV_MAC,
+    };
+    gmap_eth_dev_linker_t* linker = s_create_linker(&query, &bridge);
 
     // EXPECT the device to be linked to the port in gmap
     // set tag:
@@ -123,7 +129,12 @@ void test_gmap_eth_dev_linker_link_wifi_port_exists(UNUSED void** state) {
     const char* device_key = "mydev";
     amxc_var_t* port = test_util_create_port("myport", "11:22:33:44:55:66", "Device.WiFi.SSID.1.");
     gmap_query_t query = {0};
-    gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+    gmap_eth_dev_bridge_t bridge = {
+        .netdev = (char*) NETDEV_NAME,
+        .netdev_index = 1,
+        .mac = (char*) NETDEV_MAC,
+    };
+    gmap_eth_dev_linker_t* linker = s_create_linker(&query, &bridge);
 
     // EXPECT the device to be linked to the port in gmap
     // set tag:
@@ -155,7 +166,12 @@ void test_gmap_eth_dev_linker_link__port_exists_and_not_cached(UNUSED void** sta
     amxc_var_t* port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.800.");
     amxc_var_add_key(uint32_t, port, "NetDevIndex", 123);
     gmap_query_t query = {0};
-    gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+    gmap_eth_dev_bridge_t bridge = {
+        .netdev = (char*) NETDEV_NAME,
+        .netdev_index = 1,
+        .mac = (char*) NETDEV_MAC,
+    };
+    gmap_eth_dev_linker_t* linker = s_create_linker(&query, &bridge);
 
     // EXPECT the device to be linked to the port in gmap
     // set tag:
@@ -193,7 +209,12 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** 
     amxc_var_t* gmap_port = NULL;
     uint32_t port_netdev_idx = 123;
     gmap_query_t query = {0};
-    gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+    gmap_eth_dev_bridge_t bridge = {
+        .netdev = (char*) NETDEV_NAME,
+        .netdev_index = 1,
+        .mac = (char*) NETDEV_MAC,
+    };
+    gmap_eth_dev_linker_t* linker = s_create_linker(&query, &bridge);
 
     // EXPECT port to not be found
     amxc_var_new(&empty_list_of_ports);
@@ -244,7 +265,12 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
     amxc_var_t* gmap_port = NULL;
     uint32_t port_netdev_idx = 2;
     gmap_query_t query = {0};
-    gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+    gmap_eth_dev_bridge_t bridge = {
+        .netdev = (char*) NETDEV_NAME,
+        .netdev_index = 1,
+        .mac = (char*) NETDEV_MAC,
+    };
+    gmap_eth_dev_linker_t* linker = s_create_linker(&query, &bridge);
 
     // EXPECT no port to be found
     amxc_var_new(&empty_list_of_ports);
@@ -306,7 +332,12 @@ void test_gmap_eth_dev_linker_make_inactive__pending(UNUSED void** state) {
     amxc_var_t* gmap_port = NULL;
     uint32_t port_netdev_idx = 123;
     gmap_query_t query = {0};
-    gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+    gmap_eth_dev_bridge_t bridge = {
+        .netdev = (char*) NETDEV_NAME,
+        .netdev_index = 1,
+        .mac = (char*) NETDEV_MAC,
+    };
+    gmap_eth_dev_linker_t* linker = s_create_linker(&query, &bridge);
     // `gmap_eth_dev_linker_link` will not find the port:
     amxc_var_new(&empty_list_of_ports);
     amxc_var_set_type(empty_list_of_ports, AMXC_VAR_ID_LIST);
@@ -344,7 +375,12 @@ void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     amxc_var_t* gmap_port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.1200.");
     uint32_t port_netdev_idx = 123;
     gmap_query_t query = {0};
-    gmap_eth_dev_linker_t* linker = s_create_linker(&query);
+    gmap_eth_dev_bridge_t bridge = {
+        .netdev = (char*) NETDEV_NAME,
+        .netdev_index = 1,
+        .mac = (char*) NETDEV_MAC,
+    };
+    gmap_eth_dev_linker_t* linker = s_create_linker(&query, &bridge);
     // set tag:
     expect_string(__wrap_gmap_device_setTag, key, device_key);
     expect_string(__wrap_gmap_device_setTag, tags, "eth");

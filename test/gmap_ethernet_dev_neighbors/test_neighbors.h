@@ -61,15 +61,19 @@
 ****************************************************************************/
 
 #if !defined(__GMAP_ETH_DEV_TEST_NEIGHBORS_H__)
-#define __GMAP_ETH_DEV_TEST_TEST_NEIGHBORS_H__
+#define __GMAP_ETH_DEV_TEST_NEIGHBORS_H__
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 void test_gmap_eth_dev_neighbors_new__invalid_argument(void** state);
-void test_gmap_eth_dev_neighbors__startup_entries(void** state);
-void test_gmap_eth_dev_neighbors__notification_new_entries(void** state);
+void test_gmap_eth_dev_neighbors__startup_entries_ipv4(void** state);
+void test_gmap_eth_dev_neighbors__startup_entries_ipv6(void** state);
+void test_gmap_eth_dev_neighbors__startup_entries_other_bridge(void** state);
+void test_gmap_eth_dev_neighbors__notification_new_entries_ipv4(void** state);
+void test_gmap_eth_dev_neighbors__notification_new_entries_ipv6(void** state);
+void test_gmap_eth_dev_neighbors__notification_new_entries_other_bridge(void** state);
 
 void test_gmap_eth_dev_neighbors__notification_ipv4_change_reachable_to_stale(void** test_state);
 void test_gmap_eth_dev_neighbors__notification_ipv4_change_stale_to_reachable(void** test_state);

@@ -61,7 +61,7 @@
 ****************************************************************************/
 
 #if !defined(__GMAP_ETH_DEV_TEST_DHCP_H__)
-#define __GMAP_ETH_DEV_TEST_TEST_DHCP_H__
+#define __GMAP_ETH_DEV_TEST_DHCP_H__
 
 #ifdef __cplusplus
 extern "C" {
@@ -72,6 +72,7 @@ void test_gmap_eth_dev_dhcp_reader_ip_of_mac__active_lease(void** state);
 void test_gmap_eth_dev_dhcp_reader_ip_of_mac__not_leased(void** state);
 void test_gmap_eth_dev_dhcp_reader_ip_of_mac__inactive_lease(void** state);
 void test_gmap_eth_dev_dhcp_reader__new_lease(void** state);
+void test_gmap_eth_dev_dhcp_reader__new_lease_other_bridge(void** state);
 void test_gmap_eth_dev_dhcp_reader__new_lease_ip_exists(void** state);
 void test_gmap_eth_dev_dhcp_reader__new_lease_device_exists(void** state);
 void test_gmap_eth_dev_dhcp_reader__new_static_lease(void** state);
@@ -99,6 +100,8 @@ void test_gmap_eth_dev_dhcp_reader__ip_changes(void** state);
 void test_gmap_eth_dev_dhcp_reader__ip_changes_inactive(void** state);
 void test_gmap_eth_dev_dhcp_reader__initial_fetch(void** state);
 void test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options(void** state);
+void test_gmap_eth_dev_dhcp_reader__initial_fetch_other_bridge(void** state);
+void test_gmap_eth_dev_dhcp_reader__bridge_iface_changes(void** state);
 
 #ifdef __cplusplus
 }

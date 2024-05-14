@@ -2,6 +2,8 @@
 %populate {
     object Devices.Device {
         instance add("bridge1"){
+            parameter NetDevIndex = 1;
+            parameter NetDevName = "br_bridge1";
             parameter Tags = "ipv4 ipv6 bridge interface";
         }
     }

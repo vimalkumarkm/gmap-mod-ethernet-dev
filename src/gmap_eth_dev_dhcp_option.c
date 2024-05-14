@@ -215,12 +215,12 @@ void gmap_eth_dev_dhcp_option_on_add_or_change(const char* mac, uint32_t option_
 
     // Create/get device:
     ok = gmap_devices_createDeviceOrGetKey(&device_key, &already_exists, mac, GMAP_DISCOVERY_SOURCE_DEVICE_DHCP,
-                                           "lan edev mac physical ipv4 ipv6 dhcp", true, NULL, NULL);
+                                           "lan edev mac physical ipv4 dhcp", true, NULL, NULL);
     when_false_trace(ok, exit, ERROR, "Failed to create/get a gmap device");
     when_str_empty_trace(device_key, exit, ERROR, "Device create/get did not yield key");
 
     if(already_exists) {
-        ok = gmap_device_setTag(device_key, "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
+        ok = gmap_device_setTag(device_key, "ipv4 dhcp", NULL, gmap_traverse_this);
         if(!ok) {
             SAH_TRACEZ_ERROR(ME, "%s %s Error setting tag!", device_key, mac);
         }

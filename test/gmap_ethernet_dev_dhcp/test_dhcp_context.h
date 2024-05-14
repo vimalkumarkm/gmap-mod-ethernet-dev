@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,25 +60,23 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_TEST_BRIDGESSEEN_H__)
-#define __GMAP_ETH_DEV_TEST_TEST_BRIDGESSEEN_H__
+#if !defined(__GMAP_ETH_DEV_TEST_DHCP_CONTEXT_H__)
+#define __GMAP_ETH_DEV_TEST_DHCP_CONTEXT_H__
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-void test_gmap_eth_dev_bridgesseen_get_bridges_to_wait_for(void** state);
-void test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(void** state);
-void test_gmap_eth_dev_bridgesseen_mark_seen__normal_case(void** state);
-void test_gmap_eth_dev_bridgesseen_mark_seen__different_ordering(void** state);
-void test_gmap_eth_dev_bridgesseen_mark_seen__bogus_bridges_instead_of_the_one_we_wait_for(void** state);
-void test_gmap_eth_dev_bridgesseen_mark_seen__no_ipv4_for_one_bridge(void** state);
-void test_gmap_eth_dev_bridgesseen_mark_seen__no_ipv6_for_one_bridge(void** state);
-void test_gmap_eth_dev_bridgesseen_mark_seen__nonsense_data(void** state);
-void test_gmap_eth_dev_bridgesseen_mark_seen__more_bridges_after_already_seen_all_expected_ones(void** state);
-void test_gmap_eth_dev_bridgesseen_mark_seen__only_one_bridge(void** state);
-void test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(void** state);
-void test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen__nothing_to_wait_for(void** state);
+#define NETMODEL_DATA_KEY "netmodel.query.key.0"
+#define BRIDGE_DEFAULT_DEVNAME "mybridge"
+#define BRIDGE_DEFAULT_KEY "bridge-mybridge"
+#define BRIDGE_DEFAULT_POOL "Device.IP.Interface.1."
+
+void test_setup_dhcp_reader(const char* bridge_key, const char* bridge_devname, const char* bridge_pool);
+void test_setup_dhcp_reader_default(void);
+void test_setup_teardown_dhcp_reader(void);
+int test_setup_full(void** state);
+int test_teardown_full(void** state);
 
 #ifdef __cplusplus
 }

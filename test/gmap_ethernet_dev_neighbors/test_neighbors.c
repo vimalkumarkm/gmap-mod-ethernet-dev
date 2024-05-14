@@ -80,17 +80,80 @@
 #include <arpa/inet.h>
 #include <string.h>
 
-static void s_expect_dev_create(const char* mac, const char* key, bool already_exists) {
+static void s_expect_dev_create(const char* mac, const char* key, uint32_t family, bool already_exists) {
+    const char* expected_tags = NULL;
+    const char* expected_set_tags = NULL;
+
+    switch(family) {
+    case AF_INET:
+        expected_tags = "lan edev mac physical ipv4";
+        expected_set_tags = "ipv4";
+        break;
+    case AF_INET6:
+        expected_tags = "lan edev mac physical ipv6";
+        expected_set_tags = "ipv6";
+        break;
+    default:
+        assert_true(false);
+        break;
+    }
+
     mock_gmap_expect_createDeviceOrGetKey(mac, (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
         .will_return_key = key,
         .will_return_already_exists = already_exists,
         .will_return_success = true,
-        .expected_tags = "lan edev mac physical ipv4 ipv6",
+        .expected_tags = expected_tags,
         .expected_discovery_source = "neigh",
     }));
     if(already_exists) {
-        mock_gmap_expect_setTag(key, "ipv4 ipv6", NULL, gmap_traverse_this);
+        mock_gmap_expect_setTag(key, expected_set_tags, NULL, gmap_traverse_this);
     }
+}
+
+typedef struct neighbors_test_instance {
+    mock_discoping_t discoping;
+    gmap_eth_dev_discoping_t* discoping_gmap;
+    gmap_eth_dev_bridge_collection_t bridges;
+    gmap_eth_dev_bridge_t bridge;
+} neighbors_test_instance_t;
+
+static neighbors_test_instance_t* s_setup_neighbors(const char* netdev_name,
+                                                    uint32_t netdev_index,
+                                                    const char* mac,
+                                                    uint32_t protocol_family,
+                                                    const char* address) {
+    neighbors_test_instance_t* instance = calloc(1, sizeof(neighbors_test_instance_t));
+    assert_non_null(instance);
+
+    instance->discoping_gmap = mock_discoping_new(&instance->discoping);
+    instance->bridge = (gmap_eth_dev_bridge_t) {
+        .collection = &instance->bridges,
+        .netdev = (char*) netdev_name,
+        .netdev_index = netdev_index,
+        .mac = (char*) mac,
+        .proto_family = protocol_family,
+        .address = (char*) address,
+        .discoping = instance->discoping_gmap,
+    };
+    gmap_eth_dev_neighbors_new(&instance->bridge.neighbors, &instance->bridge);
+    assert_non_null(instance->bridge.neighbors);
+
+    return instance;
+}
+
+static void s_clean_neighbors(neighbors_test_instance_t** instance) {
+    assert_non_null(instance);
+    assert_non_null(*instance);
+    assert_non_null((*instance)->discoping_gmap);
+    assert_non_null((*instance)->bridge.neighbors);
+
+    gmap_eth_dev_neighbors_delete(&((*instance)->bridge.neighbors));
+    assert_null((*instance)->bridge.neighbors);
+    mock_discoping_delete(&((*instance)->discoping_gmap), &((*instance)->discoping));
+    assert_null((*instance)->discoping_gmap);
+
+    free(*instance);
+    *instance = NULL;
 }
 
 void test_gmap_eth_dev_neighbors_new__invalid_argument(UNUSED void** state) {
@@ -98,18 +161,36 @@ void test_gmap_eth_dev_neighbors_new__invalid_argument(UNUSED void** state) {
     gmap_eth_dev_discoping_t* discoping = (gmap_eth_dev_discoping_t*) &mock_ext_discoping;
     gmap_eth_dev_neighbors_t* neighbors = NULL;
 
+    gmap_eth_dev_bridge_t mock_bridge_empty = { 0 };
+    gmap_eth_dev_bridge_collection_t mock_bridges = { 0 };
+    gmap_eth_dev_bridge_t mock_bridge = {
+        .collection = &mock_bridges,
+        .netdev = (char*) "bridge_netdev",
+        .netdev_index = 4,
+        .mac = (char*) "60:50:40:30:20:10",
+        .proto_family = AF_INET,
+        .address = (char*) "192.168.1.1",
+        .discoping = discoping,
+    };
+
     // Case: NULL neighbors pointer
-    gmap_eth_dev_neighbors_new(NULL, discoping);
+    gmap_eth_dev_neighbors_new(NULL, &mock_bridge);
     assert_null(neighbors);
 
-    // Case: NULL discoping pointer
+    // Case: NULL bridge pointer
     assert_non_null(discoping);
     gmap_eth_dev_neighbors_new(&neighbors, NULL);
     assert_null(neighbors);
+
+    // Case: Empty bridge pointer
+    assert_non_null(discoping);
+    gmap_eth_dev_neighbors_new(&neighbors, &mock_bridge_empty);
+    assert_null(neighbors);
 }
 
-void test_gmap_eth_dev_neighbors__startup_entries(void** state) {
+void test_gmap_eth_dev_neighbors__startup_entries_ipv4(UNUSED void** state) {
     amxc_var_t* ip_found = NULL;
+    neighbors_test_instance_t* neighbor = NULL;
 
     // GIVEN netdev with populated bridgetables
     test_util_parse_odl("netdev-dm.odl");
@@ -118,16 +199,9 @@ void test_gmap_eth_dev_neighbors__startup_entries(void** state) {
     test_util_handle_events();
 
     // EXPECT devices will be created in gmap
-    s_expect_dev_create("00:00:00:00:00:10", "id10", true);
-    s_expect_dev_create("00:00:00:00:00:03", "id3", false);
-    s_expect_dev_create("00:00:00:00:00:07", "id7", false);
-    s_expect_dev_create("00:00:00:00:00:05", "id5", false);
-    s_expect_dev_create("00:00:00:00:00:06", "id6", true);
+    s_expect_dev_create("00:00:00:00:00:05", "id5", AF_INET, false);
+    s_expect_dev_create("00:00:00:00:00:06", "id6", AF_INET, true);
 
-    // EXPECT IPv4 that does not exist in gmap, will be verified
-    // ip of id7:
-    mock_gmap_expect_ip_device_get_address("id7", AF_INET, "169.254.1.7", NULL);
-    mock_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
     // EXPECT IPv4 that exists will not be verified nor added
     amxc_var_new(&ip_found);
     amxc_var_set_type(ip_found, AMXC_VAR_ID_HTABLE);
@@ -136,6 +210,34 @@ void test_gmap_eth_dev_neighbors__startup_entries(void** state) {
     // ip of id6:
     mock_gmap_expect_ip_device_get_address("id6", AF_INET, "192.168.1.6", NULL);
     mock_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
+
+    // EXPECT all IPv6 will be ignored
+
+    // WHEN starting gmap-mod-ethernet-dev
+    test_setup_component_init(state);
+    test_util_handle_events();
+    neighbor = s_setup_neighbors("bridge1", 2,
+                                 "60:50:40:30:20:10",
+                                 AF_INET,
+                                 "192.168.1.1");
+    test_util_handle_events();
+    s_clean_neighbors(&neighbor);
+}
+
+void test_gmap_eth_dev_neighbors__startup_entries_ipv6(UNUSED void** state) {
+    neighbors_test_instance_t* neighbor = NULL;
+
+    // GIVEN netdev with populated bridgetables
+    test_util_parse_odl("netdev-dm.odl");
+    test_util_parse_odl("netdev-mockdata-bridges.odl");
+    test_util_parse_odl("netdev-mockdata-neigh.odl");
+    test_util_handle_events();
+
+    // EXPECT devices will be created in gmap
+    s_expect_dev_create("00:00:00:00:00:10", "id10", AF_INET6, true);
+    s_expect_dev_create("00:00:00:00:00:03", "id3", AF_INET6, false);
+
+    // EXPECT all IPv4 to be ignored
 
     // EXPECT IPv6 will be verified, regardless of whether the IP already exists in gmap
     // ip of id10:
@@ -146,30 +248,61 @@ void test_gmap_eth_dev_neighbors__startup_entries(void** state) {
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
     test_util_handle_events();
+    neighbor = s_setup_neighbors("bridge1", 2,
+                                 "60:50:40:30:20:10",
+                                 AF_INET6,
+                                 "fe80::5877:88ff:fe48:3702");
+    test_util_handle_events();
+    s_clean_neighbors(&neighbor);
 }
 
-void test_gmap_eth_dev_neighbors__notification_new_entries(void** state) {
+void test_gmap_eth_dev_neighbors__startup_entries_other_bridge(UNUSED void** state) {
+    neighbors_test_instance_t* neighbor = NULL;
+
+    // GIVEN netdev with populated bridgetables
+    test_util_parse_odl("netdev-dm.odl");
+    test_util_parse_odl("netdev-mockdata-bridges.odl");
+    test_util_parse_odl("netdev-mockdata-neigh.odl");
+    test_util_handle_events();
+
+    // EXPECT devices will be created in gmap
+    s_expect_dev_create("00:00:00:00:00:07", "id7", AF_INET, false);
+
+    // EXPECT IPv4 that does not exist in gmap, will be verified
+    // ip of id7:
+    mock_gmap_expect_ip_device_get_address("id7", AF_INET, "169.254.1.7", NULL);
+    mock_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
+
+    // WHEN starting gmap-mod-ethernet-dev
+    test_setup_component_init(state);
+    test_util_handle_events();
+    neighbor = s_setup_neighbors("bridge3", 3,
+                                 "60:50:40:30:20:10",
+                                 AF_INET,
+                                 "192.168.1.2");
+    test_util_handle_events();
+    s_clean_neighbors(&neighbor);
+}
+
+void test_gmap_eth_dev_neighbors__notification_new_entries_ipv4(void** state) {
+    neighbors_test_instance_t* neighbor = NULL;
     amxc_var_t* ip_found = NULL;
 
     // GIVEN a gmap-mod-ethernet-dev and a netdev with empty bridgetables
     test_util_parse_odl("netdev-dm.odl");
     test_util_parse_odl("netdev-mockdata-bridges.odl");
     test_setup_component_init(state);
+    neighbor = s_setup_neighbors("bridge1", 2,
+                                 "60:50:40:30:20:10",
+                                 AF_INET,
+                                 "192.168.1.1");
     test_util_handle_events();
 
     // EXPECT for ipv4, devices will be created in gmap
-    s_expect_dev_create("00:00:00:00:00:05", "id5", false);
-    s_expect_dev_create("00:00:00:00:00:06", "id6", true);
-    s_expect_dev_create("00:00:00:00:00:07", "id7", false);
+    s_expect_dev_create("00:00:00:00:00:05", "id5", AF_INET, false);
+    s_expect_dev_create("00:00:00:00:00:06", "id6", AF_INET, true);
 
-    // EXPECT for ipv6, discoping will be told netdev saw a neighbor advertisement
-    mock_discoping_expect_mark_seen_network("fe80::6e48:ac89:9e00:4303", "00:00:00:00:00:03");
-    mock_discoping_expect_mark_seen_network("2a02:1802:94:4200:211:11ff:fe01:2410", "00:00:00:00:00:10");
-
-    // EXPECT for ipv6, discoping will not periodically verify since we rely on NetDev
-    //        for that as long as NetDev says it's reachable
-    mock_discoping_expect_set_periodic_reverify_enabled("fe80::6e48:ac89:9e00:4303", false);
-    mock_discoping_expect_set_periodic_reverify_enabled("2a02:1802:94:4200:211:11ff:fe01:2410", false);
+    // EXPECT for ipv6, all will be ignored
 
     // EXPECT IPv4 that exists will not be touched
     amxc_var_new(&ip_found);
@@ -181,6 +314,69 @@ void test_gmap_eth_dev_neighbors__notification_new_entries(void** state) {
     // id6:
     mock_gmap_expect_ip_device_get_address("id6", AF_INET, "192.168.1.6", NULL);
     mock_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
+
+    // EXPECT error, incomplete, unreachable IPs will not be created
+    // (nothing to do to expect that)
+
+    // WHEN new items are added to the bridgetable
+    test_util_parse_odl("netdev-mockdata-neigh.odl");
+    test_util_handle_events();
+    s_clean_neighbors(&neighbor);
+}
+
+void test_gmap_eth_dev_neighbors__notification_new_entries_ipv6(void** state) {
+    neighbors_test_instance_t* neighbor = NULL;
+
+    // GIVEN a gmap-mod-ethernet-dev and a netdev with empty bridgetables
+    test_util_parse_odl("netdev-dm.odl");
+    test_util_parse_odl("netdev-mockdata-bridges.odl");
+    test_setup_component_init(state);
+    neighbor = s_setup_neighbors("bridge1", 2,
+                                 "60:50:40:30:20:10",
+                                 AF_INET6,
+                                 "fe80::5877:88ff:fe48:3702");
+    test_util_handle_events();
+
+    // EXPECT for ipv4, all will be ignored
+
+    // EXPECT for ipv6, discoping will be told netdev saw a neighbor advertisement
+    mock_discoping_expect_mark_seen_network("fe80::6e48:ac89:9e00:4303", "00:00:00:00:00:03");
+    mock_discoping_expect_mark_seen_network("2a02:1802:94:4200:211:11ff:fe01:2410", "00:00:00:00:00:10");
+
+    // EXPECT for ipv6, discoping will not periodically verify since we rely on NetDev
+    //        for that as long as NetDev says it's reachable
+    mock_discoping_expect_set_periodic_reverify_enabled("fe80::6e48:ac89:9e00:4303", false);
+    mock_discoping_expect_set_periodic_reverify_enabled("2a02:1802:94:4200:211:11ff:fe01:2410", false);
+
+    // EXPECT error, incomplete, unreachable IPs will not be created
+    // (nothing to do to expect that)
+
+    // WHEN new items are added to the bridgetable
+    test_util_parse_odl("netdev-mockdata-neigh.odl");
+    test_util_handle_events();
+    s_clean_neighbors(&neighbor);
+}
+
+void test_gmap_eth_dev_neighbors__notification_new_entries_other_bridge(void** state) {
+    neighbors_test_instance_t* neighbor = NULL;
+
+    // GIVEN a gmap-mod-ethernet-dev and a netdev with empty bridgetables
+    test_util_parse_odl("netdev-dm.odl");
+    test_util_parse_odl("netdev-mockdata-bridges.odl");
+    test_setup_component_init(state);
+    neighbor = s_setup_neighbors("bridge3", 3,
+                                 "60:50:40:30:20:10",
+                                 AF_INET,
+                                 "192.168.1.2");
+    test_util_handle_events();
+
+    // EXPECT for ipv4, devices will be created in gmap
+    s_expect_dev_create("00:00:00:00:00:07", "id7", AF_INET, false);
+
+    // EXPECT for ipv6, all will be ignored
+
+    // EXPECT that the IPv4s that does not exist in gmap, will be verified
+    //        (and not just added immediately because that would skip collision check)
     // id7:
     mock_gmap_expect_ip_device_get_address("id7", AF_INET, "169.254.1.7", NULL);
     mock_discoping_expect_verify("169.254.1.7", "00:00:00:00:00:07");
@@ -191,6 +387,7 @@ void test_gmap_eth_dev_neighbors__notification_new_entries(void** state) {
     // WHEN new items are added to the bridgetable
     test_util_parse_odl("netdev-mockdata-neigh.odl");
     test_util_handle_events();
+    s_clean_neighbors(&neighbor);
 }
 
 
@@ -205,7 +402,8 @@ static void s_set_state(const char* ip_state) {
     test_util_handle_events();
 }
 
-static void s_init_with_ipv4(void** test_state, const char* ip_state) {
+static neighbors_test_instance_t* s_init_with_ipv4(void** test_state, const char* ip_state) {
+    neighbors_test_instance_t* neighbor = NULL;
     test_util_parse_odl("netdev-dm.odl");
     test_util_parse_odl("netdev-mockdata-bridges.odl");
     test_util_parse_odl("netdev-mockdata-neigh-reachable.odl");
@@ -213,21 +411,26 @@ static void s_init_with_ipv4(void** test_state, const char* ip_state) {
     s_set_state(ip_state);
     test_util_handle_events();
     if(0 == strcmp(ip_state, "reachable")) {
-        s_expect_dev_create("00:00:00:00:01:23", "myid", false);
+        s_expect_dev_create("00:00:00:00:01:23", "myid", AF_INET, false);
         mock_gmap_expect_ip_device_get_address("myid", AF_INET, "192.168.1.123", NULL);
         mock_discoping_expect_verify("192.168.1.123", "00:00:00:00:01:23");
     }
     test_setup_component_init(test_state);
+    neighbor = s_setup_neighbors("bridge1", 2,
+                                 "60:50:40:30:20:10",
+                                 AF_INET,
+                                 "192.168.1.1");
     test_util_handle_events();
+    return neighbor;
 }
 
 static void s_testhelper_ipv4_notification_become(void** test_state, const char* old_ip_state, const char* new_ip_state, bool expect_verify) {
     // GIVEN a reachable ip netdev's neighbor table with state `old_ip_state`
-    s_init_with_ipv4(test_state, old_ip_state);
+    neighbors_test_instance_t* neighbor = s_init_with_ipv4(test_state, old_ip_state);
 
     if(expect_verify) {
         // EXPECT device and ip to be verified (including collision check):
-        s_expect_dev_create("00:00:00:00:01:23", "myid", false);
+        s_expect_dev_create("00:00:00:00:01:23", "myid", AF_INET, false);
         mock_gmap_expect_ip_device_get_address("myid", AF_INET, "192.168.1.123", NULL);
         mock_discoping_expect_verify("192.168.1.123", "00:00:00:00:01:23");
     } else {
@@ -236,6 +439,8 @@ static void s_testhelper_ipv4_notification_become(void** test_state, const char*
 
     // WHEN a neighbor entry in NetDev changes state to `new_ip_state`
     s_set_state(new_ip_state);
+
+    s_clean_neighbors(&neighbor);
 }
 
 void test_gmap_eth_dev_neighbors__notification_ipv4_change_reachable_to_stale(void** test_state) {
@@ -274,7 +479,8 @@ void test_gmap_eth_dev_neighbors__notification_ipv4_change_nonsense(void** test_
     s_testhelper_ipv4_notification_become(test_state, "nonsense", "more nonsense", false);
 }
 
-static void s_init_with_ipv6(void** test_state, const char* ip_state) {
+static neighbors_test_instance_t* s_init_with_ipv6(void** test_state, const char* ip_state) {
+    neighbors_test_instance_t* neighbor = NULL;
     test_util_parse_odl("netdev-dm.odl");
     test_util_parse_odl("netdev-mockdata-bridges.odl");
     test_util_parse_odl("netdev-mockdata-neigh-reachable-ipv6.odl");
@@ -282,16 +488,21 @@ static void s_init_with_ipv6(void** test_state, const char* ip_state) {
     s_set_state(ip_state);
     test_util_handle_events();
     if(0 == strcmp(ip_state, "reachable")) {
-        s_expect_dev_create("00:00:00:00:01:23", "myid", false);
+        s_expect_dev_create("00:00:00:00:01:23", "myid", AF_INET6, false);
         mock_discoping_expect_verify_once("fe80::1:2:3:123", "00:00:00:00:01:23");
     }
     test_setup_component_init(test_state);
+    neighbor = s_setup_neighbors("bridge1", 2,
+                                 "60:50:40:30:20:10",
+                                 AF_INET6,
+                                 "fe80::5877:88ff:fe48:3702");
     test_util_handle_events();
+    return neighbor;
 }
 
 static void s_testhelper_ipv6_neighbor_advertisement_seen(void** test_state, const char* old_state, const char* new_state) {
     // GIVEN
-    s_init_with_ipv6(test_state, old_state);
+    neighbors_test_instance_t* neighbor = s_init_with_ipv6(test_state, old_state);
 
     // EXPECT
     mock_discoping_expect_mark_seen_network("fe80::1:2:3:123", "00:00:00:00:01:23");
@@ -299,17 +510,21 @@ static void s_testhelper_ipv6_neighbor_advertisement_seen(void** test_state, con
 
     // WHEN
     s_set_state(new_state);
+
+    s_clean_neighbors(&neighbor);
 }
 
 static void s_testhelper_ipv6_neighbor_advertisement_timeout(void** test_state, const char* old_state, const char* new_state) {
     // GIVEN
-    s_init_with_ipv6(test_state, old_state);
+    neighbors_test_instance_t* neighbor = s_init_with_ipv6(test_state, old_state);
 
     // EXPECT
     mock_discoping_expect_set_periodic_reverify_enabled("fe80::1:2:3:123", true);
 
     // WHEN
     s_set_state(new_state);
+
+    s_clean_neighbors(&neighbor);
 }
 
 void test_gmap_eth_dev_neighbors__notification_ipv6_change_reachable_to_stale(void** test_state) {
@@ -339,30 +554,36 @@ void test_gmap_eth_dev_neighbors__notification_ipv6_change_failed_to_reachable(v
 
 void test_gmap_eth_dev_neighbors__notification_ipv6_change_stale_to_error(void** test_state) {
     // GIVEN
-    s_init_with_ipv6(test_state, "stale");
+    neighbors_test_instance_t* neighbor = s_init_with_ipv6(test_state, "stale");
 
     // EXPECTED nothing
 
     // WHEN
     s_set_state("error");
+
+    s_clean_neighbors(&neighbor);
 }
 
 void test_gmap_eth_dev_neighbors__notification_ipv6_change_error_to_stale(void** test_state) {
     // GIVEN
-    s_init_with_ipv6(test_state, "error");
+    neighbors_test_instance_t* neighbor = s_init_with_ipv6(test_state, "error");
 
     // EXPECTED nothing
 
     // WHEN
     s_set_state("stale");
+
+    s_clean_neighbors(&neighbor);
 }
 
 void test_gmap_eth_dev_neighbors__notification_ipv6_change_nonsense(void** test_state) {
     // GIVEN
-    s_init_with_ipv6(test_state, "nonsense");
+    neighbors_test_instance_t* neighbor = s_init_with_ipv6(test_state, "nonsense");
 
     // EXPECTED nothing
 
     // WHEN
     s_set_state("more nonsense");
+
+    s_clean_neighbors(&neighbor);
 }

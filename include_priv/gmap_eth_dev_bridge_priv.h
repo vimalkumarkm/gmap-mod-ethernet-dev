@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,18 +60,59 @@
 **
 ****************************************************************************/
 
-#ifndef __DUMMY_GMAP_ETH_DEV_H__
-#define __DUMMY_GMAP_ETH_DEV_H__
+#if !defined(__GMAP_ETH_DEV_BRIDGE_PRIV_H__)
+#define __GMAP_ETH_DEV_BRIDGE_PRIV_H__
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
-void __wrap_gmap_eth_dev_init_after_bridges(void);
+#include "gmap_eth_dev_bridgetable.h"
+#include "gmap_eth_dev_dhcp_reader.h"
+#include "gmap_eth_dev_neighbors.h"
+#include "gmap_eth_dev_discoping.h"
+
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxo/amxo.h>
+#include <amxb/amxb_types.h>
+#include <gmap/gmap.h>
+
+
+struct gmap_eth_dev_bridge_collection {
+    amxo_parser_t* parser;      /**< The odl parser, not owned */
+    gmap_query_t* bridge_query; /**< Receive notifications of new/modified/destroyed bridges*/
+    /**
+     * Set of bridges that we've encountered and started interacting with.
+     *
+     * Note that we cannot simply reuse the bookkeeping of opened sockets for this, since opening
+     * a socket can fail. So a bridge for which opening the socket failed is not in the list of
+     * opened sockets, but must be in the list of bridges that are seen.
+     *
+     * The key is the gmap name/key/alias of the bridge that is seen,
+     * value is @ref bridge_seen_t.
+     */
+    amxc_htable_t bridges;
+};
+
+struct gmap_eth_dev_bridge {
+    amxc_htable_it_t it;
+
+    gmap_eth_dev_bridge_collection_t* collection; /**< Back pointer to the owning collection, not owned */
+    char* netdev;                                 /**< NetDev device name, owned */
+    uint32_t netdev_index;                        /**< NetDev device index */
+    char* mac;                                    /**< Device MAC address, owned */
+    char* address;                                /**< IP address, owned */
+    uint32_t proto_family;                        /**< Protocol family, typically one of {AF_INET, AF_INET6} */
+    gmap_eth_dev_discoping_t* discoping;          /**< Discoping instance, owned */
+    gmap_eth_dev_dhcp_reader_t* dhcp;             /**< DHCPv4Server.Pool.X discovery, owned, NULL if not ipv4 */
+    gmap_eth_dev_neighbors_t* neighbors;          /**< NetDev.Link.x.Neigh discovery, owned */
+    gmap_eth_dev_bridgetable_t* bridgetable;      /**< NetDev.Link.[bridge_port].BridgeTable discovery, owned */
+};
 
 #ifdef __cplusplus
 }
 #endif
-
 #endif

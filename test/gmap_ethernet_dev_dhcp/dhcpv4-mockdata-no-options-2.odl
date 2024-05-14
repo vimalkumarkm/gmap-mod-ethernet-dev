@@ -1,0 +1,19 @@
+%populate {
+
+    object DHCPv4Server.Pool {
+        object "2" {
+            object Client {
+                instance add(){
+                    parameter Chaddr = "01:e0:4C:36:10:e3";
+                    parameter Active = true;
+                    object IPv4Address {
+                        instance add(){
+                            parameter IPAddress = "192.168.1.184";
+                            parameter LeaseTimeRemaining = "4321-01-23T12:34:56.123456780Z";
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

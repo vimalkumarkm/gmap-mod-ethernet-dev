@@ -74,6 +74,7 @@ extern "C"
 {
 #endif
 
+#include "gmap_eth_dev_bridge.h"
 #include "gmap_eth_dev_discoping.h"
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
@@ -82,7 +83,8 @@ extern "C"
 
 typedef struct gmap_eth_dev_neighbors gmap_eth_dev_neighbors_t;
 
-void PRIVATE gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** neighbors, gmap_eth_dev_discoping_t* discoping);
+void PRIVATE gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** neighbors,
+                                        const gmap_eth_dev_bridge_t* bridge);
 void PRIVATE gmap_eth_dev_neighbors_delete(gmap_eth_dev_neighbors_t** neighbors);
 
 #ifdef __cplusplus

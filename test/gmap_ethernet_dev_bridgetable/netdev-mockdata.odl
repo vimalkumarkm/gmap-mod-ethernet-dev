@@ -1,12 +1,22 @@
 
 %populate {
     object NetDev.Link {
+        instance add(4, "br0") {
+            parameter Kind = "bridge";
+            parameter Master = 0;
+        }
+        instance add(5, "br1") {
+            parameter Kind = "bridge";
+            parameter Master = 0;
+        }
     
         instance add(10, "eth1") {
             parameter Kind = "bridge_port";
+            parameter Master = 5;
         }
         instance add(123, "eth2") {
             parameter Kind = "bridge_port";
+            parameter Master = 5;
             object BridgeTable {
                 instance add(){
                     parameter MACAddress = "00:00:00:00:00:01";
@@ -18,6 +28,20 @@
         }
         instance add(30, "eth3") {
             parameter Kind = "bridge_port";
+            parameter Master = 5;
+        }
+        /* Add instances to a different port. These should never be handled by the test. */
+        instance add(128, "eth4") {
+            parameter Kind = "bridge_port";
+            parameter Master = 4;
+            object BridgeTable {
+                instance add(){
+                    parameter MACAddress = "00:00:00:00:01:01";
+                }
+                instance add(){
+                    parameter MACAddress = "00:00:00:00:01:02";
+                }
+            }
         }
     }
 }

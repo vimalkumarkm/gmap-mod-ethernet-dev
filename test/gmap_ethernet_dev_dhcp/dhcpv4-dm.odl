@@ -2,6 +2,8 @@
     object DHCPv4Server {
         object Pool[] {
             %unique %key string Alias;
+            /* Reference of the form Device.IP.Interface.[\d]. */
+            %read-only string Interface;
             object Client[] {
             
                 %unique %key string Alias ;

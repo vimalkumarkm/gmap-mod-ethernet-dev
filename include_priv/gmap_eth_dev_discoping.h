@@ -91,7 +91,6 @@ extern "C"
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
-#include "gmap_eth_dev_bridgesseen.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <amxp/amxp.h>
@@ -104,6 +103,10 @@ void PRIVATE gmap_eth_dev_discoping_new(gmap_eth_dev_discoping_t** discoping, am
 
 void PRIVATE gmap_eth_dev_discoping_delete(gmap_eth_dev_discoping_t** discoping);
 
+void PRIVATE gmap_eth_dev_discoping_open_socket(gmap_eth_dev_discoping_t* discoping, const char* netdev_name, const char* ip, const char* mac);
+
+void PRIVATE gmap_eth_dev_discoping_close_socket(gmap_eth_dev_discoping_t* discoping, const char* netdev_name, const char* ip, const char* mac);
+
 void PRIVATE gmap_eth_dev_discoping_verify(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
 
 void gmap_eth_dev_discoping_verify_once(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
@@ -115,8 +118,6 @@ const char* PRIVATE gmap_eth_dev_discoping_ip_disco_source(uint32_t family, cons
 void PRIVATE gmap_eth_dev_discoping_set_periodic_reverify_enabled(gmap_eth_dev_discoping_t* discoping, const char* ip, bool enabled);
 
 void PRIVATE gmap_eth_dev_discoping_mark_seen_network(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
-
-gmap_eth_dev_bridgesseen_t* PRIVATE gmap_eth_dev_discoping_bridgesseen(gmap_eth_dev_discoping_t* discoping);
 
 void PRIVATE gmap_eth_dev_discoping_verify_all_unreachable_ips(gmap_eth_dev_discoping_t* discoping, const char* dev_mac, const char* key);
 

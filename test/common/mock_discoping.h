@@ -85,7 +85,11 @@ typedef struct {
      * with keys "mac", "ip", "netdev_name", "type". "type" has possible values "open" and "close".
      */
     amxc_var_t log;
+    /** If set to true, don't destroy the log when the discoping instance is deleted. */
+    bool keep_log;
 } mock_discoping_t;
+
+typedef struct gmap_eth_dev_discoping gmap_eth_dev_discoping_t;
 
 bool __wrap_discoping_new(discoping_t** discoping, amxo_parser_t* parser);
 void __wrap_discoping_delete(discoping_t** discoping);
@@ -123,5 +127,9 @@ void mock_discoping_assert_log(mock_discoping_t* mock_ext_discoping,
                                const char* expected_mac,
                                const char* expected_ip,
                                const char* expected_netdev_name);
+
+gmap_eth_dev_discoping_t* mock_discoping_new(mock_discoping_t* discoping);
+void mock_discoping_delete(gmap_eth_dev_discoping_t** discoping_gmap,
+                           mock_discoping_t* discoping);
 
 #endif

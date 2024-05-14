@@ -237,21 +237,18 @@ int test_util_has_expected_dhcpv4client(LargestIntegralType fun_arg_untyped,
     return test_util_hasExpectedField("DHCPv4Client", fun_arg_untyped, expected_dhcpv4client_untyped);
 }
 
-gmap_eth_dev_discoping_t* test_util_new_discoping(gmap_query_t* query_macip) {
+gmap_eth_dev_discoping_t* test_util_new_discoping() {
     gmap_eth_dev_discoping_t* discoping = NULL;
-    expect_string(__wrap_gmap_query_open_ext, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
-    will_return(__wrap_gmap_query_open_ext, query_macip);
     gmap_eth_dev_discoping_new(&discoping, get_dummy_parser());
     assert_non_null(discoping);
     return discoping;
 }
 
-gmap_eth_dev_discoping_t* test_util_new_discoping_ext(gmap_query_t* query_macip,
-                                                      mock_discoping_t* mock_ext_discoping, bool has_mac) {
+gmap_eth_dev_discoping_t* test_util_new_discoping_ext(mock_discoping_t* mock_ext_discoping, bool has_mac) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     will_return(__wrap_discoping_new, mock_ext_discoping);
     gmap_client_init(get_dummy_bus_ctx());
-    discoping = test_util_new_discoping(query_macip);
+    discoping = test_util_new_discoping();
     test_util_parse_odl("../common/dummy-gmap.odl");
     test_util_parse_odl("../common/gmap-mockdata-bridge.odl");
     if(has_mac) {

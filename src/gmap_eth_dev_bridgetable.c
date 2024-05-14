@@ -189,12 +189,21 @@ exit:
     return;
 }
 
-static void s_subscribe(gmap_eth_dev_bridgetable_t* bridgetable) {
-    int rv = amxb_subscription_new(&bridgetable->subscription, gmap_eth_dev_get_ctx_netdev(), "NetDev.Link.[Kind == 'bridge_port'].BridgeTable.",
-                                   "notification in ['dm:instance-added', 'dm:instance-removed']", s_subscription_callback, bridgetable);
-    if(rv != AMXB_STATUS_OK) {
-        SAH_TRACEZ_ERROR(ME, "Error subscribing to NetDev. New devices will not appear in gMap.");
-    }
+static void s_subscribe(gmap_eth_dev_bridgetable_t* bridgetable, uint32_t netdev_index) {
+    int rv = -1;
+    amxc_string_t expression;
+
+    amxc_string_init(&expression, 0);
+
+    rv = amxc_string_setf(&expression, "NetDev.Link.[Master == %" PRIu32 " && Kind == 'bridge_port'].BridgeTable.", netdev_index);
+    when_failed_trace(rv, exit, ERROR, "Error building expression");
+
+    rv = amxb_subscription_new(&bridgetable->subscription, gmap_eth_dev_get_ctx_netdev(), amxc_string_get(&expression, 0),
+                               "notification in ['dm:instance-added', 'dm:instance-removed']", s_subscription_callback, bridgetable);
+    when_failed_trace(rv, exit, ERROR, "Error subscribing to NetDev. New devices will not appear in gMap.");
+
+exit:
+    amxc_string_clean(&expression);
 }
 
 /**
@@ -229,10 +238,20 @@ exit:
     return bridgetable;
 }
 
-static void s_initial_populate(gmap_eth_dev_bridgetable_t* bridgetable) {
+static void s_initial_populate(gmap_eth_dev_bridgetable_t* bridgetable, uint32_t netdev_index) {
+    int status = -1;
+    amxc_string_t expression;
     amxc_htable_t* htable = NULL;
+
+    amxc_string_init(&expression, 0);
+
     when_null_trace(bridgetable, exit, ERROR, "NULL");
-    htable = s_get_bridgetable("NetDev.Link.[Kind == 'bridge_port'].BridgeTable.");
+    when_true_trace(netdev_index == 0, exit, ERROR, "Zero device index");
+
+    status = amxc_string_setf(&expression, "NetDev.Link.[Master == %" PRIu32 " && Kind == 'bridge_port'].BridgeTable.", netdev_index);
+    when_failed_trace(status, exit, ERROR, "Error building expression");
+
+    htable = s_get_bridgetable(amxc_string_get(&expression, 0));
     when_null_trace(htable, exit, ERROR, "Error retrieving bridgetable");
 
     amxc_htable_for_each(it, htable) {
@@ -242,6 +261,7 @@ static void s_initial_populate(gmap_eth_dev_bridgetable_t* bridgetable) {
     }
 exit:
     amxc_htable_delete(&htable, variant_htable_it_free);
+    amxc_string_clean(&expression);
     return;
 }
 
@@ -255,16 +275,23 @@ error:
     return NULL;
 }
 
-void gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** bridgetable, gmap_eth_dev_discoping_t* discoping) {
+void gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** bridgetable,
+                                  const gmap_eth_dev_bridge_t* bridge) {
+    gmap_eth_dev_discoping_t* discoping = NULL;
+    uint32_t netdev_index = 0;
     when_null_trace(bridgetable, exit, ERROR, "NULL");
+    when_null_trace(bridge, exit, ERROR, "NULL");
+    discoping = gmap_eth_dev_bridge_get_discoping(bridge);
+    netdev_index = gmap_eth_dev_bridge_get_netdev_index(bridge);
     when_null_trace(discoping, exit, ERROR, "NULL");
+    when_true_trace(netdev_index == 0, exit, ERROR, "Zero device index");
     *bridgetable = (gmap_eth_dev_bridgetable_t*) calloc(1, sizeof(gmap_eth_dev_bridgetable_t));
     when_null_trace(*bridgetable, exit, ERROR, "Out of mem");
     (*bridgetable)->discoping = discoping;
 
-    gmap_eth_dev_linker_new(&(*bridgetable)->linker);
-    s_subscribe(*bridgetable);
-    s_initial_populate(*bridgetable);
+    gmap_eth_dev_linker_new(&(*bridgetable)->linker, bridge);
+    s_subscribe(*bridgetable, netdev_index);
+    s_initial_populate(*bridgetable, netdev_index);
 
 exit:
     return;

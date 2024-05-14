@@ -68,13 +68,18 @@
 #include <setjmp.h> // needed for cmocka
 #include <unistd.h> // needed for cmocka
 #include <cmocka.h>
+#include "gmap_eth_dev_bridge.h"
+#include "gmap_eth_dev_bridge_priv.h"
 #include "gmap_eth_dev_discoping.h"
+#include "gmap_eth_dev_dhcp_reader.h"
+#include "gmap_eth_dev_neighbors.h"
 #include "mock_discoping.h"
 #include <gmap/gmap_query.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
 
 typedef struct {
     const char* key1;
@@ -121,10 +126,9 @@ int test_util_hasExpectedField(const char* field_name, LargestIntegralType fun_a
 int test_util_has_expected_dhcpv4client(LargestIntegralType fun_arg_untyped,
                                         LargestIntegralType expected_dhcpv4client_untyped);
 
-gmap_eth_dev_discoping_t* test_util_new_discoping_ext(gmap_query_t* query_macip,
-                                                      mock_discoping_t* mock_ext_discoping, bool has_mac);
+gmap_eth_dev_discoping_t* test_util_new_discoping_ext(mock_discoping_t* mock_ext_discoping, bool has_mac);
 
-gmap_eth_dev_discoping_t* test_util_new_discoping(gmap_query_t* query_macip);
+gmap_eth_dev_discoping_t* test_util_new_discoping(void);
 
 #ifdef __cplusplus
 }

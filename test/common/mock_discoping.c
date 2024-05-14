@@ -61,6 +61,7 @@
 ****************************************************************************/
 
 #include "mock_discoping.h"
+#include "gmap_eth_dev_discoping.h"
 
 #include <stdarg.h> // needed for cmocka
 #include <setjmp.h> // needed for cmocka
@@ -97,7 +98,9 @@ void __wrap_discoping_delete(discoping_t** discoping) {
     mock->ip = NULL;
     free(mock->mac);
     mock->mac = NULL;
-    amxc_var_clean(&mock->log);
+    if(!mock->keep_log) {
+        amxc_var_clean(&mock->log);
+    }
     *discoping = NULL;
 }
 
@@ -300,7 +303,7 @@ void mock_discoping_assert_log(mock_discoping_t* mock_ext_discoping,
 
     bool ok = 0 == strcmp(type, expected_type) && 0 == strcmp(mac, expected_mac) && 0 == strcmp(ip, expected_ip) && 0 == strcmp(netdev_name, expected_netdev_name);
     if(!ok) {
-        amxc_var_dump(&mock_ext_discoping->log, 0);
+        amxc_var_dump(&mock_ext_discoping->log, STDERR_FILENO);
     }
 
     assert_string_equal(GET_CHAR(log_entry, "type"), expected_type);
@@ -312,4 +315,30 @@ void mock_discoping_assert_log(mock_discoping_t* mock_ext_discoping,
 
 error:
     assert_false(true);
+}
+
+gmap_eth_dev_discoping_t* mock_discoping_new(mock_discoping_t* discoping) {
+    gmap_eth_dev_discoping_t* result = NULL;
+    assert_non_null(discoping);
+    assert_null(discoping->leak_canary);
+
+    will_return(__wrap_discoping_new, discoping);
+    gmap_eth_dev_discoping_new(&result, get_dummy_parser());
+    assert_non_null(result);
+
+    return result;
+}
+
+void mock_discoping_delete(gmap_eth_dev_discoping_t** discoping_gmap,
+                           mock_discoping_t* discoping) {
+    assert_non_null(discoping_gmap);
+    assert_non_null(discoping);
+    assert_non_null(discoping->leak_canary);
+
+    gmap_eth_dev_discoping_delete(discoping_gmap);
+    assert_null(*discoping_gmap);
+    assert_null(discoping->leak_canary);
+    assert_null(discoping->netdevname);
+    assert_null(discoping->ip);
+    assert_null(discoping->mac);
 }

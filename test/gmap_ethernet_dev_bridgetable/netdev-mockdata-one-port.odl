@@ -2,6 +2,12 @@
     object NetDev.Link {
         instance add(123, "myport") {
             parameter Kind = "bridge_port";
+            parameter Master = 5;
+        }
+        /* Add port for another bridge. This port should always be ignored by the test. */
+        instance add(124, "myotherport") {
+            parameter Kind = "bridge_port";
+            parameter Master = 10;
         }
     }
 }

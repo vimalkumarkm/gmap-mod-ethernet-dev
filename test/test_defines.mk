@@ -62,5 +62,9 @@ MOCK_WRAP+= gmap_devices_setLink \
             discoping_mark_seen_network \
             discoping_set_periodic_reverify_enabled \
             discoping_get_open_sockets \
+            netmodel_initialize \
+            netmodel_cleanup \
+            netmodel_openQuery_getFirstParameter \
+            netmodel_closeQuery \
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))

@@ -70,6 +70,7 @@ extern "C"
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
 #include <stdlib.h>
+#include "gmap_eth_dev_bridge.h"
 #include "gmap_eth_dev_util.h"
 
 /**
@@ -88,7 +89,8 @@ extern "C"
 
 typedef struct gmap_eth_dev_linker gmap_eth_dev_linker_t;
 
-void PRIVATE gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker);
+void PRIVATE gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker,
+                                     const gmap_eth_dev_bridge_t* bridge);
 void PRIVATE gmap_eth_dev_linker_delete(gmap_eth_dev_linker_t** linker);
 
 /**

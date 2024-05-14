@@ -48,6 +48,7 @@ import "${name}.so" as "${name}";
 requires "DHCPv4Server.";
 requires "Devices.Device.";
 requires "NetDev.Link.";
+requires "NetModel.Intf.";
 
 
 %define {

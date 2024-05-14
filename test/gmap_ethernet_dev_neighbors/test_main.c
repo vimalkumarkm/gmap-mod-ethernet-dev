@@ -73,8 +73,12 @@
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors_new__invalid_argument, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__startup_entries, test_setup_without_component_init, test_teardown_query),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__notification_new_entries, test_setup_without_component_init, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__startup_entries_ipv4, test_setup_without_component_init, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__startup_entries_ipv6, test_setup_without_component_init, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__startup_entries_other_bridge, test_setup_without_component_init, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__notification_new_entries_ipv4, test_setup_without_component_init, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__notification_new_entries_ipv6, test_setup_without_component_init, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__notification_new_entries_other_bridge, test_setup_without_component_init, test_teardown_query),
 
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__notification_ipv4_change_reachable_to_stale, test_setup_without_component_init, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_neighbors__notification_ipv4_change_stale_to_reachable, test_setup_without_component_init, test_teardown_query),

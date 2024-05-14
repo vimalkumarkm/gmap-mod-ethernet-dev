@@ -88,10 +88,6 @@ typedef struct {
     const char* expected_discovery_source;
 } mock_gmap_devices_createDeviceOrGetKey_mockdata_t;
 
-typedef struct {
-    const char* wait_for_bridges;
-} mock_gmap_devices_wait_for_bridges_config_t;
-
 /**
  *
  * `mock()` value is copied and must be of type @ref amxc_var_t of type @ref AMXC_VAR_ID_HTABLE.
@@ -219,6 +215,16 @@ amxd_status_t __wrap_gmap_ip_device_get_addresses(const char* key, amxc_var_t* t
 void mock_gmap_ip_device_get_addresses(const char* key, const char* gmap_addresses_json_file);
 
 amxc_var_t* __wrap_gmap_config_get(const char* module, const char* option);
+
+
+typedef struct gmap_eth_dev_bridgetable gmap_eth_dev_bridgetable_t;
+typedef struct gmap_eth_dev_dhcp_reader gmap_eth_dev_dhcp_reader_t;
+typedef struct gmap_eth_dev_neighbors gmap_eth_dev_neighbors_t;
+typedef struct gmap_eth_dev_bridge gmap_eth_dev_bridge_t;
+
+void __wrap_gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** instance, const gmap_eth_dev_bridge_t* bridge);
+void __wrap_gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** instance, const gmap_eth_dev_bridge_t* bridge);
+void __wrap_gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** instance, const gmap_eth_dev_bridge_t* bridge);
 
 #ifdef __cplusplus
 }

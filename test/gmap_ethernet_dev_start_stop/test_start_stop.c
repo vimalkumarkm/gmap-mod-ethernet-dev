@@ -71,6 +71,8 @@
 #include "gmap_eth_dev.h"
 
 #include "../common/test-setup.h"
+#include "../common/test-util.h"
+#include "../common/mock_discoping.h"
 
 void test_gmap_eth_dev__start_stop(void** state) {
     amxb_bus_ctx_t* bus_ctx = NULL;
@@ -85,12 +87,22 @@ void test_gmap_eth_dev__start_stop(void** state) {
     parser = get_dummy_parser();
 
     // WHEN starting the component
-    test_setup_component_init(state);
+    expect_any_always(__wrap_amxb_be_who_has, object_path);
+    will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
+    expect_any(__wrap_gmap_query_open_ext, expression);
+    will_return(__wrap_gmap_query_open_ext, &eth_dev_bridge_query);
+    expect_function_call(__wrap_netmodel_initialize);
+
+    assert_int_equal(0, _gmap_eth_dev_main(AMXO_START, get_dummy_dm(), get_dummy_parser()));
+
+    test_util_handle_events();
 
     // THEN globals that we unfortunately are still stuck with are correct
     assert_ptr_equal(gmap_eth_dev_get_ctx_netdev(), bus_ctx);
+    assert_ptr_equal(gmap_eth_dev_get_ctx_dhcp(), bus_ctx);
 
     expect_any(__wrap_gmap_query_close, query);
+    expect_function_call(__wrap_netmodel_cleanup);
 
     assert_int_equal(_gmap_eth_dev_main(AMXO_STOP, dm, parser), 0);
     test_teardown(state);

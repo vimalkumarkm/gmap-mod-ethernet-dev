@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2024 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or without modification,
 ** are permitted provided that the following conditions are met:
@@ -51,29 +51,41 @@
 ** USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#ifndef __GMAP_ETH_DEV_BRIDGESSEEN_H__
-#define __GMAP_ETH_DEV_BRIDGESSEEN_H__
+#if !defined(__GMAP_ETH_DEV_MOCK_NETMODEL_H__)
+#define __GMAP_ETH_DEV_MOCK_NETMODEL_H__
 
 #ifdef __cplusplus
-extern "C"
-{
+extern "C" {
 #endif
 
 #include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
-#include <stdbool.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxb/amxb_types.h>
+#include <amxb/amxb_be.h>
+#include <amxo/amxo.h>
 
-#define GMAP_CONFIG_MODULE_NAME "mod-eth-dev"
-#define GMAP_CONFIG_SUPPORTED_BRIDGES "SupportedBridges"
+#include <netmodel/client.h>
+#include <stdint.h>
+#include <unistd.h>
+
+#include <stdarg.h>
+#include <stddef.h>
+#include <setjmp.h>
+#include <cmocka.h>
 
 
-typedef struct gmap_eth_dev_bridgesseen gmap_eth_dev_bridgesseen_t;
-
-void PRIVATE gmap_eth_dev_bridgesseen_new(gmap_eth_dev_bridgesseen_t** bridgesseen);
-void PRIVATE gmap_eth_dev_bridgesseen_delete(gmap_eth_dev_bridgesseen_t** bridgesseen);
-amxc_var_t* PRIVATE gmap_eth_dev_bridgesseen_get_bridges_to_wait_for(void);
-bool PRIVATE gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(gmap_eth_dev_bridgesseen_t* bridgesseen);
-void PRIVATE gmap_eth_dev_bridgesseen_mark_seen(gmap_eth_dev_bridgesseen_t* bridgesseen, const char* bridge, const char* ip);
+bool __wrap_netmodel_initialize(void);
+void __wrap_netmodel_cleanup(void);
+netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
+                                                              const char* subscriber,
+                                                              const char* name,
+                                                              const char* flag,
+                                                              const char* traverse,
+                                                              netmodel_callback_t handler,
+                                                              void* userdata);
+void __wrap_netmodel_closeQuery(netmodel_query_t* query);
+void mock_netmodel_set_data(const char* key, const amxc_var_t* const var);
 
 #ifdef __cplusplus
 }

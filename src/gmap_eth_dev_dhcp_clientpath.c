@@ -111,10 +111,10 @@ void gmap_eth_dev_dhcp_clientpath_set(const char* mac, const char* dhcp_client_p
     if((dhcp_client_path != NULL) && (dhcp_client_path[0] != '\0')) {
         ok = gmap_devices_createDeviceOrGetKey(&dev_key, &dev_already_existed, mac,
                                                GMAP_DISCOVERY_SOURCE_DEVICE_DHCP,
-                                               "lan edev mac physical ipv4 ipv6 dhcp", true, NULL, NULL);
+                                               "lan edev mac physical ipv4 dhcp", true, NULL, NULL);
         when_false_trace(ok, exit, ERROR, "%s Error creating device or getting key", mac);
         if(dev_already_existed) {
-            ok = gmap_device_setTag(dev_key, "ipv4 ipv6 dhcp", NULL, gmap_traverse_this);
+            ok = gmap_device_setTag(dev_key, "ipv4 dhcp", NULL, gmap_traverse_this);
             if(!ok) {
                 SAH_TRACEZ_ERROR(ME, "%s %s Error setting tag!", dev_key, mac);
             }

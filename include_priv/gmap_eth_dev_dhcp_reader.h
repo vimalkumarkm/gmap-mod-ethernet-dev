@@ -76,19 +76,22 @@ extern "C" {
  * @ref gmap_eth_dev_dhcp_ip_on_delete(), @ref gmap_eth_dev_dhcp_option_on_add_or_change(), etc.
  *
  * Note that the responsibility is strictly limited to performing this translation, i.e.
- * interpreting what is going on in TR-181 DHCPv4's datamodel. Any decicion making or
+ * interpreting what is going on in TR-181 DHCPv4's datamodel. Any decision making or
  * calls to lib_gmap-client / gmap-server is therefore not a responsibility of this file.
  * That is the responsibility of `gmap_eth_dev_dhcp_ip.c` and `gmap_eth_dev_dhcp_option.c`.
+ *
+ * Also note that the functionality provided by `gmap_eth_dev_dhcp_*` is strictly
+ * limited to DHCPv4. DHCPv6 is not supported.
  */
 
 
 #include <amxc/amxc_macros.h>
 #include <stdbool.h>
-#include "gmap_eth_dev_discoping.h"
+#include "gmap_eth_dev_bridge.h"
 
 typedef struct gmap_eth_dev_dhcp_reader gmap_eth_dev_dhcp_reader_t;
 
-void PRIVATE gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** dhcp, gmap_eth_dev_discoping_t* discoping);
+void PRIVATE gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** dhcp, gmap_eth_dev_bridge_t* bridge);
 void PRIVATE gmap_eth_dev_dhcp_reader_delete(gmap_eth_dev_dhcp_reader_t** dhcp);
 
 bool PRIVATE gmap_eth_dev_dhcp_reader_is_static_address(const char* lease_path, const char* ip, const char* mac);

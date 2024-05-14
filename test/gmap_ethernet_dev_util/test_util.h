@@ -60,7 +60,7 @@
 **
 ****************************************************************************/
 
-#if !defined(__GMAP_ETH_DEV_TEST_UTIL_H__)
+#if !defined(__GMAP_ETH_DEV_TEST_TEST_UTIL_H__)
 #define __GMAP_ETH_DEV_TEST_TEST_UTIL_H__
 
 #ifdef __cplusplus

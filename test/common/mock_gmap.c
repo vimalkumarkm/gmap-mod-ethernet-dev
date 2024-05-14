@@ -74,7 +74,8 @@
 #include <unistd.h>
 #include <malloc.h>
 #include "test-util.h"
-#include "gmap_eth_dev_bridgesseen.h"
+
+#define GMAP_CONFIG_MODULE_NAME "mod-eth-dev"
 
 amxc_var_t* __wrap_gmap_device_get(const char* key,
                                    UNUSED uint32_t flags) {
@@ -433,21 +434,29 @@ void mock_gmap_ip_device_get_addresses(const char* key, const char* gmap_address
 
 amxc_var_t* __wrap_gmap_config_get(const char* module, const char* option) {
     assert_string_equal(module, GMAP_CONFIG_MODULE_NAME);
-
-    mock_gmap_devices_wait_for_bridges_config_t* config = (mock_gmap_devices_wait_for_bridges_config_t*) mock();
     assert_non_null(option);
-    const char* bridges = NULL;
-    if(0 == strcmp(option, GMAP_CONFIG_SUPPORTED_BRIDGES)) {
-        bridges = config->wait_for_bridges;
-    } else {
-        fail();
-    }
+    fail();
 
-    amxc_var_t* list_of_csv = NULL;
-    amxc_var_new(&list_of_csv);
-    // Confusingly, gmap_config_get does not return the value,
-    // but a list with first element the value, so do that here too:
-    amxc_var_set_type(list_of_csv, AMXC_VAR_ID_LIST);
-    amxc_var_add(cstring_t, list_of_csv, bridges);
-    return list_of_csv;
+    return NULL;
+}
+
+void __wrap_gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** instance, const gmap_eth_dev_bridge_t* bridge) {
+    assert_non_null(instance);
+    assert_non_null(bridge);
+    assert_null(*instance);
+    *instance = (void*) mock();
+}
+
+void __wrap_gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** instance, const gmap_eth_dev_bridge_t* bridge) {
+    assert_non_null(instance);
+    assert_non_null(bridge);
+    assert_null(*instance);
+    *instance = (void*) mock();
+}
+
+void __wrap_gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** instance, const gmap_eth_dev_bridge_t* bridge) {
+    assert_non_null(instance);
+    assert_non_null(bridge);
+    assert_null(*instance);
+    *instance = (void*) mock();
 }

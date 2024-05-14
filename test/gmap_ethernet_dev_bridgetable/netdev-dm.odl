@@ -2,6 +2,7 @@
     object NetDev {
         object Link[] {
             %read-only string Kind;
+            %read-only uint32 Master;
             /* Note: in the real NetDev this is behind a MIB */
             object BridgeTable[] {
                 %read-only string MACAddress;

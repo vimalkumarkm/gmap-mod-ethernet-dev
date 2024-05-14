@@ -79,9 +79,7 @@ static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 mock_discoping_t mock_ext_discoping;
-const mock_gmap_devices_wait_for_bridges_config_t test_setup_config_wait_for_no_bridges = {
-    .wait_for_bridges = ""
-};
+gmap_query_t eth_dev_bridge_query = {0};
 
 amxd_dm_t* get_dummy_dm(void) {
     return &dm;
@@ -120,16 +118,11 @@ int test_setup_without_component_init(UNUSED void** main) {
 }
 
 void test_setup_component_init(UNUSED void** state) {
-    will_return_maybe(__wrap_gmap_config_get, &test_setup_config_wait_for_no_bridges);
-
     expect_any_always(__wrap_amxb_be_who_has, object_path);
     will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
     expect_any(__wrap_gmap_query_open_ext, expression);
-    will_return(__wrap_gmap_query_open_ext, NULL);
-    will_return(__wrap_discoping_new, &mock_ext_discoping);
-
-    expect_any(__wrap_gmap_query_open_ext, expression);
-    will_return(__wrap_gmap_query_open_ext, NULL);
+    will_return(__wrap_gmap_query_open_ext, &eth_dev_bridge_query);
+    expect_function_call(__wrap_netmodel_initialize);
 
     assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));
 
@@ -144,11 +137,13 @@ int test_setup(void** state) {
 }
 
 int test_teardown(UNUSED void** state) {
+    expect_function_call(__wrap_netmodel_cleanup);
     gmap_eth_dev_cleanup();
     test_util_handle_events();
     amxd_dm_clean(&dm);
     amxo_parser_clean(&parser);
     test_unregister_dummy_be();
+    sahTraceClose();
 
     bus_ctx = NULL;
 

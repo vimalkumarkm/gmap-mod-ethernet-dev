@@ -5,4 +5,10 @@
             parameter MACAddress = "33:33:33:33:33:33";
         }
     }
+    /* Add instances to a different port. These should never be handled by the test. */
+    object NetDev.Link.myotherport.BridgeTable {
+        instance add(){
+            parameter MACAddress = "33:33:33:33:33:33";
+        }
+    }
 }

@@ -232,17 +232,40 @@ exit:
     return;
 }
 
-void gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker) {
+void gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker,
+                             const gmap_eth_dev_bridge_t* bridge) {
+    int status = -1;
+    const char* mac = NULL;
+    amxc_string_t expression;
+    amxc_string_t query_name;
+
+    amxc_string_init(&expression, 0);
+    amxc_string_init(&query_name, 0);
+
     when_null_trace(linker, exit, ERROR, "NULL");
+    when_null_trace(bridge, exit, ERROR, "NULL");
     *linker = (gmap_eth_dev_linker_t*) calloc(1, sizeof(gmap_eth_dev_linker_t));
     when_null_trace(*linker, exit, ERROR, "Out of mem");
-    (*linker)->query = gmap_query_open_ext("self interface && (eth || wifi) && .NetDevIndex != 0", "port-to-link-dev", s_on_query_result, *linker);
+
+    mac = gmap_eth_dev_bridge_get_mac_address(bridge);
+    when_str_empty_trace(mac, exit, ERROR, "NULL/Empty MAC. Linking will be unreliable.");
+
+    status = amxc_string_setf(&expression, "self interface && (eth || wifi) && .NetDevIndex != 0 && .PhysAddress ^= \"%s\"", mac);
+    when_failed_trace(status, exit, ERROR, "Failed to build expression. Linking will be unreliable.");
+    status = amxc_string_setf(&query_name, "port-to-link-dev-%s", mac);
+    when_failed_trace(status, exit, ERROR, "Failed to build expression. Linking will be unreliable.");
+
+    (*linker)->query = gmap_query_open_ext(amxc_string_get(&expression, 0),
+                                           amxc_string_get(&query_name, 0),
+                                           s_on_query_result, *linker);
     if((*linker)->query == NULL) {
         SAH_TRACEZ_ERROR(ME, "Error: cannot init gmap query. Linking will be unreliable.");
     }
 
 
 exit:
+    amxc_string_clean(&expression);
+    amxc_string_clean(&query_name);
     return;
 }
 

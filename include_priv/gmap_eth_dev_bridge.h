@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,31 +60,38 @@
 **
 ****************************************************************************/
 
-#include <stdarg.h> // needed for cmocka
-#include <setjmp.h> // needed for cmocka
-#include <unistd.h> // needed for cmocka
-#include <cmocka.h>
+#if !defined(__GMAP_ETH_DEV_BRIDGE_H__)
+#define __GMAP_ETH_DEV_BRIDGE_H__
 
-#include "../common/test-setup.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-#include "test_bridgesseen.h"
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxo/amxo.h>
+#include <amxb/amxb_types.h>
 
+#include "gmap_eth_dev_discoping.h"
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_get_bridges_to_wait_for, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_mark_seen__normal_case, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_mark_seen__different_ordering, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_mark_seen__bogus_bridges_instead_of_the_one_we_wait_for, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_mark_seen__no_ipv4_for_one_bridge, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_mark_seen__no_ipv6_for_one_bridge, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_mark_seen__nonsense_data, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_mark_seen__more_bridges_after_already_seen_all_expected_ones, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_mark_seen__only_one_bridge, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgesseen_check_if_all_bridges_seen__nothing_to_wait_for, test_setup_without_component_init, test_teardown),
-    };
+typedef struct gmap_eth_dev_bridge gmap_eth_dev_bridge_t;
+typedef struct gmap_eth_dev_bridge_collection gmap_eth_dev_bridge_collection_t;
 
-    return cmocka_run_group_tests(tests, NULL, NULL);
+void PRIVATE gmap_eth_dev_bridge_collection_new(gmap_eth_dev_bridge_collection_t** collection,
+                                                amxo_parser_t* parser);
+void PRIVATE gmap_eth_dev_bridge_collection_delete(gmap_eth_dev_bridge_collection_t** collection);
+
+const char* PRIVATE gmap_eth_dev_bridge_get_key(const gmap_eth_dev_bridge_t* bridge);
+gmap_eth_dev_discoping_t* PRIVATE gmap_eth_dev_bridge_get_discoping(const gmap_eth_dev_bridge_t* bridge);
+const char* PRIVATE gmap_eth_dev_bridge_get_netdev_name(const gmap_eth_dev_bridge_t* bridge);
+uint32_t PRIVATE gmap_eth_dev_bridge_get_netdev_index(const gmap_eth_dev_bridge_t* bridge);
+const char* PRIVATE gmap_eth_dev_bridge_get_mac_address(const gmap_eth_dev_bridge_t* bridge);
+const char* PRIVATE gmap_eth_dev_bridge_get_ip_address(const gmap_eth_dev_bridge_t* bridge);
+uint32_t PRIVATE gmap_eth_dev_bridge_get_protocol_family(const gmap_eth_dev_bridge_t* bridge);
+
+#ifdef __cplusplus
 }
+#endif
+#endif

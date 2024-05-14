@@ -71,11 +71,13 @@ extern "C"
 #include <amxc/amxc_macros.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include "gmap_eth_dev_bridge.h"
 #include "gmap_eth_dev_discoping.h"
 
 typedef struct gmap_eth_dev_bridgetable gmap_eth_dev_bridgetable_t;
 
-void PRIVATE gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** bridgetable, gmap_eth_dev_discoping_t* discoping);
+void PRIVATE gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** bridgetable,
+                                          const gmap_eth_dev_bridge_t* bridge);
 void PRIVATE gmap_eth_dev_bridgetable_delete(gmap_eth_dev_bridgetable_t** bridgetable);
 
 void PRIVATE gmap_eth_dev_bridgetable_create_or_update_device(gmap_eth_dev_bridgetable_t* bridgetable, const char* const mac,

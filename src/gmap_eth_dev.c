@@ -61,10 +61,9 @@
 ****************************************************************************/
 
 #include "gmap_eth_dev.h"
-#include "gmap_eth_dev_bridgetable.h"
+#include "gmap_eth_dev_bridge.h"
 #include "gmap_eth_dev_dhcp_reader.h"
 #include "gmap_eth_dev_dhcp.h"
-#include "gmap_eth_dev_neighbors.h"
 #include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev_includes.h"
 #include "gmap_eth_dev_util.h"
@@ -85,6 +84,7 @@
 #include <gmap/gmap.h>
 #include <gmap/gmap_devices.h>
 #include <gmap/gmap_devices_flags.h>
+#include <netmodel/client.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -96,24 +96,10 @@ typedef struct {
     amxo_parser_t* parser;          /** the odl parser */
     amxb_bus_ctx_t* ctx_dhcp;
     amxb_bus_ctx_t* ctx_netdev;
-    gmap_eth_dev_bridgesseen_t* bridgesseen;
-    gmap_eth_dev_bridgetable_t* bridgetable;
-    gmap_eth_dev_dhcp_reader_t* dhcp;
-    gmap_eth_dev_neighbors_t* neighbors;
-    gmap_eth_dev_discoping_t* discoping;
+    gmap_eth_dev_bridge_collection_t* bridges;
 } gmap_eth_dev_t;
 
 static gmap_eth_dev_t gmap_eth_dev;
-
-void gmap_eth_dev_init_after_bridges(void) {
-    when_null_trace(gmap_eth_dev.ctx_dhcp, exit, ERROR, "Init after bridges before gmap_eth_dev_init");
-    when_false_trace(gmap_eth_dev.dhcp == NULL, exit, ERROR, "Double init after bridges");
-    gmap_eth_dev_dhcp_reader_new(&gmap_eth_dev.dhcp, gmap_eth_dev.discoping);
-    gmap_eth_dev_neighbors_new(&gmap_eth_dev.neighbors, gmap_eth_dev.discoping);
-    gmap_eth_dev_bridgetable_new(&gmap_eth_dev.bridgetable, gmap_eth_dev.discoping);
-exit:
-    return;
-}
 
 int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = -1;
@@ -164,9 +150,14 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     gmap_eth_dev.parser = parser;
 
     gmap_client_init(ctx_gmap);
-    gmap_eth_dev_discoping_new(&gmap_eth_dev.discoping, parser);
-    // In case of no bridges configured to wait for, we still want the rest to continue:
-    gmap_eth_dev_bridgesseen_check_if_all_bridges_seen(gmap_eth_dev_discoping_bridgesseen(gmap_eth_dev.discoping));
+    if(!netmodel_initialize()) {
+        /* libnetmodel is only used within DHCP-based device discovery.
+         * If it fails, don't quit but still try to discover and verify devices
+         * through the other means.
+         */
+        SAH_TRACEZ_ERROR(ME, "Failed to initialized libnetmodel client. Device discovery may be affected.");
+    }
+    gmap_eth_dev_bridge_collection_new(&gmap_eth_dev.bridges, gmap_eth_dev.parser);
 
     retval = 0;
 
@@ -175,10 +166,8 @@ leave:
 }
 
 void gmap_eth_dev_cleanup(void) {
-    gmap_eth_dev_bridgetable_delete(&gmap_eth_dev.bridgetable);
-    gmap_eth_dev_dhcp_reader_delete(&gmap_eth_dev.dhcp);
-    gmap_eth_dev_neighbors_delete(&gmap_eth_dev.neighbors);
-    gmap_eth_dev_discoping_delete(&gmap_eth_dev.discoping);
+    gmap_eth_dev_bridge_collection_delete(&gmap_eth_dev.bridges);
+    netmodel_cleanup();
     gmap_eth_dev.ctx_netdev = NULL;
     gmap_eth_dev.ctx_dhcp = NULL;
     gmap_eth_dev.gmap_eth_dev_dm = NULL;

@@ -61,7 +61,7 @@
 ****************************************************************************/
 
 #if !defined(__GMAP_ETH_DEV_TEST_LINKER_H__)
-#define __GMAP_ETH_DEV_TEST_TEST_LINKER_H__
+#define __GMAP_ETH_DEV_TEST_LINKER_H__
 
 #ifdef __cplusplus
 extern "C" {
