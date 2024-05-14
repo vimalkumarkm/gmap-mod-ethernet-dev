@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.18.7 - 2024-05-14(07:57:35 +0000)
+
+### Other
+
+- [amx][gmap][mod-eth] Do discoping+init per bridge per ip family
+
 ## Release v1.18.6 - 2024-04-10(10:07:59 +0000)
 
 ### Changes
