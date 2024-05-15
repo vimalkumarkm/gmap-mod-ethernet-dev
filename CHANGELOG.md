@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.19.1 - 2024-05-15(07:26:52 +0000)
+
+### Other
+
+- [amx][gmap][mod-eth] Remove deprecated configuration file
+
 ## Release v1.19.0 - 2024-05-14(12:36:26 +0000)
 
 ### Other
