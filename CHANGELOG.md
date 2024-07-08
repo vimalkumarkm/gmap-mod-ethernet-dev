@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.19.2 - 2024-07-08(14:39:36 +0000)
+
+### Fixes
+
+- Only verify IP reachability on correct libdiscoping instance
+
 ## Release v1.19.1 - 2024-05-15(07:26:52 +0000)
 
 ### Other

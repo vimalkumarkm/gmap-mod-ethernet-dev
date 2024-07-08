@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.19.2) unstable; urgency=medium
+
+  * Only verify IP reachability on correct lib_discoping instance
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 08 Jul 2024 14:39:37 +0000
+
 gmap-mod-ethernet-dev (1.19.1) unstable; urgency=medium
 
   * [amx][gmap][mod-eth] Remove deprecated configuration file
