@@ -119,7 +119,7 @@ void PRIVATE gmap_eth_dev_discoping_set_periodic_reverify_enabled(gmap_eth_dev_d
 
 void PRIVATE gmap_eth_dev_discoping_mark_seen_network(gmap_eth_dev_discoping_t* discoping, const char* ip, const char* mac);
 
-void PRIVATE gmap_eth_dev_discoping_verify_all_unreachable_ips(gmap_eth_dev_discoping_t* discoping, const char* dev_mac, const char* key);
+void PRIVATE gmap_eth_dev_discoping_verify_all_unreachable_ips(gmap_eth_dev_discoping_t* discoping, const char* dev_mac, const char* key, uint32_t protocol_family);
 
 #ifdef __cplusplus
 }

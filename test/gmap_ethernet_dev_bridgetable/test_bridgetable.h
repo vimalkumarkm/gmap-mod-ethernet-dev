@@ -87,7 +87,8 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__ok(void** state);
 void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state);
 void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(void** state);
 
-void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(void** state);
+void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping_ipv4(void** state);
+void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping_ipv6(void** state);
 
 #ifdef __cplusplus
 }

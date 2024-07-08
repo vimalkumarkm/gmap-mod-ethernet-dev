@@ -89,7 +89,8 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_scenario_macs_at_startup, test_setup_without_component_init, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev, test_setup, test_teardown_query),
 
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping, test_setup, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping_ipv4, test_setup, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping_ipv6, test_setup, test_teardown_query),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

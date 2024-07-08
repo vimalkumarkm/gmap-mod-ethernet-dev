@@ -81,6 +81,7 @@
 #include "../common/mock_gmap.h"
 #include "test_bridgetable.h"
 #include "../common/mock_discoping.h"
+#include <arpa/inet.h>
 
 #define MAC_DEVICE "11:22:AA:BB:CC:DD"
 
@@ -96,11 +97,12 @@ static gmap_eth_dev_bridge_t bridge = {
 static gmap_eth_dev_discoping_t* discoping = NULL;
 static gmap_eth_dev_bridgetable_t* test_bridgetable = NULL;
 
-static void s_testhelper_create_bridgetable() {
+static void s_testhelper_create_bridgetable(uint32_t proto_family) {
     assert_null(discoping);
     discoping = test_util_new_discoping_ext(&mock_ext_discoping, true);
     bridge.discoping = discoping;
     bridge.collection = &bridges;
+    bridge.proto_family = proto_family;
 
     /* bridgetable linker expression */
     expect_string(__wrap_gmap_query_open_ext, expression,
@@ -134,7 +136,7 @@ int test_setup_bridgetable(void** state) {
     assert_null(test_bridgetable);
     assert_null(bridge.discoping);
     assert_null(bridge.collection);
-    s_testhelper_create_bridgetable();
+    s_testhelper_create_bridgetable(AF_INET);
     return 0;
 }
 
@@ -371,7 +373,7 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_netdev(UNUSED void** state)
 
 void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(UNUSED void** state) {
     amxc_htable_t* macs = NULL;
-    s_testhelper_create_bridgetable();
+    s_testhelper_create_bridgetable(AF_INET);
 
     // GIVEN a port does not exist in netdev (but other ports do)
     mock_gmap_expect_createDeviceOrGetKey("00:00:00:00:00:01", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
@@ -490,7 +492,7 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
-    s_testhelper_create_bridgetable();
+    s_testhelper_create_bridgetable(AF_INET);
     test_util_handle_events();
 
     // cleanup:
@@ -501,7 +503,7 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
 void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void** state) {
     amxc_var_t* myport_gmap = NULL;
 
-    s_testhelper_create_bridgetable();
+    s_testhelper_create_bridgetable(AF_INET);
 
     // GIVEN an empty netdev port and a gmap port
     myport_gmap = test_util_create_port("myport-gmap", "", "Device.Ethernet.Interface.600.");
@@ -538,10 +540,12 @@ void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void
     s_testhelper_delete_bridgetable();
 }
 
-void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(UNUSED void** state) {
+
+
+static void s_test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(uint32_t protocol_family) {
     amxc_var_t* myport_gmap = NULL;
 
-    s_testhelper_create_bridgetable();
+    s_testhelper_create_bridgetable(protocol_family);
 
     // GIVEN an empty netdev port and a gmap port
     myport_gmap = test_util_create_port("myport-gmap", "", "Device.Ethernet.Interface.600.");
@@ -571,9 +575,18 @@ void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(UNUSED void** st
     mock_gmap_ip_device_get_addresses("id4", "gmap-mockdata-addresses.json");
 
     // EXPECT that the unreachable IPs will be verified (and the reachable ones not)
-    mock_discoping_expect_verify("192.168.1.10", "33:33:33:33:33:33");
-    mock_discoping_expect_verify("192.168.1.12", "33:33:33:33:33:33");
-    mock_discoping_expect_verify("fe80::211:11ff:fe01:2402", "33:33:33:33:33:33");
+    // Note: only the IPs of the applicable protocol family (ipv4 or ipv6) must be verified.
+    //       Otherwise the lib_discoping instance that only has a socket of the other ip family
+    //       won't see this IP address online, and report it incorrectly as being offline.
+    if(protocol_family == AF_INET) {
+        mock_discoping_expect_verify("192.168.1.10", "33:33:33:33:33:33");
+        mock_discoping_expect_verify("192.168.1.12", "33:33:33:33:33:33");
+    } else if(protocol_family == AF_INET6) {
+        mock_discoping_expect_verify("fe80::211:11ff:fe01:2402", "33:33:33:33:33:33");
+    } else {
+        fail();
+    }
+
 
     // WHEN the device appears in netdev
     test_util_parse_odl("netdev-mockdata-one-dev.odl");
@@ -582,4 +595,12 @@ void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(UNUSED void** st
     // cleanup:
     amxc_var_delete(&myport_gmap);
     s_testhelper_delete_bridgetable();
+}
+
+void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping_ipv4(UNUSED void** state) {
+    s_test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(AF_INET);
+}
+
+void test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping_ipv6(UNUSED void** state) {
+    s_test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(AF_INET);
 }

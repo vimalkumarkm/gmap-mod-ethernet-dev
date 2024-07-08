@@ -82,6 +82,7 @@ struct gmap_eth_dev_bridgetable {
     amxb_subscription_t* subscription;
     gmap_eth_dev_linker_t* linker;
     gmap_eth_dev_discoping_t* discoping;
+    uint32_t protocol_family;
 };
 
 void gmap_eth_dev_bridgetable_create_or_update_device(gmap_eth_dev_bridgetable_t* bridgetable,
@@ -123,7 +124,7 @@ void gmap_eth_dev_bridgetable_create_or_update_device(gmap_eth_dev_bridgetable_t
     }
 
     if(active && already_existed) {
-        gmap_eth_dev_discoping_verify_all_unreachable_ips(bridgetable->discoping, dev_mac, dev_key);
+        gmap_eth_dev_discoping_verify_all_unreachable_ips(bridgetable->discoping, dev_mac, dev_key, bridgetable->protocol_family);
     }
 exit:
     free(dev_key);
@@ -288,6 +289,7 @@ void gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** bridgetable,
     *bridgetable = (gmap_eth_dev_bridgetable_t*) calloc(1, sizeof(gmap_eth_dev_bridgetable_t));
     when_null_trace(*bridgetable, exit, ERROR, "Out of mem");
     (*bridgetable)->discoping = discoping;
+    (*bridgetable)->protocol_family = gmap_eth_dev_bridge_get_protocol_family(bridge);
 
     gmap_eth_dev_linker_new(&(*bridgetable)->linker, bridge);
     s_subscribe(*bridgetable, netdev_index);
