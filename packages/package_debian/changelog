@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.20.0) unstable; urgency=medium
+
+  * Keep "manageable" tag
+
+ -- SAH bot <sahbot@softathome.com>  Sun, 21 Jul 2024 07:06:05 +0000
+
 gmap-mod-ethernet-dev (1.19.2) unstable; urgency=medium
 
   * Only verify IP reachability on correct lib_discoping instance
