@@ -499,11 +499,6 @@ static void s_expect_delete_ip(void) {
     mock_gmap_expect_ip_device_get_address("key-of-my-device", AF_INET, "192.168.1.183", address_data);
     // expect ip delete
     mock_gmap_expect_ip_device_delete_address("key-of-my-device", AF_INET, "192.168.1.183", amxd_status_ok);
-    // expect "manageable" tag removed:
-    expect_string(__wrap_gmap_device_clearTag, key, "key-of-my-device");
-    expect_string(__wrap_gmap_device_clearTag, tags, "manageable");
-    expect_value(__wrap_gmap_device_clearTag, expression, NULL);
-    expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
 }
 
 void test_gmap_eth_dev_dhcp_reader__inactive_lease_becomes_static(UNUSED void** state) {

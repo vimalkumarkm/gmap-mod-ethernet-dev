@@ -96,7 +96,6 @@ void gmap_eth_dev_dhcp_ip_on_delete(const char* ip) {
                      exit, WARNING, "Not removing ip %s because owned by other %s", ip, current_address_source);
 
     gmap_ip_device_delete_address(dev_key, gmap_ip_family(ip), ip);
-    gmap_device_clearTag(dev_key, "manageable", NULL, gmap_traverse_this);
 
 exit:
     free(dev_key);
