@@ -184,6 +184,7 @@ static void s_expect_bridge_modules(uint32_t protocol) {
 
 static void s_test_gmap_eth_dev_bridge__bridge_new_ip(const char* odl_file, const char* ip, uint32_t protocol) {
     gmap_eth_dev_bridge_collection_t* bridges = NULL;
+    gmap_eth_dev_bridge_t* bridge = NULL;
     gmap_query_t query_macip = {0};
     mock_discoping_t mock_ext_discoping = {0};
 
@@ -199,7 +200,20 @@ static void s_test_gmap_eth_dev_bridge__bridge_new_ip(const char* odl_file, cons
     s_set_ip_data(&query_macip, "0b:07:01:0d:09:03", gmap_query_expression_start_matching);
     test_util_handle_events();
 
-    // THEN it started listening on incoming ARP messages
+    // THEN it has a bridge
+    for(amxc_htable_it_t* it = amxc_htable_get(&bridges->bridges, "bridge1");
+        it != NULL;
+        it = amxc_htable_it_get_next_key(it)) {
+        gmap_eth_dev_bridge_t* it_bridge = amxc_htable_it_get_data(it, gmap_eth_dev_bridge_t, it);
+        if(it_bridge->proto_family == protocol) {
+            assert_null(bridge);
+            bridge = it_bridge;
+        }
+    }
+    assert_non_null(bridge);
+    assert_string_equal(gmap_eth_dev_bridge_get_ip_address((bridge)), ip);
+
+    // AND it started listening on incoming ARP messages
     mock_discoping_assert(&mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
 
     expect_value(__wrap_gmap_query_close, query, &query_macip);
