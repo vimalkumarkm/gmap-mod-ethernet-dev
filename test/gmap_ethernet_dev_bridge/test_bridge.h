@@ -80,6 +80,8 @@ void test_gmap_eth_dev_bridge__bridge_ipv4_removed(void** state);
 void test_gmap_eth_dev_bridge__bridge_ipv6_removed(void** state);
 void test_gmap_eth_dev_bridge__bridge_ipv4_changes(void** state);
 void test_gmap_eth_dev_bridge__bridge_ipv6_changes(void** state);
+void test_gmap_eth_dev_bridge__bridge_late_dhcp_ip(void** state);
+void test_gmap_eth_dev_bridge__bridge_late_dhcp_ipv6(void** state);
 
 void test_gmap_eth_dev_bridge__ipv4_discoping_up(void** state);
 void test_gmap_eth_dev_bridge__ipv6_discoping_up(void** state);

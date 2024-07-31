@@ -515,6 +515,47 @@ void test_gmap_eth_dev_bridge__bridge_ipv6_changes(UNUSED void** state) {
     s_test_gmap_eth_dev_bridge__bridge_ip_changes("gmap-mockdata-bridge-ipv6.odl", "gmap-mockdata-bridge-ipv6_2.odl", "2a02:1802:94:43c0::1", "2a02:1802:94:43c0::2", AF_INET6, "Devices.Device.bridge1.IPv6Address.1.");
 }
 
+static void s_test_gmap_eth_dev_bridge__bridge_late_dhcp(const char* odl_file, uint32_t protocol) {
+    gmap_eth_dev_bridge_collection_t* bridges = NULL;
+    gmap_query_t query_macip = {0};
+    mock_discoping_t mock_ext_discoping = {0};
+
+    // GIVEN an discoping and a gmap bridge without IP
+    s_create_bridge_and_discoping_ext(&mock_ext_discoping, &bridges, &query_macip, true);
+
+    // WHEN the bridge receives a new IP
+    test_util_parse_odl(odl_file);
+    test_util_handle_events();
+
+    will_return(__wrap_discoping_new, &mock_ext_discoping);
+    s_expect_bridge_modules(protocol);
+    s_set_ip_data(&query_macip, "0b:07:01:0d:09:03", gmap_query_expression_start_matching);
+    test_util_handle_events();
+
+    // THEN it has a bridge
+    assert_int_equal(amxc_htable_size(&bridges->bridges), 1);
+
+    // WHEN the DHCPv4 server becomes available
+    // THEN a dhcp reader is instantiated for the ipv4 bridge
+    assert_null(gmap_eth_dev_get_ctx_dhcp());
+    if(protocol == AF_INET) {
+        will_return(__wrap_gmap_eth_dev_dhcp_reader_new, NULL);
+    }
+    gmap_eth_dev_bridge_collection_dhcpserver_available(bridges, get_dummy_bus_ctx());
+
+    expect_value(__wrap_gmap_query_close, query, &query_macip);
+
+    gmap_eth_dev_bridge_collection_delete(&bridges);
+}
+
+void test_gmap_eth_dev_bridge__bridge_late_dhcp_ip(UNUSED void** state) {
+    s_test_gmap_eth_dev_bridge__bridge_late_dhcp("gmap-mockdata-bridge-ip.odl", AF_INET);
+}
+
+void test_gmap_eth_dev_bridge__bridge_late_dhcp_ipv6(UNUSED void** state) {
+    s_test_gmap_eth_dev_bridge__bridge_late_dhcp("gmap-mockdata-bridge-ipv6.odl", AF_INET6);
+}
+
 void test_gmap_eth_dev_bridge__bridge_changes_mac(UNUSED void** state) {
     gmap_eth_dev_bridge_collection_t* bridges = NULL;
     gmap_query_t query_macip = {0};
