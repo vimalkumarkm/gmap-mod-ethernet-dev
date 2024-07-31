@@ -83,6 +83,8 @@ void PRIVATE gmap_eth_dev_bridge_collection_new(gmap_eth_dev_bridge_collection_t
                                                 amxo_parser_t* parser);
 void PRIVATE gmap_eth_dev_bridge_collection_delete(gmap_eth_dev_bridge_collection_t** collection);
 
+void PRIVATE gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_bridge_collection_t* collection, amxb_bus_ctx_t* dhcp);
+
 const char* PRIVATE gmap_eth_dev_bridge_get_key(const gmap_eth_dev_bridge_t* bridge);
 gmap_eth_dev_discoping_t* PRIVATE gmap_eth_dev_bridge_get_discoping(const gmap_eth_dev_bridge_t* bridge);
 const char* PRIVATE gmap_eth_dev_bridge_get_netdev_name(const gmap_eth_dev_bridge_t* bridge);

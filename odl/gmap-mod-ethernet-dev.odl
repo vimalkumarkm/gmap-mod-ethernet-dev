@@ -45,7 +45,6 @@
 import "${name}.so" as "${name}";
 #include "mod_sahtrace.odl";
 
-requires "DHCPv4Server.";
 requires "Devices.Device.";
 requires "NetDev.Link.";
 requires "NetModel.Intf.";

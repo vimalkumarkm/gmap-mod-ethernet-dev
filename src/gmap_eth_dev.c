@@ -71,6 +71,7 @@
 #include <amxb/amxb_be_mngr.h>
 #include <amxb/amxb_connect.h>
 #include <amxb/amxb_types.h>
+#include <amxb/amxb_wait_for.h>
 #include <amxc/amxc_htable.h>
 #include <amxc/amxc_llist.h>
 #include <amxc/amxc_variant.h>
@@ -99,7 +100,34 @@ typedef struct {
     gmap_eth_dev_bridge_collection_t* bridges;
 } gmap_eth_dev_t;
 
-static gmap_eth_dev_t gmap_eth_dev;
+static gmap_eth_dev_t gmap_eth_dev = { 0 };
+
+static void gmap_eth_dev_wait_done(UNUSED const char* const s,
+                                   UNUSED const amxc_var_t* const d,
+                                   UNUSED void* const p) {
+    when_null(gmap_eth_dev.gmap_eth_dev_dm, exit);
+    when_not_null(gmap_eth_dev.ctx_dhcp, exit);
+
+    /* HACK / workaround
+     *
+     * sometimes amxb_be_who_has("DHCPv4Server.") returns NULL. At that moment, there is an error log
+     *   gmap-mod-ethernet-dev[3061406976]: pcb     - [x]Timeout (socket 14 - request id 5) - no reply available - (pcb_waitForReply@core/pcb_main.c:1987)
+     * This normally causes initialization of gmap-mod-ethernet-dev to fail here.
+     * So to avoid that, retry a number of times first.
+     * To be replaced by a simple amxb_be_who_has() when that works reliable again.
+     */
+    gmap_eth_dev.ctx_dhcp = gmap_eth_dev_util_who_has_with_retries(GMAP_DHCPV4SERVER_PATH, 10);
+
+    when_null_trace(gmap_eth_dev.ctx_dhcp, exit, ERROR, "data model not found '" GMAP_DHCPV4SERVER_PATH "' "
+                    "is dhcpv4-manager running?");
+    SAH_TRACEZ_WARNING(ME, "Found data model '" GMAP_DHCPV4SERVER_PATH "'");
+
+    gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev.bridges, gmap_eth_dev.ctx_dhcp);
+
+exit:
+    amxp_slot_disconnect(NULL, "wait:done", gmap_eth_dev_wait_done);
+    return;
+}
 
 int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = -1;
@@ -128,26 +156,18 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     when_null_trace(ctx_gmap, leave, ERROR, "gMap data model not found 'Devices.Device' "
                     "is gmap-server running?");
 
-
-    /* HACK / workaround
-     *
-     * sometimes amxb_be_who_has("DHCPv4Server.") returns NULL. At that moment, there is an error log
-     *   gmap-mod-ethernet-dev[3061406976]: pcb     - [x]Timeout (socket 14 - request id 5) - no reply available - (pcb_waitForReply@core/pcb_main.c:1987)
-     * This normally causes initialization of gmap-mod-ethernet-dev to fail here.
-     * So to avoid that, retry a number of times first.
-     * To be replaced by a simple amxb_be_who_has() when that works reliable again.
-     */
-    gmap_eth_dev.ctx_dhcp = gmap_eth_dev_util_who_has_with_retries(GMAP_DHCPV4SERVER_PATH, 10);
-
-
-    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "data model not found '" GMAP_DHCPV4SERVER_PATH "' "
-                    "is dhcpv4-manager running?");
     gmap_eth_dev.ctx_netdev = amxb_be_who_has("NetDev.Link.");
-    when_null_trace(gmap_eth_dev.ctx_dhcp, leave, ERROR, "data model not found 'NetDev.Link' "
+    when_null_trace(gmap_eth_dev.ctx_netdev, leave, ERROR, "data model not found 'NetDev.Link' "
                     "is netdev-plugin running?");
 
     gmap_eth_dev.gmap_eth_dev_dm = dm;
     gmap_eth_dev.parser = parser;
+
+    /* "wait:done" signal is already created by libamxrt */
+    retval = amxp_slot_connect(NULL, "wait:done", NULL, gmap_eth_dev_wait_done, NULL);
+    when_failed_trace(retval, leave, ERROR, "subscribing wait failed for object '" GMAP_DHCPV4SERVER_PATH "': %d", retval);
+    retval = amxb_wait_for_object(GMAP_DHCPV4SERVER_PATH);
+    when_failed_trace(retval, leave, ERROR, "waiting failed for object '" GMAP_DHCPV4SERVER_PATH "'");
 
     gmap_client_init(ctx_gmap);
     if(!netmodel_initialize()) {
