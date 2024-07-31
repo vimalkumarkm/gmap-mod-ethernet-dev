@@ -158,6 +158,7 @@ void test_setup_teardown_dhcp_reader(void) {
 
 int test_setup_full(void** state) {
     test_setup(state);
+    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
     test_util_parse_odl("dhcpv4-dm.odl");
     test_setup_dhcp_reader_default();
     return 0;

@@ -138,7 +138,9 @@ static void s_create_bridge_and_discoping(
     will_return(__wrap_gmap_query_open_ext, query_macip);
     will_return(__wrap_discoping_new, mock_ext_discoping);
     will_return(__wrap_gmap_eth_dev_bridgetable_new, NULL);
-    will_return(__wrap_gmap_eth_dev_dhcp_reader_new, NULL);
+    if(gmap_eth_dev_get_ctx_dhcp() != NULL) {
+        will_return(__wrap_gmap_eth_dev_dhcp_reader_new, NULL);
+    }
     will_return(__wrap_gmap_eth_dev_neighbors_new, NULL);
     gmap_eth_dev_bridge_collection_new(bridges, get_dummy_parser());
     assert_non_null(*bridges);

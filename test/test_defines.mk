@@ -48,7 +48,8 @@ MOCK_WRAP+= gmap_devices_linkAdd \
             gmap_device_clearTag \
             gmap_device_setName \
             gmap_config_get \
-			amxb_be_who_has \
+            amxb_be_who_has \
+            amxb_wait_for_object \
             discoping_new \
             discoping_delete \
             discoping_open \

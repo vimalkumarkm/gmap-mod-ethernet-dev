@@ -227,3 +227,8 @@ amxb_bus_ctx_t* __wrap_amxb_be_who_has(const char* object_path) {
     rv = (amxb_bus_ctx_t*) mock();
     return rv;
 }
+
+int __wrap_amxb_wait_for_object(const char* object_path) {
+    check_expected(object_path);
+    return 0;
+}

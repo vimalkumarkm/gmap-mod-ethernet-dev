@@ -98,6 +98,8 @@ int test_setup_without_component_init(UNUSED void** main) {
     sahTraceSetLevel(TRACE_LEVEL_ERROR);
     sahTraceSetTimeFormat(TRACE_TIME_APP_SECONDS);
 
+    amxp_sigmngr_add_signal(NULL, "wait:done");
+
     assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
     assert_int_equal(amxo_parser_init(&parser), 0);
 
@@ -123,6 +125,7 @@ void test_setup_component_init(UNUSED void** state) {
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, &eth_dev_bridge_query);
     expect_function_call(__wrap_netmodel_initialize);
+    expect_string(__wrap_amxb_wait_for_object, object_path, "DHCPv4Server.");
 
     assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));
 

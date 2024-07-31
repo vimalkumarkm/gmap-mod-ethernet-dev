@@ -80,6 +80,7 @@ int test_unregister_dummy_be(void);
 void connection_read(int fd, void* priv);
 
 amxb_bus_ctx_t* __wrap_amxb_be_who_has(const char* object_path);
+int __wrap_amxb_wait_for_object(const char* object_path);
 
 #ifdef __cplusplus
 }

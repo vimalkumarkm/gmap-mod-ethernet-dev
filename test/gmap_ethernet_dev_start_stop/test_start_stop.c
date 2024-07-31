@@ -92,6 +92,7 @@ void test_gmap_eth_dev__start_stop(void** state) {
     expect_any(__wrap_gmap_query_open_ext, expression);
     will_return(__wrap_gmap_query_open_ext, &eth_dev_bridge_query);
     expect_function_call(__wrap_netmodel_initialize);
+    expect_string(__wrap_amxb_wait_for_object, object_path, "DHCPv4Server.");
 
     assert_int_equal(0, _gmap_eth_dev_main(AMXO_START, get_dummy_dm(), get_dummy_parser()));
 
@@ -99,6 +100,9 @@ void test_gmap_eth_dev__start_stop(void** state) {
 
     // THEN globals that we unfortunately are still stuck with are correct
     assert_ptr_equal(gmap_eth_dev_get_ctx_netdev(), bus_ctx);
+    assert_ptr_equal(gmap_eth_dev_get_ctx_dhcp(), NULL);
+
+    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
     assert_ptr_equal(gmap_eth_dev_get_ctx_dhcp(), bus_ctx);
 
     expect_any(__wrap_gmap_query_close, query);

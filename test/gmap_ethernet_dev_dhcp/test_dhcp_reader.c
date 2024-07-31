@@ -1030,6 +1030,7 @@ void test_gmap_eth_dev_dhcp_reader__initial_fetch(void** state) {
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
+    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
     test_setup_dhcp_reader_default();
 }
 
@@ -1078,6 +1079,7 @@ void test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options(void** state) {
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
+    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
     test_setup_dhcp_reader_default();
 }
 
@@ -1092,6 +1094,7 @@ void test_gmap_eth_dev_dhcp_reader__initial_fetch_other_bridge(void** state) {
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
+    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
     test_setup_dhcp_reader_default();
 }
 
@@ -1134,6 +1137,7 @@ void test_gmap_eth_dev_dhcp_reader__bridge_iface_changes(void** state) {
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
+    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
     test_setup_dhcp_reader_default();
 
     // EXPECT the other lease to be recorded in gmap:

@@ -176,7 +176,7 @@ static void s_create_bridge_and_discoping_ext(
 
 static void s_expect_bridge_modules(uint32_t protocol) {
     will_return(__wrap_gmap_eth_dev_bridgetable_new, NULL);
-    if(protocol == AF_INET) {
+    if((protocol == AF_INET) && (gmap_eth_dev_get_ctx_dhcp() != NULL)) {
         will_return(__wrap_gmap_eth_dev_dhcp_reader_new, NULL);
     }
     will_return(__wrap_gmap_eth_dev_neighbors_new, NULL);
