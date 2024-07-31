@@ -63,10 +63,13 @@
 #if !defined(__GMAP_ETH_DEV_TEST_START_STOP_H__)
 #define __GMAP_ETH_DEV_TEST_START_STOP_H__
 
+#include "gmap_eth_dev_bridge.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
+void __wrap_gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_bridge_collection_t* collection, amxb_bus_ctx_t* dhcp);
 void test_gmap_eth_dev__start_stop(void** state);
 
 #ifdef __cplusplus

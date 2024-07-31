@@ -74,6 +74,13 @@
 #include "../common/test-util.h"
 #include "../common/mock_discoping.h"
 
+
+void __wrap_gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_bridge_collection_t* collection, amxb_bus_ctx_t* dhcp) {
+    function_called();
+    assert_non_null(collection);
+    assert_non_null(dhcp);
+}
+
 void test_gmap_eth_dev__start_stop(void** state) {
     amxb_bus_ctx_t* bus_ctx = NULL;
     amxd_dm_t* dm = NULL;
@@ -102,6 +109,7 @@ void test_gmap_eth_dev__start_stop(void** state) {
     assert_ptr_equal(gmap_eth_dev_get_ctx_netdev(), bus_ctx);
     assert_ptr_equal(gmap_eth_dev_get_ctx_dhcp(), NULL);
 
+    expect_function_call(__wrap_gmap_eth_dev_bridge_collection_dhcpserver_available);
     amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
     assert_ptr_equal(gmap_eth_dev_get_ctx_dhcp(), bus_ctx);
 
