@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.20.1) unstable; urgency=medium
+
+  * Make DHCPv4Server an optional dependency
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 16 Sep 2024 10:28:33 +0000
+
 gmap-mod-ethernet-dev (1.20.0) unstable; urgency=medium
 
   * Keep "manageable" tag

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.1 - 2024-09-16(10:28:33 +0000)
+
+### Other
+
+- Make DHCPv4Server an optional dependency
+
 ## Release v1.20.0 - 2024-07-21(07:06:05 +0000)
 
 ### Other
