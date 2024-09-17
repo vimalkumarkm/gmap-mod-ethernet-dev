@@ -92,7 +92,7 @@ struct gmap_eth_dev_bridge_collection {
      * opened sockets, but must be in the list of bridges that are seen.
      *
      * The key is the gmap name/key/alias of the bridge that is seen,
-     * value is @ref bridge_seen_t.
+     * value is @ref gmap_eth_dev_bridge_t.
      */
     amxc_htable_t bridges;
 };
