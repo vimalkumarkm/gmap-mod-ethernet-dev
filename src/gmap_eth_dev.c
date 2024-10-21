@@ -129,6 +129,19 @@ exit:
     return;
 }
 
+static void gmap_eth_dev_deferred_wait(UNUSED const amxc_var_t* const data,
+                                       UNUSED void* const priv) {
+    int retval;
+    /* "wait:done" signal is already created by libamxrt */
+    retval = amxp_slot_connect(NULL, "wait:done", NULL, gmap_eth_dev_wait_done, NULL);
+    when_failed_trace(retval, leave, ERROR, "subscribing wait failed for object '" GMAP_DHCPV4SERVER_PATH "': %d", retval);
+    retval = amxb_wait_for_object(GMAP_DHCPV4SERVER_PATH);
+    when_failed_trace(retval, leave, ERROR, "waiting failed for object '" GMAP_DHCPV4SERVER_PATH "'");
+
+leave:
+    return;
+}
+
 int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     int retval = -1;
     amxb_bus_ctx_t* ctx_gmap = NULL;
@@ -145,7 +158,7 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
      *  4. NetDev connects to ubus
      *  5. DHCPv4 starts and connects to PCB bus
      *  6. gmap-mod-ethernet-dev sees all its dependencies are available over a bus, i.e. it
-     *     stops waiting for `requires "DHCPv4Server.";` etc in its .odl file
+     *     stops waiting for `requires "NetModel.Intf.";` etc in its .odl file
      *  7. gmap-mod-ethernet-dev performs amxb_be_who_has("Devices.Device"); and receives
      *     the bus context (amxb_bus_ctx_t) for ubus
      *  8. gmap-mod-ethernet-dev uses this bus context to talk to DHCPv4
@@ -163,12 +176,6 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     gmap_eth_dev.gmap_eth_dev_dm = dm;
     gmap_eth_dev.parser = parser;
 
-    /* "wait:done" signal is already created by libamxrt */
-    retval = amxp_slot_connect(NULL, "wait:done", NULL, gmap_eth_dev_wait_done, NULL);
-    when_failed_trace(retval, leave, ERROR, "subscribing wait failed for object '" GMAP_DHCPV4SERVER_PATH "': %d", retval);
-    retval = amxb_wait_for_object(GMAP_DHCPV4SERVER_PATH);
-    when_failed_trace(retval, leave, ERROR, "waiting failed for object '" GMAP_DHCPV4SERVER_PATH "'");
-
     gmap_client_init(ctx_gmap);
     if(!netmodel_initialize()) {
         /* libnetmodel is only used within DHCP-based device discovery.
@@ -178,6 +185,17 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
         SAH_TRACEZ_ERROR(ME, "Failed to initialized libnetmodel client. Device discovery may be affected.");
     }
     gmap_eth_dev_bridge_collection_new(&gmap_eth_dev.bridges, gmap_eth_dev.parser);
+
+    /* DHCPv4Server is an optional dependency, so it can't be listed among the
+     * requires in the odl. This entry point is called within a callback to the
+     * wait:done event for the required objects from the odl file.
+     * Therefore, waiting on DHCPv4Server. should be deferred to the next cycle
+     * on the event loop. This allows libamxrt to properly handle the appearance
+     * of all the odl requirements without confusing libamxb by adding a signal
+     * handler from within a callback for that same signal.
+     */
+    retval = amxp_sigmngr_deferred_call(NULL, gmap_eth_dev_deferred_wait, NULL, NULL);
+    when_failed_trace(retval, leave, ERROR, "Failed to defer waiting for DHCPv4Server");
 
     retval = 0;
 
@@ -192,6 +210,7 @@ void gmap_eth_dev_cleanup(void) {
     gmap_eth_dev.ctx_dhcp = NULL;
     gmap_eth_dev.gmap_eth_dev_dm = NULL;
     gmap_eth_dev.parser = NULL;
+    amxp_slot_disconnect(NULL, "wait:done", gmap_eth_dev_wait_done);
 }
 
 amxb_bus_ctx_t* gmap_eth_dev_get_ctx_dhcp(void) {
