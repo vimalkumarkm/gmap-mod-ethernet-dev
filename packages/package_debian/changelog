@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.20.3) unstable; urgency=medium
+
+  * gmap-mod-ethernet-dev can't find DHCPv4Server.
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 21 Oct 2024 14:52:07 +0000
+
 gmap-mod-ethernet-dev (1.20.2) unstable; urgency=medium
 
   * Extend documentation

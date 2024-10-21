@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.3 - 2024-10-21(14:52:06 +0000)
+
+### Other
+
+- gmap-mod-ethernet-dev can't find DHCPv4Server.
+
 ## Release v1.20.2 - 2024-09-17(08:48:55 +0000)
 
 ### Other
