@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.4 - 2024-10-22(08:24:23 +0000)
+
+### Other
+
+- Do not create device on inactive device detection to avoid creating device after manual removal
+
 ## Release v1.20.3 - 2024-10-21(14:52:06 +0000)
 
 ### Other
