@@ -119,9 +119,9 @@ const char* gmap_eth_dev_discoping_ip_disco_source(uint32_t family, const char* 
 
 /**
  *
- * @param ip_status One of @ref GMAP_IP_STATUS_REACHABLE, @ref GMAP_IP_STATUS_ERROR, etc.
+ * @param ip_status either @ref GMAP_IP_STATUS_REACHABLE or @ref GMAP_IP_STATUS_ERROR (but not unreachable)
  */
-static void s_add_or_update_ip(const char* dev_ip, uint32_t family, const char* dev_mac, const char* ip_status) {
+static void s_add_or_update_reachable_or_colliding_ip(const char* dev_ip, uint32_t family, const char* dev_mac, const char* ip_status) {
     char* dev_key = NULL;
     bool already_exists = false;
     bool ok = false;
@@ -140,6 +140,9 @@ static void s_add_or_update_ip(const char* dev_ip, uint32_t family, const char* 
     status = gmap_ip_addressScope(family, dev_ip, &scope);
     when_failed_trace(status, exit, ERROR, "Error getting scope of '%s' %" PRIu32, dev_ip, family);
 
+    // Safe to create the device because s_add_or_update_reachable_or_colliding_ip() is not for unreachable
+    // IPs (we want to avoid creating a device while the device is not reachable anymore, because
+    // the decive could be manually deleted)
     ok = gmap_devices_createDeviceOrGetKey(&dev_key, &already_exists, dev_mac,
                                            GMAP_DISCOVERY_SOURCE_DEVICE_ARP, amxc_string_get(&tags, 0), true, NULL, NULL);
     when_false_trace(ok, exit, ERROR, "Failed to create/get a gmap device");
@@ -175,7 +178,7 @@ exit:
  */
 static void s_on_arp_up(const char* dev_ip, uint32_t family, const char* dev_mac, UNUSED void* userdata) {
     SAH_TRACEZ_INFO(ME, "Discoping up: %s %s", dev_ip, dev_mac);
-    s_add_or_update_ip(dev_ip, family, dev_mac, GMAP_IP_STATUS_REACHABLE);
+    s_add_or_update_reachable_or_colliding_ip(dev_ip, family, dev_mac, GMAP_IP_STATUS_REACHABLE);
 }
 
 /**
@@ -190,7 +193,7 @@ static void s_on_arp_collision(const char* dev_ip, uint32_t family, const amxc_v
 
     amxc_var_for_each(mac_var, dev_mac_list) {
         const char* dev_mac = amxc_var_constcast(cstring_t, mac_var);
-        s_add_or_update_ip(dev_ip, family, dev_mac, GMAP_IP_STATUS_ERROR);
+        s_add_or_update_reachable_or_colliding_ip(dev_ip, family, dev_mac, GMAP_IP_STATUS_ERROR);
     }
 }
 
@@ -210,7 +213,10 @@ static void s_on_arp_down(const char* dev_ip, uint32_t family, const char* dev_m
     when_str_empty_trace(dev_mac, exit, ERROR, "NULL/Empty mac");
 
     dev_key = gmap_devices_findByMac(dev_mac);
-    when_null_trace(dev_key, exit, ERROR, "IP down but for unknown MAC %s %s", dev_ip, dev_mac);
+
+    // Could legitimately happen if device is considered inactive and manually deleted, and the
+    // IP is still tracked by discoping.
+    when_null_trace(dev_key, exit, WARNING, "IP down but for unknown MAC %s %s", dev_ip, dev_mac);
 
     gmap_ip_device_get_address(dev_key, gmap_ip_family(dev_ip), dev_ip, &ip_data);
     address_source = GETP_CHAR(&ip_data, "AddressSource");

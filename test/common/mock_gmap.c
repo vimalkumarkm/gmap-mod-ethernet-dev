@@ -118,19 +118,16 @@ bool __wrap_gmap_devices_createDevice_ext(UNUSED const char* key,
     return false;
 }
 
-bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
-                                              bool* target_exists,
-                                              const char* mac,
-                                              UNUSED const char* discovery_source,
-                                              const char* tags, UNUSED bool persistent,
-                                              UNUSED const char* default_name, amxc_var_t* values) {
-
+static bool s_check_create_device_args(mock_gmap_devices_create_mockdata_t* mockdata,
+                                       char** target_key,
+                                       bool* target_exists,
+                                       UNUSED const char* mac,
+                                       UNUSED const char* discovery_source,
+                                       const char* tags, UNUSED bool persistent,
+                                       UNUSED const char* default_name, amxc_var_t* values) {
     bool will_return_success = false;
-    mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata =
-        (mock_gmap_devices_createDeviceOrGetKey_mockdata_t*) mock();
     assert_non_null(mockdata);
     assert_non_null(target_key);
-    check_expected(mac);
 
     if(mockdata->expected_tags != NULL) {
         assert_string_equal(tags, mockdata->expected_tags);
@@ -156,12 +153,55 @@ bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
     return will_return_success;
 }
 
-void mock_gmap_expect_createDeviceOrGetKey(const char* mac, const mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata) {
+bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
+                                              bool* target_exists,
+                                              const char* mac,
+                                              const char* discovery_source,
+                                              const char* tags, bool persistent,
+                                              const char* default_name, amxc_var_t* values) {
+
+
+    mock_gmap_devices_create_mockdata_t* mockdata =
+        (mock_gmap_devices_create_mockdata_t*) mock();
+
+    check_expected(mac);
+    return s_check_create_device_args(mockdata, target_key, target_exists, mac, discovery_source, tags, persistent, default_name, values);
+}
+
+bool __wrap_gmap_devices_createIfActive(
+    char** tgt_dev_key,
+    bool* target_exists,
+    const char* mac,
+    const char* discovery_source,
+    const char* tags, bool persistent,
+    const char* default_name, amxc_var_t* values, bool active) {
+
+
+    mock_gmap_devices_create_mockdata_t* mockdata =
+        (mock_gmap_devices_create_mockdata_t*) mock();
+
+
+    check_expected(mac);
+
+    check_expected(active);
+    return s_check_create_device_args(mockdata, tgt_dev_key, target_exists, mac, discovery_source, tags, persistent, default_name, values);
+}
+
+void mock_gmap_expect_createDeviceOrGetKey(const char* mac, const mock_gmap_devices_create_mockdata_t* mockdata) {
     assert_non_null(mockdata);
-    mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata_copy = calloc(1, sizeof(mock_gmap_devices_createDeviceOrGetKey_mockdata_t));
+    mock_gmap_devices_create_mockdata_t* mockdata_copy = calloc(1, sizeof(mock_gmap_devices_create_mockdata_t));
     *mockdata_copy = *mockdata;
     will_return(__wrap_gmap_devices_createDeviceOrGetKey, mockdata_copy);
     expect_check(__wrap_gmap_devices_createDeviceOrGetKey, mac, test_util_equals_ignorecase, mac);
+}
+
+void mock_gmap_expect_createIfActive(const char* mac, const mock_gmap_devices_create_mockdata_t* mockdata, bool active) {
+    assert_non_null(mockdata);
+    mock_gmap_devices_create_mockdata_t* mockdata_copy = calloc(1, sizeof(mock_gmap_devices_create_mockdata_t));
+    *mockdata_copy = *mockdata;
+    will_return(__wrap_gmap_devices_createIfActive, mockdata_copy);
+    expect_check(__wrap_gmap_devices_createIfActive, mac, test_util_equals_ignorecase, mac);
+    expect_value(__wrap_gmap_devices_createIfActive, active, active);
 }
 
 bool __wrap_gmap_devices_find(const char* expression, uint32_t flags, amxc_var_t* ret) {

@@ -98,7 +98,7 @@ static void s_expect_dev_create(const char* mac, const char* key, uint32_t famil
         break;
     }
 
-    mock_gmap_expect_createDeviceOrGetKey(mac, (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey(mac, (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = key,
         .will_return_already_exists = already_exists,
         .will_return_success = true,

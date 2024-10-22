@@ -188,7 +188,7 @@ static void s_test_discoping_up(const char* ip, uint32_t family, const char* exp
     s_create_bridge_and_discoping_ipv4(&mock_ext_discoping, &gmap_bridge, &bridges, &query_macip);
 
     // EXPECT the device to be created
-    mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id1",
         .will_return_already_exists = false,
         .will_return_success = true,
@@ -232,7 +232,7 @@ void test_gmap_eth_dev_discoping__ipv4_discoping_up_twice(UNUSED void** state) {
 
     // GIVEN an discoping that already received that an IP is up
     s_create_bridge_and_discoping_ipv4(&mock_ext_discoping, &gmap_bridge, &bridges, &query_macip);
-    mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id1",
         .will_return_already_exists = false,
         .will_return_success = true,
@@ -244,7 +244,7 @@ void test_gmap_eth_dev_discoping__ipv4_discoping_up_twice(UNUSED void** state) {
     mock_ext_discoping.up_cb("192.168.1.100", AF_INET, "00:11:22:ff:ee:dd", mock_ext_discoping.userdata);
 
     // EXPECT the device to be already exist
-    mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("00:11:22:ff:ee:dd", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id1",
         .will_return_already_exists = true,
         .will_return_success = true,
@@ -414,21 +414,21 @@ static void s_test_gmap_eth_dev_discoping__discoping_collision(const char* ip, u
     s_create_bridge_and_discoping_ipv4(&mock_ext_discoping, &gmap_bridge, &bridges, &query_macip);
 
     // EXPECT some devices to exist, some not
-    mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:01", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:01", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "dev1",
         .will_return_already_exists = true,
         .will_return_success = true,
         .expected_tags = expected_tags,
         .expected_discovery_source = "neigh",
     }));
-    mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:02", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:02", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "dev2",
         .will_return_already_exists = true,
         .will_return_success = true,
         .expected_tags = expected_tags,
         .expected_discovery_source = "neigh",
     }));
-    mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:03", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("aA:Bb:00:00:00:03", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "dev3",
         .will_return_already_exists = false,
         .will_return_success = true,

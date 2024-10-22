@@ -86,7 +86,7 @@ typedef struct {
     const char* expected_value_string1;
     const char* expected_tags;
     const char* expected_discovery_source;
-} mock_gmap_devices_createDeviceOrGetKey_mockdata_t;
+} mock_gmap_devices_create_mockdata_t;
 
 /**
  *
@@ -109,7 +109,7 @@ bool __wrap_gmap_devices_createDevice_ext(const char* key,
 
 /**
  *
- * `mock()` value is of type @ref mock_gmap_devices_createDeviceOrGetKey_mockdata_t and freed by callee.
+ * `mock()` value is of type @ref mock_gmap_devices_create_mockdata_t and freed by callee.
  */
 bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
                                               bool* target_exists,
@@ -118,7 +118,17 @@ bool __wrap_gmap_devices_createDeviceOrGetKey(char** target_key,
                                               const char* tags, bool persistent,
                                               const char* default_name, amxc_var_t* values);
 
-void mock_gmap_expect_createDeviceOrGetKey(const char* mac, const mock_gmap_devices_createDeviceOrGetKey_mockdata_t* mockdata);
+void mock_gmap_expect_createDeviceOrGetKey(const char* mac, const mock_gmap_devices_create_mockdata_t* mockdata);
+
+bool __wrap_gmap_devices_createIfActive(
+    char** tgt_dev_key,
+    bool* target_exists,
+    const char* mac,
+    const char* discovery_source,
+    const char* tags, bool persistent,
+    const char* default_name, amxc_var_t* values, bool active);
+
+void mock_gmap_expect_createIfActive(const char* mac, const mock_gmap_devices_create_mockdata_t* mockdata, bool active);
 
 /**
  *

@@ -89,7 +89,7 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_existed(UNUSED void** state) 
     // GIVEN nothing
 
     // EXPECT device will be created and already exists
-    mock_gmap_expect_createDeviceOrGetKey("11:22:33:44:55:66", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("11:22:33:44:55:66", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "my_id",
         .will_return_already_exists = true,
         .will_return_success = true,
@@ -109,7 +109,7 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_did_not_exist(UNUSED void** s
     // GIVEN nothing
 
     // EXPECT device will be created and did not exist yet
-    mock_gmap_expect_createDeviceOrGetKey("11:22:33:44:55:66", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("11:22:33:44:55:66", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "my_id",
         .will_return_already_exists = false,
         .will_return_success = true,
@@ -128,7 +128,7 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_creation_failed(UNUSED void**
     // GIVEN nothing
 
     // EXPECT device creation will fail
-    mock_gmap_expect_createDeviceOrGetKey("11:22:33:44:55:66", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("11:22:33:44:55:66", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "my_id",
         .will_return_already_exists = false,
         .will_return_success = false,
@@ -191,7 +191,7 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     // ---------------
 
     // EXPECT first device will be created
-    mock_gmap_expect_createDeviceOrGetKey("0a:0B:0c:0D:EF:01", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("0a:0B:0c:0D:EF:01", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "dev1",
         .will_return_already_exists = false,
         .will_return_success = true,
@@ -209,7 +209,7 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     // ---------------
 
     // EXPECT second device will be created
-    mock_gmap_expect_createDeviceOrGetKey("0a:0B:0c:0D:EF:02", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("0a:0B:0c:0D:EF:02", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "dev2",
         .will_return_already_exists = false,
         .will_return_success = true,
@@ -227,7 +227,7 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     // ---------------
 
     // EXPECT third device will be created
-    mock_gmap_expect_createDeviceOrGetKey("0a:0B:0c:0D:EF:03", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createDeviceOrGetKey("0a:0B:0c:0D:EF:03", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "dev3",
         .will_return_already_exists = false,
         .will_return_success = true,

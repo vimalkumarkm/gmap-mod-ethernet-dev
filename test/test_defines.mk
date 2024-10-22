@@ -33,6 +33,7 @@ MOCK_WRAP+= gmap_devices_linkAdd \
             gmap_device_set \
             gmap_devices_createDevice_ext \
             gmap_devices_createDeviceOrGetKey \
+            gmap_devices_createIfActive \
             gmap_device_setTag \
             gmap_device_setName \
             gmap_ip_device_delete_address \

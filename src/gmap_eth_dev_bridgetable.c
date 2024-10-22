@@ -91,29 +91,21 @@ void gmap_eth_dev_bridgetable_create_or_update_device(gmap_eth_dev_bridgetable_t
 
     const char* dev_tags = "lan edev mac physical";
     char* dev_key = NULL;
-    bool already_existed = false;
     bool ok = false;
+    bool already_existed = false;
 
     when_null_trace(bridgetable, exit, ERROR, "NULL");
     when_null_trace(dev_mac, exit, ERROR, "NULL");
 
-    ok = gmap_devices_createDeviceOrGetKey(&dev_key,
-                                           &already_existed,
-                                           dev_mac,
-                                           GMAP_DISCOVERY_SOURCE_BRIDGE,
-                                           dev_tags,
-                                           true,
-                                           NULL,
-                                           NULL);
-    when_false_trace(ok, exit, ERROR, "Error calling gmap createDeviceOrGetKey");
-
-    // If already exists, its tags might be out of date, so update
-    if(already_existed) {
-        ok = gmap_device_setTag(dev_key, dev_tags, NULL, gmap_traverse_this);
-        if(!ok) {
-            SAH_TRACEZ_ERROR(ME, "Error setting tag %s %s", dev_mac, dev_key);
-        }
-    }
+    ok = gmap_devices_createIfActive(&dev_key, &already_existed,
+                                     dev_mac,
+                                     GMAP_DISCOVERY_SOURCE_BRIDGE,
+                                     dev_tags,
+                                     true,
+                                     NULL,
+                                     NULL, active);
+    when_false_trace(ok, exit, ERROR, "Error createIfActive %s", dev_mac);
+    when_null(dev_key, exit); // can legitimately happen if device is inactive.
 
     if(active) {
         gmap_eth_dev_linker_link(bridgetable->linker, NULL, netdev_idx, dev_key);

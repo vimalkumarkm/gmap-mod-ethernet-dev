@@ -145,13 +145,13 @@ int test_teardown_bridgetable(void** state) {
     return test_teardown(state);
 }
 
-static void s_testhelper_expect_createDeviceOrGetKey(bool device_already_exists) {
-    mock_gmap_expect_createDeviceOrGetKey(MAC_DEVICE, (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+static void s_testhelper_expect_createIfActive(bool device_already_exists, bool active) {
+    mock_gmap_expect_createIfActive(MAC_DEVICE, (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id1",
         .will_return_already_exists = device_already_exists,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical",
-    }));
+    }), active);
 }
 
 static void s_expect_tag_set(const char* key, const char* tag) {
@@ -166,8 +166,9 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_inactive(UN
     gmap_eth_dev_bridgetable_t* bridgetable = test_bridgetable;
     assert_non_null(bridgetable);
 
-    // EXPECT device does not exist yet, is created, and no links set
-    s_testhelper_expect_createDeviceOrGetKey(false);
+    // EXPECT device does not exist yet, is *not* created, and no links set
+    // (we don't create devices for inactive, to avoid re-creating them after they are manually deleted)
+    s_testhelper_expect_createIfActive(false, false);
 
     // WHEN the device is updated but not activated
     gmap_eth_dev_bridgetable_create_or_update_device(bridgetable, MAC_DEVICE, false, 123);
@@ -178,8 +179,8 @@ static void s_testhelper_create_or_update_device__nonexist_active(const char* po
     amxc_var_t* port = test_util_create_port("myPort", port_bssid, "Device.Ethernet.Interface.100.");
     assert_non_null(test_bridgetable);
 
-    // EXPECT device does not exist yet and is created
-    s_testhelper_expect_createDeviceOrGetKey(false);
+    // EXPECT device does not exist yet and is created because considered active
+    s_testhelper_expect_createIfActive(false, true);
     // EXPECT port found
     test_util_expect_search_port("myPort", port);
     // EXPECT device linked to port
@@ -215,8 +216,8 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_port
     // GIVEN a bridgetable and no port
     assert_non_null(test_bridgetable);
 
-    // EXPECT device does not exist yet and is created
-    s_testhelper_expect_createDeviceOrGetKey(false);
+    // EXPECT device does not exist yet and is created because considered active
+    s_testhelper_expect_createIfActive(false, true);
     // EXPECT no port found
     test_util_expect_search_port(NULL, NULL);
     // EXPECT no link set
@@ -241,13 +242,8 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(UNU
     amxc_var_t* eth_port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.200.");
     assert_non_null(test_bridgetable);
 
-    // EXPECT device to already exist
-    s_testhelper_expect_createDeviceOrGetKey(true);
-    // EXPECT the device tags to be set
-    expect_string(__wrap_gmap_device_setTag, key, "id1");
-    expect_string(__wrap_gmap_device_setTag, tags, "lan edev mac physical");
-    expect_value(__wrap_gmap_device_setTag, expression, NULL);
-    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
+    // EXPECT device not attempted to be created because inactive, but happened to already exist
+    s_testhelper_expect_createIfActive(true, false);
     // EXPECT the device's is set as inactive
     mock_gmap_expect_setActive("id1", false, true);
     // EXPECT eth tag to be removed
@@ -265,17 +261,12 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(U
     amxc_var_t* eth_port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.300.");
     assert_non_null(test_bridgetable);
 
-    // EXPECT device to already exist
-    s_testhelper_expect_createDeviceOrGetKey(true);
+    // EXPECT device be attempted to be created (because active), and to already exist
+    s_testhelper_expect_createIfActive(true, true);
     // EXPECT port to be found
     test_util_expect_search_port("myport", eth_port);
     // EXPECT the device to be linked to the port in gmap
     mock_gmap_expect_devices_linkReplace("myport", "id1", "ethernet", "mod-eth-dev");
-    // EXPECT the device tags and values to be updated
-    expect_string(__wrap_gmap_device_setTag, key, "id1");
-    expect_string(__wrap_gmap_device_setTag, tags, "lan edev mac physical");
-    expect_value(__wrap_gmap_device_setTag, expression, NULL);
-    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     // EXPECT active to be set to true
     mock_gmap_expect_setActive("id1", true, true);
     // EXPECT "eth" tag to be added
@@ -304,17 +295,12 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi(
     amxc_var_t* wifi_port = test_util_create_port("myport", "", "Device.Ethernet.Interface.400.");
     assert_non_null(test_bridgetable);
 
-    // EXPECT device to already exist
-    s_testhelper_expect_createDeviceOrGetKey(true);
+    // EXPECT device be attempted to be created (because active), and to already exist
+    s_testhelper_expect_createIfActive(true, true);
     // EXPECT port to be found
     test_util_expect_search_port("myport", wifi_port);
     // EXPECT the device to be linked to the port in gmap
     mock_gmap_expect_devices_linkReplace("myport", "id1", "wifi", "mod-eth-dev");
-    // EXPECT the device tags to be updated
-    expect_string(__wrap_gmap_device_setTag, key, "id1");
-    expect_string(__wrap_gmap_device_setTag, tags, "lan edev mac physical");
-    expect_value(__wrap_gmap_device_setTag, expression, NULL);
-    expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     // EXPECT device to be set as active
     mock_gmap_expect_setActive("id1", true, true);
     // EXPECT "wifi" tag to be added
@@ -376,18 +362,18 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(UNUSED void** state) {
     s_testhelper_create_bridgetable(AF_INET);
 
     // GIVEN a port does not exist in netdev (but other ports do)
-    mock_gmap_expect_createDeviceOrGetKey("00:00:00:00:00:01", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createIfActive("00:00:00:00:00:01", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id1",
         .will_return_already_exists = false,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical",
-    }));
-    mock_gmap_expect_createDeviceOrGetKey("00:00:00:00:00:02", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    }), true);
+    mock_gmap_expect_createIfActive("00:00:00:00:00:02", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id2",
         .will_return_already_exists = false,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical",
-    }));
+    }), true);
     mock_gmap_expect_setActive("id1", true, true);
     mock_gmap_expect_setActive("id2", true, true);
     test_util_expect_search_port(NULL, NULL);
@@ -452,18 +438,18 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     test_util_handle_events();
 
     // EXPECT the two devices that exist in NetDev are created in gMap
-    mock_gmap_expect_createDeviceOrGetKey("00:00:00:00:00:01", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createIfActive("00:00:00:00:00:01", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id1",
         .will_return_already_exists = false,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical",
-    }));
-    mock_gmap_expect_createDeviceOrGetKey("00:00:00:00:00:02", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    }), true);
+    mock_gmap_expect_createIfActive("00:00:00:00:00:02", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id2",
         .will_return_already_exists = true,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical",
-    }));
+    }), true);
     // EXPECT the devices to be linked
     // first device:
     test_util_expect_search_port("gmap-eth2", eth2_gmap);
@@ -478,7 +464,6 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     mock_gmap_expect_setActive("id1", true, true);
     // second device:
     test_util_expect_search_port("gmap-eth2", eth2_gmap);
-    s_expect_tag_set("id2", "lan edev mac physical");
     s_expect_tag_set("id2", "eth");
     mock_gmap_expect_devices_linkReplace("gmap-eth2", "id2", "ethernet", "mod-eth-dev");
     expect_string(__wrap_gmap_device_set, key, "id2");
@@ -513,12 +498,12 @@ void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void
     test_util_handle_events();
 
     // EXPECT the device to be created in gMap
-    mock_gmap_expect_createDeviceOrGetKey("33:33:33:33:33:33", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createIfActive("33:33:33:33:33:33", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id3",
         .will_return_already_exists = false,
         .will_return_success = true,
         .expected_tags = "lan edev mac physical",
-    }));
+    }), true);
     // EXPECT the device to be linked
     test_util_expect_search_port("myport-gmap", myport_gmap);
     s_expect_tag_set("id3", "wifi");
@@ -553,13 +538,12 @@ static void s_test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(uint32_
     test_util_handle_events();
     test_util_parse_odl("netdev-mockdata-one-port.odl");
     test_util_handle_events();
-    mock_gmap_expect_createDeviceOrGetKey("33:33:33:33:33:33", (&(mock_gmap_devices_createDeviceOrGetKey_mockdata_t) {
+    mock_gmap_expect_createIfActive("33:33:33:33:33:33", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id4",
         .will_return_already_exists = true, // <-- device exists
         .will_return_success = true,
         .expected_tags = "lan edev mac physical",
-    }));
-    mock_gmap_expect_setTag("id4", "lan edev mac physical", NULL, gmap_traverse_this);
+    }), true);
     test_util_expect_search_port("myport-gmap", myport_gmap);
     s_expect_tag_set("id4", "wifi");
     mock_gmap_expect_devices_linkReplace("myport-gmap", "id4", "wifi", "mod-eth-dev");

@@ -103,7 +103,7 @@ typedef struct {
     amxc_var_t internal_data;
 } neighbor_notif_t;
 
-static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip, uint32_t family) {
+static void s_add_reachable_or_colliding_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip, uint32_t family) {
     bool ok = false;
     char* dev_key = NULL;
     bool dev_already_existed = false;
@@ -120,6 +120,10 @@ static void s_add_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const
     when_false_trace(family == AF_INET || family == AF_INET6, exit, ERROR, "Unsupported family: %u", family);
     amxc_string_setf(&tags, "lan edev mac physical %s", family_str);
 
+    // Since we're only being called when the IP is reachable or colliding (i.e. not when unreachable),
+    // we know the device exists in reality and can be created in gmap (i.e. not the case when the
+    // gmap device was already deleted and "it's not reachable anymore" events cause incorrect
+    // recreation of the gmap device).
     ok = gmap_devices_createDeviceOrGetKey(&dev_key, &dev_already_existed, mac, GMAP_DISCOVERY_SOURCE_DEVICE_NEIGHBORS,
                                            amxc_string_get(&tags, 0), true, NULL, NULL);
     when_false_trace(ok, exit, ERROR, "Failed to create/get a gmap device");
@@ -226,7 +230,7 @@ static void s_subscription_callback(const char* const sig_name UNUSED,
 
     if(notif.family == AF_INET) {
         if(notif.reachable) {
-            s_add_ip(neighbors->discoping, notif.dev_mac, notif.dev_ip, notif.family);
+            s_add_reachable_or_colliding_ip(neighbors->discoping, notif.dev_mac, notif.dev_ip, notif.family);
         }
     } else if(notif.family == AF_INET6) {
         if(notif.reachable) {
@@ -297,7 +301,7 @@ static void s_initial_populate(gmap_eth_dev_neighbors_t* neighbors, const char* 
             continue;
         }
 
-        s_add_ip(neighbors->discoping, mac, ip, family);
+        s_add_reachable_or_colliding_ip(neighbors->discoping, mac, ip, family);
 
     }
 exit:
