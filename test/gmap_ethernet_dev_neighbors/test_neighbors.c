@@ -110,6 +110,69 @@ static void s_expect_dev_create(const char* mac, const char* key, uint32_t famil
     }
 }
 
+
+static void s_emit_created(amxd_object_t* object) {
+    amxc_var_t event_data;
+    amxc_var_t* neigh_data = NULL;
+    char* ip_state = NULL;
+    char* value = NULL;
+
+    amxc_var_init(&event_data);
+
+    ip_state = amxd_object_get_cstring_t(object, "State", NULL);
+    if((ip_state == NULL) ||
+       (strcmp(ip_state, "probe") == 0) ||
+       (strcmp(ip_state, "delay") == 0) ||
+       (strcmp(ip_state, "incomplete") == 0)) {
+        print_message("Note: not emitting 'Neighbor!': Unknown or ignored state '%s'",
+                      ip_state == NULL ? "(char*)0" : ip_state);
+        goto exit;
+    }
+
+    amxc_var_set_type(&event_data, AMXC_VAR_ID_HTABLE);
+    neigh_data = amxc_var_add_new_key(&event_data, "NeighborData");
+    amxc_var_set_type(neigh_data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, neigh_data, "State", ip_state);
+    amxc_var_add_key(cstring_t, neigh_data, "OldState", "none");
+
+    value = amxd_object_get_cstring_t(object, "Family", NULL);
+    amxc_var_add_key(cstring_t, neigh_data, "Family", value);
+    free(value);
+
+    value = amxd_object_get_cstring_t(object, "Flags", NULL);
+    amxc_var_add_key(cstring_t, neigh_data, "Flags", value);
+    free(value);
+
+    value = amxd_object_get_cstring_t(object, "Dst", NULL);
+    amxc_var_add_key(cstring_t, neigh_data, "Dst", value);
+    free(value);
+
+    value = amxd_object_get_cstring_t(object, "LLAddress", NULL);
+    amxc_var_add_key(cstring_t, neigh_data, "LLAddress", value);
+    free(value);
+    value = NULL;
+
+    amxd_object_emit_signal(object, "Neighbor!", &event_data);
+
+exit:
+    amxc_var_clean(&event_data);
+    free(ip_state);
+}
+
+static void s_emit_bridge_created(const char* bridge) {
+    amxd_object_t* neigh = amxd_dm_findf(get_dummy_dm(), "NetDev.Link.%s.Neigh.", bridge);
+    amxd_object_iterate(instance, it, neigh) {
+        amxd_object_t* child = amxc_container_of(it, amxd_object_t, it);
+        s_emit_created(child);
+    }
+}
+
+static void s_emit_all_created(void) {
+    s_emit_bridge_created("bridge1");
+    s_emit_bridge_created("bridge2");
+    s_emit_bridge_created("bridge3");
+}
+
 typedef struct neighbors_test_instance {
     mock_discoping_t discoping;
     gmap_eth_dev_discoping_t* discoping_gmap;
@@ -320,6 +383,7 @@ void test_gmap_eth_dev_neighbors__notification_new_entries_ipv4(void** state) {
 
     // WHEN new items are added to the bridgetable
     test_util_parse_odl("netdev-mockdata-neigh.odl");
+    s_emit_all_created();
     test_util_handle_events();
     s_clean_neighbors(&neighbor);
 }
@@ -353,6 +417,7 @@ void test_gmap_eth_dev_neighbors__notification_new_entries_ipv6(void** state) {
 
     // WHEN new items are added to the bridgetable
     test_util_parse_odl("netdev-mockdata-neigh.odl");
+    s_emit_all_created();
     test_util_handle_events();
     s_clean_neighbors(&neighbor);
 }
@@ -386,16 +451,48 @@ void test_gmap_eth_dev_neighbors__notification_new_entries_other_bridge(void** s
 
     // WHEN new items are added to the bridgetable
     test_util_parse_odl("netdev-mockdata-neigh.odl");
+    s_emit_all_created();
     test_util_handle_events();
     s_clean_neighbors(&neighbor);
 }
 
+static void s_copy_param_to_variant(amxc_var_t* out, const char* out_name, amxd_object_t* object, const char* name) {
+    char* value = amxd_object_get_cstring_t(object, name, NULL);
+    amxc_var_add_key(cstring_t, out, out_name, value);
+    free(value);
+}
+
 
 static void s_set_state(const char* ip_state) {
+    amxd_object_t* object = NULL;
     amxd_trans_t trans;
+    amxc_var_t event_data;
+    amxc_var_t* neigh_data = NULL;
+
     amxd_trans_init(&trans);
+    amxc_var_init(&event_data);
+
+    object = amxd_dm_findf(get_dummy_dm(), "NetDev.Link.bridge1.Neigh.myip");
+
+    amxc_var_set_type(&event_data, AMXC_VAR_ID_HTABLE);
+    neigh_data = amxc_var_add_new_key(&event_data, "NeighborData");
+    amxc_var_set_type(neigh_data, AMXC_VAR_ID_HTABLE);
+    s_copy_param_to_variant(neigh_data, "Family", object, "Family");
+    s_copy_param_to_variant(neigh_data, "Flags", object, "Flags");
+    s_copy_param_to_variant(neigh_data, "Dst", object, "Dst");
+    s_copy_param_to_variant(neigh_data, "LLAddress", object, "LLAddress");
+    amxc_var_add_key(cstring_t, neigh_data, "State", ip_state);
+    s_copy_param_to_variant(neigh_data, "OldState", object, "State");
+
+    if((strcmp(ip_state, "probe") != 0) &&
+       (strcmp(ip_state, "delay") != 0) &&
+       (strcmp(ip_state, "incomplete") != 0)) {
+        amxd_object_emit_signal(object, "Neighbor!", &event_data);
+    }
+    amxc_var_clean(&event_data);
+
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
-    amxd_trans_select_pathf(&trans, "NetDev.Link.bridge1.Neigh.myip");
+    amxd_trans_select_object(&trans, object);
     amxd_trans_set_cstring_t(&trans, "State", ip_state);
     assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
     amxd_trans_clean(&trans);

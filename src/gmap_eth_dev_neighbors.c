@@ -92,15 +92,13 @@ struct gmap_eth_dev_neighbors {
 };
 
 typedef struct {
-    /** Not NULL. Not owned. */
+    /** Can be NULL. Not owned. */
     const char* dev_mac;
     /** Not NULL. Not owned. */
     const char* dev_ip;
     uint32_t family;
     bool reachable;
     bool prev_state_exists_and_was_reachable;
-    /** datastructure that strings in this struct can point to. Owned. */
-    amxc_var_t internal_data;
 } neighbor_notif_t;
 
 static void s_add_reachable_or_colliding_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip, uint32_t family) {
@@ -161,55 +159,43 @@ static bool s_parse_notif(neighbor_notif_t* tgt_notif, const amxc_var_t* const d
     const char* family_str = NULL;
     const amxc_var_t* params = NULL;
     memset(tgt_notif, 0, sizeof(neighbor_notif_t));
-    amxc_var_init(&tgt_notif->internal_data);
     bool ok = false;
     const char* state = NULL;
     const char* previous_state = NULL;
 
-    if(0 == strcmp(GETP_CHAR(data, "notification"), "dm:object-changed")) {
-        int status = amxb_get(gmap_eth_dev_get_ctx_netdev(), GETP_CHAR(data, "object"), 0, &tgt_notif->internal_data, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
-        when_failed_trace(status, exit, ERROR, "amxb_get() failed (%d)", status);
-        params = amxc_var_get_first(amxc_var_get_first(&tgt_notif->internal_data));
-    } else {
-        params = GETP_ARG(data, "parameters");
-    }
+    params = GET_ARG(data, "NeighborData");
+    when_null_trace(params, exit, ERROR, "Missing NeighborData");
 
-    // If `parameters.State.to` exists we must not get `state` out of the amxb_get() above,
-    // to avoid the following scenario that amxb_get() gets a state that is already different
-    // than the one from the notification. More detailed, it is to avoid the scenario below:
-    // - NetDev.Link.l.Neigh.n.state is "stale"
-    // - NetDev.Link.l.Neigh.n.state changes to "probe"
-    // - gmap-mod-ethernet-dev receives notification that state changed from "stale" to "probe"
-    // - Meanwhile, NetDev.Link.l.Neigh.n.state changes to "reachable"
-    // - gmap-mod-ethernet-dev performs amxb_get and receives that state == "reachable"
-    // - gmap-mod-ethernet-dev receives notification that state changed from "probe" to "reachable"
-    // - gmap-mod-ethernet-dev performs amxb_get and receives that state == "reachable"
-    // Note that NetDev and gmap-mod-ethernet-dev run concurrently.
-    // In this scenario, gmap-mod-ethernet-dev thinks twice that state became "reachable".
-    // We do not want this scenario because it would trigger twice a discoping verification,
-    // which pollutes the network with ARP or neighbor discovery packets.
-    // The above scenario is not just theoretical, it has been observed in practice on a board.
-    // We avoid the above scenario by getting `state` out of `parameters.State.to` if it exists,
-    // and only otherwise get it out of `amxb_get`.
-    state = GETP_CHAR(data, "parameters.State.to");
-    if((state == NULL) || (state[0] == '\0')) {
-        state = GETP_CHAR(params, "State");
-    }
+    state = GET_CHAR(params, "State");
     when_str_empty_trace(state, exit, ERROR, "Empty state");
     tgt_notif->reachable = 0 == strcmp(state, "reachable");
 
-    previous_state = GETP_CHAR(data, "parameters.State.from"); // Can be NULL.
+    previous_state = GET_CHAR(params, "OldState"); // Can be NULL.
     tgt_notif->prev_state_exists_and_was_reachable = previous_state != NULL && 0 == strcmp(previous_state, "reachable");
 
-    family_str = GETP_CHAR(params, "Family");
+    family_str = GET_CHAR(params, "Family");
     when_str_empty_trace(family_str, exit, ERROR, "Empty family");
     tgt_notif->family = gmap_ip_family_string2id(family_str);
     when_false_trace(tgt_notif->family == AF_INET || tgt_notif->family == AF_INET6, exit, INFO, "Unsupported family: %s", family_str);
 
-    tgt_notif->dev_mac = GETP_CHAR(params, "LLAddress");
-    when_str_empty_trace(tgt_notif->dev_mac, exit, ERROR, "Empty mac");
+    tgt_notif->dev_mac = GET_CHAR(params, "LLAddress");
+    // Sometimes we get NetDev messages for ipv6 neigh going to "failed":
+    //     NetDev.Link.27.Neigh.7.
+    //     NetDev.Link.27.Neigh.7.Alias="dyn10"
+    //     NetDev.Link.27.Neigh.7.Dst="2a02:1802:94:4340:e4a4:c49f:1d4f:b421"
+    //     NetDev.Link.27.Neigh.7.Family="ipv6"
+    //     NetDev.Link.27.Neigh.7.Flags=""
+    //     NetDev.Link.27.Neigh.7.LLAddress=""
+    // The LLAddress becomes empty when the ipv6 neigh goes to failed mode. When it goes to failed
+    // mode, the mac field (i.e. NetDev.Link.[].Neigh.[].LLAddress) becomes empty. It goes to failed
+    // mode when the client disconnects.
+    // So to be able to deal with this, we do not fail parsing when "LLAddress" is empty.
+    // when_str_empty_trace(tgt_notif->dev_mac, exit, ERROR, "Empty mac");
+    if((tgt_notif->dev_mac != NULL) && (*tgt_notif->dev_mac == '\0')) {
+        tgt_notif->dev_mac = NULL;
+    }
 
-    tgt_notif->dev_ip = GETP_CHAR(params, "Dst");
+    tgt_notif->dev_ip = GET_CHAR(params, "Dst");
     when_str_empty_trace(tgt_notif->dev_ip, exit, ERROR, "Empty IP");
 
     ok = true;
@@ -230,10 +216,12 @@ static void s_subscription_callback(const char* const sig_name UNUSED,
 
     if(notif.family == AF_INET) {
         if(notif.reachable) {
+            when_str_empty_trace(notif.dev_mac, exit, ERROR, "Parsing NetDev neighbor notif did not yield MAC");
             s_add_reachable_or_colliding_ip(neighbors->discoping, notif.dev_mac, notif.dev_ip, notif.family);
         }
     } else if(notif.family == AF_INET6) {
         if(notif.reachable) {
+            when_str_empty_trace(notif.dev_mac, exit, ERROR, "Parsing NetDev neighbor notif did not yield MAC");
             gmap_eth_dev_discoping_mark_seen_network(neighbors->discoping, notif.dev_ip, notif.dev_mac);
             gmap_eth_dev_discoping_set_periodic_reverify_enabled(neighbors->discoping, notif.dev_ip, false);
         } else if(!notif.reachable && notif.prev_state_exists_and_was_reachable) {
@@ -242,7 +230,6 @@ static void s_subscription_callback(const char* const sig_name UNUSED,
     }
 
 exit:
-    amxc_var_clean(&notif.internal_data);
     return;
 }
 
@@ -255,7 +242,7 @@ static void s_subscribe(gmap_eth_dev_neighbors_t* neighbors, const char* netdev_
     when_failed_trace(status, exit, ERROR, "Error building path");
     status = amxb_subscription_new(&neighbors->subscription, gmap_eth_dev_get_ctx_netdev(),
                                    amxc_string_get(&expression, 0),
-                                   "notification in ['dm:instance-added', 'dm:object-changed']",
+                                   "notification == 'Neighbor!'",
                                    s_subscription_callback, neighbors);
 
     when_failed_trace(status, exit, ERROR, "Error subscribing to NetDev");
