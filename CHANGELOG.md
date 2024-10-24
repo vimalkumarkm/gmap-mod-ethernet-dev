@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.5 - 2024-10-24(10:22:01 +0000)
+
+### Other
+
+- Reduce neighbour table chatter between gmap-mod-ethernet-dev and netdev
+
 ## Release v1.20.4 - 2024-10-22(08:24:23 +0000)
 
 ### Other
