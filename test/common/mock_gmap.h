@@ -174,6 +174,12 @@ bool __wrap_gmap_devices_linkRemove(const char* upper,
 
 gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, const char* name,
                                          gmap_query_cb_t fn, void* user_data);
+bool __wrap_gmap_query_open_ext_2(gmap_query_t** query,
+                                  const char* expression,
+                                  const char* name,
+                                  gmap_query_flags_t flags,
+                                  gmap_query_cb_t fn,
+                                  void* user_data);
 
 void __wrap_gmap_query_close(gmap_query_t* query);
 

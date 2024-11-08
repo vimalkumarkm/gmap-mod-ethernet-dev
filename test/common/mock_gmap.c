@@ -301,13 +301,26 @@ bool __wrap_gmap_devices_linkRemove(const char* upper,
 }
 
 gmap_query_t* __wrap_gmap_query_open_ext(const char* expression, UNUSED const char* name, gmap_query_cb_t fn, void* user_data) {
+    gmap_query_t* retval = NULL;
+    __wrap_gmap_query_open_ext_2(&retval, expression, name, 0, fn, user_data);
+    return retval;
+}
+
+bool __wrap_gmap_query_open_ext_2(gmap_query_t** query,
+                                  const char* expression,
+                                  UNUSED const char* name,
+                                  UNUSED gmap_query_flags_t flags,
+                                  gmap_query_cb_t fn,
+                                  void* user_data) {
     gmap_query_t* retval = (gmap_query_t*) mock();
+    assert_non_null(query);
     check_expected(expression);
     if(retval != NULL) {
         retval->fn = fn;
         retval->data = user_data;
     }
-    return retval;
+    *query = retval;
+    return retval != NULL;
 }
 
 void __wrap_gmap_query_close(gmap_query_t* query) {

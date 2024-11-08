@@ -160,8 +160,8 @@ static void s_create_bridge_and_discoping_ext(
 
     gmap_client_init(get_dummy_bus_ctx());
 
-    expect_string(__wrap_gmap_query_open_ext, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
-    will_return(__wrap_gmap_query_open_ext, query_macip);
+    expect_string(__wrap_gmap_query_open_ext_2, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
+    will_return(__wrap_gmap_query_open_ext_2, query_macip);
 
     gmap_eth_dev_bridge_collection_new(bridges, get_dummy_parser());
     assert_non_null(*bridges);
@@ -246,8 +246,8 @@ static void s_test_gmap_eth_dev_bridge__bridge_already_had_ip(const char* odl, c
     // WHEN starting discoping
     gmap_client_init(get_dummy_bus_ctx());
 
-    expect_string(__wrap_gmap_query_open_ext, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
-    will_return(__wrap_gmap_query_open_ext, &query_macip);
+    expect_string(__wrap_gmap_query_open_ext_2, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
+    will_return(__wrap_gmap_query_open_ext_2, &query_macip);
 
     gmap_eth_dev_bridge_collection_new(&bridges, get_dummy_parser());
     assert_non_null(bridges);
@@ -417,8 +417,8 @@ static void s_create_bridge_and_discoping(
 
     *gmap_bridge = s_retval_of_gmap_get("bridge1", "bridge_netdevname", 1, "0b:07:01:0d:09:03");
 
-    expect_string(__wrap_gmap_query_open_ext, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
-    will_return(__wrap_gmap_query_open_ext, query_macip);
+    expect_string(__wrap_gmap_query_open_ext_2, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
+    will_return(__wrap_gmap_query_open_ext_2, query_macip);
     will_return(__wrap_discoping_new, mock_ext_discoping);
     s_expect_bridge_modules(protocol);
     gmap_eth_dev_bridge_collection_new(bridges, get_dummy_parser());

@@ -81,8 +81,8 @@
 
 static gmap_eth_dev_linker_t* s_create_linker(gmap_query_t* query, gmap_eth_dev_bridge_t* bridge) {
     gmap_eth_dev_linker_t* linker = NULL;
-    expect_string(__wrap_gmap_query_open_ext, expression, "self interface && (eth || wifi) && .NetDevIndex != 0 && .PhysAddress ^= \"" NETDEV_MAC "\"");
-    will_return(__wrap_gmap_query_open_ext, query);
+    expect_string(__wrap_gmap_query_open_ext_2, expression, "self interface && (eth || wifi) && .NetDevIndex != 0 && .PhysAddress ^= \"" NETDEV_MAC "\"");
+    will_return(__wrap_gmap_query_open_ext_2, query);
     gmap_eth_dev_linker_new(&linker, bridge);
     return linker;
 }

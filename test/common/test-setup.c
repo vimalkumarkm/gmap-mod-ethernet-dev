@@ -122,8 +122,8 @@ int test_setup_without_component_init(UNUSED void** main) {
 void test_setup_component_init(UNUSED void** state) {
     expect_any_always(__wrap_amxb_be_who_has, object_path);
     will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
-    expect_any(__wrap_gmap_query_open_ext, expression);
-    will_return(__wrap_gmap_query_open_ext, &eth_dev_bridge_query);
+    expect_any(__wrap_gmap_query_open_ext_2, expression);
+    will_return(__wrap_gmap_query_open_ext_2, &eth_dev_bridge_query);
     expect_function_call(__wrap_netmodel_initialize);
     expect_string(__wrap_amxb_wait_for_object, object_path, "DHCPv4Server.");
 

@@ -44,6 +44,7 @@ MOCK_WRAP+= gmap_devices_linkAdd \
             gmap_devices_findByMac \
             gmap_devices_findByIp \
             gmap_query_open_ext \
+            gmap_query_open_ext_2 \
             gmap_query_close \
             gmap_device_setActive \
             gmap_device_clearTag \

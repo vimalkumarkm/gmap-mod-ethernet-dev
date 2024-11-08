@@ -105,9 +105,9 @@ static void s_testhelper_create_bridgetable(uint32_t proto_family) {
     bridge.proto_family = proto_family;
 
     /* bridgetable linker expression */
-    expect_string(__wrap_gmap_query_open_ext, expression,
+    expect_string(__wrap_gmap_query_open_ext_2, expression,
                   "self interface && (eth || wifi) && .NetDevIndex != 0 && .PhysAddress ^= \"60:50:40:30:20:10\"");
-    will_return(__wrap_gmap_query_open_ext, &query_linker);
+    will_return(__wrap_gmap_query_open_ext_2, &query_linker);
 
     gmap_eth_dev_bridgetable_new(&test_bridgetable, &bridge);
     assert_non_null(test_bridgetable);

@@ -256,9 +256,11 @@ void gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker,
     status = amxc_string_setf(&query_name, "port-to-link-dev-%s", mac);
     when_failed_trace(status, exit, ERROR, "Failed to build expression. Linking will be unreliable.");
 
-    (*linker)->query = gmap_query_open_ext(amxc_string_get(&expression, 0),
-                                           amxc_string_get(&query_name, 0),
-                                           s_on_query_result, *linker);
+    gmap_query_open_ext_2(&(*linker)->query,
+                          amxc_string_get(&expression, 0),
+                          amxc_string_get(&query_name, 0),
+                          GMAP_QUERY_IGNORE_DEVICE_UPDATED,
+                          s_on_query_result, *linker);
     if((*linker)->query == NULL) {
         SAH_TRACEZ_ERROR(ME, "Error: cannot init gmap query. Linking will be unreliable.");
     }
