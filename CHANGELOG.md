@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.6 - 2024-11-08(12:45:16 +0000)
+
+### Other
+
+- Optimize gmap application query events
+
 ## Release v1.20.5 - 2024-10-24(10:22:01 +0000)
 
 ### Other
