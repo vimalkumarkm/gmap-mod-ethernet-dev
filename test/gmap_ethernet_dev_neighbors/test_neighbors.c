@@ -261,20 +261,28 @@ void test_gmap_eth_dev_neighbors__startup_entries_ipv4(UNUSED void** state) {
     test_util_parse_odl("netdev-mockdata-neigh.odl");
     test_util_handle_events();
 
-    // EXPECT devices will be created in gmap
+    // EXPECT devices (that have an IPv4 address) will be created in gmap
+    s_expect_dev_create("00:00:00:00:00:01", "id1", AF_INET, false);
+    s_expect_dev_create("00:00:00:00:00:04", "id4", AF_INET, false);
     s_expect_dev_create("00:00:00:00:00:05", "id5", AF_INET, false);
     s_expect_dev_create("00:00:00:00:00:06", "id6", AF_INET, true);
 
     // EXPECT IPv4 that exists will not be verified nor added
+    //        and IPv4 addresses that do not exist in gmap, will be verified
+    // id1:
+    amxc_var_new(&ip_found);
+    amxc_var_set_type(ip_found, AMXC_VAR_ID_HTABLE);
+    mock_gmap_expect_ip_device_get_address("id1", AF_INET, "192.168.1.1", ip_found);
+    // id4:
+    mock_gmap_expect_ip_device_get_address("id4", AF_INET, "192.168.1.4", NULL);
+    mock_discoping_expect_verify("192.168.1.4", "00:00:00:00:00:04");
+    // id5:
     amxc_var_new(&ip_found);
     amxc_var_set_type(ip_found, AMXC_VAR_ID_HTABLE);
     mock_gmap_expect_ip_device_get_address("id5", AF_INET, "192.168.1.5", ip_found);
-    // EXPECT IPv4 that does not exist in gmap, will be verified
-    // ip of id6:
+    // id6:
     mock_gmap_expect_ip_device_get_address("id6", AF_INET, "192.168.1.6", NULL);
     mock_discoping_expect_verify("192.168.1.6", "00:00:00:00:00:06");
-
-    // EXPECT all IPv6 will be ignored
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
@@ -297,12 +305,15 @@ void test_gmap_eth_dev_neighbors__startup_entries_ipv6(UNUSED void** state) {
     test_util_handle_events();
 
     // EXPECT devices will be created in gmap
+    s_expect_dev_create("00:00:00:00:00:08", "id8", AF_INET6, false);
     s_expect_dev_create("00:00:00:00:00:10", "id10", AF_INET6, true);
     s_expect_dev_create("00:00:00:00:00:03", "id3", AF_INET6, false);
 
     // EXPECT all IPv4 to be ignored
 
     // EXPECT IPv6 will be verified, regardless of whether the IP already exists in gmap
+    // ip of id8:
+    mock_discoping_expect_verify_once("2a02:1802:94:4200:211:11ff:fe01:2408", "00:00:00:00:00:08");
     // ip of id10:
     mock_discoping_expect_verify_once("2a02:1802:94:4200:211:11ff:fe01:2410", "00:00:00:00:00:10");
     // ip of id3:
@@ -507,11 +518,11 @@ static neighbors_test_instance_t* s_init_with_ipv4(void** test_state, const char
     test_util_handle_events();
     s_set_state(ip_state);
     test_util_handle_events();
-    if(0 == strcmp(ip_state, "reachable")) {
-        s_expect_dev_create("00:00:00:00:01:23", "myid", AF_INET, false);
-        mock_gmap_expect_ip_device_get_address("myid", AF_INET, "192.168.1.123", NULL);
-        mock_discoping_expect_verify("192.168.1.123", "00:00:00:00:01:23");
-    }
+
+    s_expect_dev_create("00:00:00:00:01:23", "myid", AF_INET, false);
+    mock_gmap_expect_ip_device_get_address("myid", AF_INET, "192.168.1.123", NULL);
+    mock_discoping_expect_verify("192.168.1.123", "00:00:00:00:01:23");
+
     test_setup_component_init(test_state);
     neighbor = s_setup_neighbors("bridge1", 2,
                                  "60:50:40:30:20:10",
@@ -584,10 +595,10 @@ static neighbors_test_instance_t* s_init_with_ipv6(void** test_state, const char
     test_util_handle_events();
     s_set_state(ip_state);
     test_util_handle_events();
-    if(0 == strcmp(ip_state, "reachable")) {
-        s_expect_dev_create("00:00:00:00:01:23", "myid", AF_INET6, false);
-        mock_discoping_expect_verify_once("fe80::1:2:3:123", "00:00:00:00:01:23");
-    }
+
+    s_expect_dev_create("00:00:00:00:01:23", "myid", AF_INET6, false);
+    mock_discoping_expect_verify_once("fe80::1:2:3:123", "00:00:00:00:01:23");
+
     test_setup_component_init(test_state);
     neighbor = s_setup_neighbors("bridge1", 2,
                                  "60:50:40:30:20:10",

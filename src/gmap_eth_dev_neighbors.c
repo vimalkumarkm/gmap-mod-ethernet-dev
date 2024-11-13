@@ -101,7 +101,15 @@ typedef struct {
     bool prev_state_exists_and_was_reachable;
 } neighbor_notif_t;
 
-static void s_add_reachable_or_colliding_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip, uint32_t family) {
+/**
+ * Do not call on "ip unreachable" events because that can trigger the undesired scenario
+ * of re-creating a deleted device. The undesired scenario in more detail is:
+ * (1) device is inactive,
+ * (2) device is deleted,
+ * (3) ip unreachable event noticed,
+ * (4) device created again (unwanted).
+ */
+static void s_create_device_and_verify_ip(gmap_eth_dev_discoping_t* discoping, const char* mac, const char* ip, uint32_t family) {
     bool ok = false;
     char* dev_key = NULL;
     bool dev_already_existed = false;
@@ -118,10 +126,6 @@ static void s_add_reachable_or_colliding_ip(gmap_eth_dev_discoping_t* discoping,
     when_false_trace(family == AF_INET || family == AF_INET6, exit, ERROR, "Unsupported family: %u", family);
     amxc_string_setf(&tags, "lan edev mac physical %s", family_str);
 
-    // Since we're only being called when the IP is reachable or colliding (i.e. not when unreachable),
-    // we know the device exists in reality and can be created in gmap (i.e. not the case when the
-    // gmap device was already deleted and "it's not reachable anymore" events cause incorrect
-    // recreation of the gmap device).
     ok = gmap_devices_createDeviceOrGetKey(&dev_key, &dev_already_existed, mac, GMAP_DISCOVERY_SOURCE_DEVICE_NEIGHBORS,
                                            amxc_string_get(&tags, 0), true, NULL, NULL);
     when_false_trace(ok, exit, ERROR, "Failed to create/get a gmap device");
@@ -217,7 +221,7 @@ static void s_subscription_callback(const char* const sig_name UNUSED,
     if(notif.family == AF_INET) {
         if(notif.reachable) {
             when_str_empty_trace(notif.dev_mac, exit, ERROR, "Parsing NetDev neighbor notif did not yield MAC");
-            s_add_reachable_or_colliding_ip(neighbors->discoping, notif.dev_mac, notif.dev_ip, notif.family);
+            s_create_device_and_verify_ip(neighbors->discoping, notif.dev_mac, notif.dev_ip, notif.family);
         }
     } else if(notif.family == AF_INET6) {
         if(notif.reachable) {
@@ -271,13 +275,11 @@ static void s_initial_populate(gmap_eth_dev_neighbors_t* neighbors, const char* 
         const char* mac = GET_CHAR(params, "LLAddress");
         const char* family_str = GET_CHAR(params, "Family");
         uint32_t family = gmap_ip_family_string2id(family_str);
-        const char* state = GET_CHAR(params, "State");
-        // note: state == NULL can happen when htable item is `NetDev.Link.2.Neigh. = {}`
-        if((state == NULL) || (0 != strcmp("reachable", state))) {
-            continue;
-        }
-        if((ip == NULL) || (mac == NULL) || (family_str == NULL)) {
-            SAH_TRACEZ_ERROR(ME, "NULL ip/mac/family when not in error state");
+        if((ip == NULL) || (mac == NULL) || (family_str == NULL)
+           || (ip[0] == '\0') || (mac[0] == '\0') || (family_str[0] == '\0')) {
+            // Sometimes (e.g. NetDev.Link.[].Neigh.[].Status=error) not all fields are
+            // filled in. In that case we can't do anything with the data, so ignore it.
+            SAH_TRACEZ_INFO(ME, "NULL ip/mac/family");
             continue;
         }
         if((family != AF_INET) && (family != AF_INET6)) {
@@ -288,7 +290,7 @@ static void s_initial_populate(gmap_eth_dev_neighbors_t* neighbors, const char* 
             continue;
         }
 
-        s_add_reachable_or_colliding_ip(neighbors->discoping, mac, ip, family);
+        s_create_device_and_verify_ip(neighbors->discoping, mac, ip, family);
 
     }
 exit:

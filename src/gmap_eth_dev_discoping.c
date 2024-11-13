@@ -208,17 +208,17 @@ static void s_on_arp_down(const char* dev_ip, uint32_t family, const char* dev_m
     const char* address_source = NULL;
     amxc_var_t ip_data;
     bool ip_owned = false;
+    amxd_status_t status = amxd_status_unknown_error;
     amxc_var_init(&ip_data);
     when_str_empty_trace(dev_ip, exit, ERROR, "NULL/Empty ip");
     when_str_empty_trace(dev_mac, exit, ERROR, "NULL/Empty mac");
 
     dev_key = gmap_devices_findByMac(dev_mac);
 
-    // Could legitimately happen if device is considered inactive and manually deleted, and the
-    // IP is still tracked by discoping.
-    when_null_trace(dev_key, exit, WARNING, "IP down but for unknown MAC %s %s", dev_ip, dev_mac);
+    when_null_trace(dev_key, exit, WARNING, "IP down but for unknown MAC %s %s (can legitimately happen after manual device deletion)", dev_ip, dev_mac);
 
-    gmap_ip_device_get_address(dev_key, gmap_ip_family(dev_ip), dev_ip, &ip_data);
+    status = gmap_ip_device_get_address(dev_key, gmap_ip_family(dev_ip), dev_ip, &ip_data);
+    when_true_trace(status == amxd_status_object_not_found, exit, INFO, "Unknown IP %s down for device %s (can legitimately happen, e.g. at startup)", dev_ip, dev_key);
     address_source = GETP_CHAR(&ip_data, "AddressSource");
     when_null_trace(address_source, exit, ERROR, "NULL address source %s %s", dev_key, dev_ip);
 
@@ -227,12 +227,12 @@ static void s_on_arp_down(const char* dev_ip, uint32_t family, const char* dev_m
     ip_owned = 0 == strcmp(address_source, GMAP_DISCOVERY_SOURCE_IP_AUTO)
         || 0 == strcmp(address_source, GMAP_DISCOVERY_SOURCE_IP_STATIC);
     if(ip_owned) {
-        amxd_status_t status = gmap_ip_device_delete_address(dev_key, family, dev_ip);
+        status = gmap_ip_device_delete_address(dev_key, family, dev_ip);
         when_failed_trace(status, exit, ERROR, "Failed deleting %s %s", dev_ip, dev_mac);
     } else {
         bool reserved = GET_BOOL(&ip_data, "Reserved");
-        amxd_status_t status = gmap_ip_device_set_address(dev_key, family, dev_ip, NULL,
-                                                          GMAP_IP_STATUS_NOT_REACHABLE, NULL, reserved);
+        status = gmap_ip_device_set_address(dev_key, family, dev_ip, NULL,
+                                            GMAP_IP_STATUS_NOT_REACHABLE, NULL, reserved);
         when_failed_trace(status, exit, ERROR, "Failed set %s %s unreachable", dev_ip, dev_mac);
     }
 
