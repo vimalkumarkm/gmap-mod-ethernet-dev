@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.7 - 2024-11-13(18:55:08 +0000)
+
+### Other
+
+- Let initial fetch of netdev neigh not ignore stale IPs
+
 ## Release v1.20.6 - 2024-11-08(12:45:16 +0000)
 
 ### Other

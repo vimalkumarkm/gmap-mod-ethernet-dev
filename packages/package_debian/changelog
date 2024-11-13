@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.20.7) unstable; urgency=medium
+
+  * Let initial fetch of netdev neigh not ignore stale IPs
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 13 Nov 2024 18:55:09 +0000
+
 gmap-mod-ethernet-dev (1.20.6) unstable; urgency=medium
 
   * Optimize gmap application query events
