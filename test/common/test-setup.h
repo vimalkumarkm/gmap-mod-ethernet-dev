@@ -79,6 +79,7 @@ extern gmap_query_t eth_dev_bridge_query;
 int test_setup(UNUSED void** state);
 int test_setup_without_component_init(void** state);
 void test_setup_component_init(UNUSED void** state);
+int test_teardown_without_component_cleanup(UNUSED void** state);
 int test_teardown(UNUSED void** state);
 int test_teardown_query(UNUSED void** state);
 amxd_dm_t* get_dummy_dm(void);

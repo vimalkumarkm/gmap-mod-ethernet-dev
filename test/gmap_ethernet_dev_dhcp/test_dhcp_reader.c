@@ -106,10 +106,10 @@ static int s_has_expected_user_class_id(LargestIntegralType fun_arg_untyped,
 
 void test_gmap_eth_dev_dhcp_reader_is_static_address(UNUSED void** state) {
     // GIVEN a dhcp server with some static leases (that are not actualy leased)
-    mock_gmap_expect_findByMac("01:02:03:04:05:01", NULL);
-    mock_gmap_expect_findByMac("01:02:03:04:04:04", NULL);
     mock_gmap_expect_findByMac("01:02:03:04:05:03", NULL);
     mock_gmap_expect_findByMac("01:02:03:04:05:04", NULL);
+    mock_gmap_expect_findByMac("01:02:03:04:05:01", NULL);
+    mock_gmap_expect_findByMac("01:02:03:04:04:04", NULL);
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
     test_util_parse_odl("dhcpv4-mockdata-static-no-lease.odl");
     test_util_handle_events();
@@ -145,6 +145,7 @@ static void s_testhelper_create_active_lease(void) {
     expect_string(__wrap_gmap_device_set, key, "id1");
     expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
     test_util_handle_events();
 }
@@ -170,6 +171,7 @@ static void s_testhelper_create_inactive_lease(void) {
     expect_string(__wrap_gmap_device_set, key, "id1");
     expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-inactive.odl");
     test_util_handle_events();
 }
@@ -246,6 +248,7 @@ void test_gmap_eth_dev_dhcp_reader__new_lease(UNUSED void** state) {
 
     // WHEN new lease (and dhcp client) appears:
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
     test_util_handle_events();
 }
@@ -257,6 +260,7 @@ void test_gmap_eth_dev_dhcp_reader__new_lease_other_bridge(UNUSED void** state) 
     // EXPECT nothing to happen
     // WHEN new lease (and dhcp client) appears for a different bridge:
     test_util_parse_odl("dhcpv4-mockdata-pool-2.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
     test_util_handle_events();
 }
@@ -294,6 +298,7 @@ void test_gmap_eth_dev_dhcp_reader__new_lease_device_exists(UNUSED void** state)
 
     // WHEN new lease appears:
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
     test_util_handle_events();
 }
@@ -335,6 +340,7 @@ void test_gmap_eth_dev_dhcp_reader__new_lease_ip_exists(UNUSED void** state) {
 
     // WHEN new lease appears:
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-no-options.odl");
     test_util_handle_events();
 }
@@ -581,6 +587,7 @@ void test_gmap_eth_dev_dhcp_reader__vendorclass(UNUSED void** state) {
 
     // WHEN a lease happens with vendor class option set
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-vendorclass.odl");
     test_util_handle_events();
 }
@@ -630,6 +637,7 @@ void test_gmap_eth_dev_dhcp_reader__userclassid(UNUSED void** state) {
 
     // WHEN a lease happens with user class id option set
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-userclassid.odl");
     test_util_handle_events();
 }
@@ -847,6 +855,7 @@ void test_gmap_eth_dev_dhcp_reader__option_changes(UNUSED void** state) {
     expect_string(__wrap_gmap_device_set, key, "the_id");
     expect_check(__wrap_gmap_device_set, values, s_has_expected_vendor_class, "very fancy smartphone");
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-vendorclass.odl");
     test_util_handle_events();
 
@@ -901,6 +910,7 @@ void test_gmap_eth_dev_dhcp_reader__option_changes_including_tag(UNUSED void** s
     expect_check(__wrap_gmap_device_set, values, s_has_expected_vendor_class, "very fancy smartphone");
     mock_gmap_expect_setTag("the_id", "ipv4 dhcp", NULL, gmap_traverse_this);
     test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    test_util_handle_events();
     test_util_parse_odl("dhcpv4-mockdata-vendorclass.odl");
     test_util_handle_events();
 

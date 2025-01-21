@@ -89,10 +89,17 @@
 
 struct gmap_eth_dev_dhcp_reader {
     netmodel_query_t* netmodel_query;
+    gmap_eth_dev_dhcp_pool_t* dhcp_pool;
+    gmap_eth_dev_discoping_t* discoping;
+    char* iface;
+    amxc_htable_t pools;
+};
+
+typedef struct gmap_eth_dev_dhcp_pool_reader {
+    amxc_htable_it_t it;
     amxb_subscription_t* subscription_client;
     amxb_subscription_t* subscription_static;
-    gmap_eth_dev_discoping_t* discoping;
-};
+} gmap_eth_dev_dhcp_pool_reader_t;
 
 static bool s_get_client_info(char** tgt_mac, bool* tgt_dhcp_client_active, const char* client_path) {
     bool success = false;
@@ -467,13 +474,15 @@ exit:
     return;
 }
 
-static void s_subscribe(gmap_eth_dev_dhcp_reader_t* dhcp, amxc_string_t* pool_expression) {
+static void s_subscribe(gmap_eth_dev_dhcp_reader_t* dhcp,
+                        gmap_eth_dev_dhcp_pool_reader_t* entry,
+                        amxc_string_t* pool_expression) {
     int rv = AMXB_ERROR_UNKNOWN;
     const size_t expression_size = amxc_string_text_length(pool_expression);
 
     rv = amxc_string_append(pool_expression, GMAP_DHCPV4_CLIENT_SUBPATH, strlen(GMAP_DHCPV4_CLIENT_SUBPATH));
     when_failed_trace(rv, static_subscribe, ERROR, "Error building DHCPv4 expression. Device info from DHCP won't appear in gMap.");
-    rv = amxb_subscription_new(&dhcp->subscription_client, gmap_eth_dev_get_ctx_dhcp(), amxc_string_get(pool_expression, 0),
+    rv = amxb_subscription_new(&entry->subscription_client, gmap_eth_dev_get_ctx_dhcp(), amxc_string_get(pool_expression, 0),
                                "notification in ['dm:instance-added', 'dm:instance-removed', 'dm:object-changed']", s_subscription_client_callback, dhcp);
     when_failed_trace(rv, static_subscribe, ERROR, "Error subscibing to DHCPv4. Device info from DHCP won't appear in gMap.");
 
@@ -481,7 +490,7 @@ static_subscribe:
     amxc_string_remove_at(pool_expression, expression_size, SIZE_MAX);
     rv = amxc_string_append(pool_expression, GMAP_DHCPV4_STATIC_ADDRESS_SUBPATH, strlen(GMAP_DHCPV4_STATIC_ADDRESS_SUBPATH));
     when_failed_trace(rv, exit, ERROR, "Error building DHCPv4 static addresses expression.");
-    rv = amxb_subscription_new(&dhcp->subscription_static, gmap_eth_dev_get_ctx_dhcp(), amxc_string_get(pool_expression, 0),
+    rv = amxb_subscription_new(&entry->subscription_static, gmap_eth_dev_get_ctx_dhcp(), amxc_string_get(pool_expression, 0),
                                "notification in ['dm:instance-added', 'dm:instance-removed', 'dm:object-changed']", s_subscription_static_callback, NULL);
     when_failed_trace(rv, static_subscribe, ERROR, "Error subscribing to DHCPv4 static addresses.");
 
@@ -489,7 +498,7 @@ exit:
     amxc_string_remove_at(pool_expression, expression_size, SIZE_MAX);
 }
 
-static void s_init_fetch(gmap_eth_dev_dhcp_reader_t* reader, amxc_string_t* pool_expression) {
+static void s_init_fetch_client(gmap_eth_dev_dhcp_reader_t* reader, amxc_string_t* pool_expression) {
     int status = -1;
     size_t expression_size = amxc_string_text_length(pool_expression);
     amxc_var_t ret;
@@ -537,26 +546,99 @@ exit:
     amxc_var_clean(&ret);
 }
 
-static void s_deferred_init(gmap_eth_dev_dhcp_reader_t* reader, const char* const iface) {
-    amxc_string_t pool_expression;
+static void s_init_fetch_static(UNUSED gmap_eth_dev_dhcp_reader_t* reader, amxc_string_t* pool_expression, const char* pool_path) {
+
     int status = -1;
+    size_t expression_size = amxc_string_text_length(pool_expression);
+    amxc_var_t ret;
+    const amxc_var_t* dhcp_dm = NULL;
+    amxc_var_init(&ret);
+
+    status = amxc_string_append(pool_expression, GMAP_DHCPV4_STATIC_ADDRESS_SUBPATH "*.", strlen(GMAP_DHCPV4_STATIC_ADDRESS_SUBPATH) + 2);
+    when_failed_trace(status, exit, ERROR, "Error building DHCPv4 expression.");
+    status = amxb_get(gmap_eth_dev_get_ctx_dhcp(), amxc_string_get(pool_expression, 0), 1, &ret, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
+    when_failed_trace(status, exit, ERROR, "amxb_get() failed (%d)", status);
+    dhcp_dm = amxc_var_get_first(&ret);
+    amxc_var_for_each(parameters, dhcp_dm) {
+        const char* mac = GET_CHAR(parameters, "Chaddr");
+        const char* ip = GET_CHAR(parameters, "Yiaddr");
+        bool static_enabled = GET_BOOL(parameters, "Enable");
+        bool dhcp_is_ip_assigned_to_mac = false;
+        char* dhcp_ip_assigned_to_mac = NULL;
+
+        when_false_trace(gmap_eth_dev_dhcp_reader_ip_of_mac(&dhcp_ip_assigned_to_mac, pool_path, mac),
+                         exit, ERROR, "Error checking ip<->mac assignedness");
+        dhcp_is_ip_assigned_to_mac = dhcp_ip_assigned_to_mac != NULL && 0 == strcasecmp(dhcp_ip_assigned_to_mac, ip);
+
+        gmap_eth_dev_dhcp_ip_on_static(mac, ip, static_enabled, false, dhcp_is_ip_assigned_to_mac);
+        free(dhcp_ip_assigned_to_mac);
+    }
+exit:
+    amxc_string_remove_at(pool_expression, expression_size, SIZE_MAX);
+    amxc_var_clean(&ret);
+}
+
+static gmap_eth_dev_dhcp_pool_reader_t* s_pool_entry_new(gmap_eth_dev_dhcp_reader_t* reader,
+                                                         const char* path) {
+    size_t charc = -1;
+    gmap_eth_dev_dhcp_pool_reader_t* entry = NULL;
+    amxc_string_t pool_expression;
 
     amxc_string_init(&pool_expression, 0);
 
     when_null_trace(reader, exit, ERROR, "NULL argument");
-    when_null_trace(iface, exit, ERROR, "NULL argument");
 
-    status = amxc_string_setf(&pool_expression, GMAP_DHCPV4SERVER_PATH "Pool.[Interface == '%s'].", iface);
-    when_failed_trace(status, exit, ERROR, "Failed to build pool expression. Device info from DHCP won't appear in gMap.");
+    charc = amxc_string_set(&pool_expression, path);
+    when_true_trace(charc == 0, exit, ERROR, "Failed to build pool expression. Device info from DHCP won't appear in gMap.");
 
-    amxb_subscription_delete(&reader->subscription_client);
-    amxb_subscription_delete(&reader->subscription_static);
+    entry = calloc(1, sizeof(gmap_eth_dev_dhcp_pool_reader_t));
+    when_null_trace(entry, exit, ERROR, "Out of memory");
 
-    s_subscribe(reader, &pool_expression);
-    s_init_fetch(reader, &pool_expression);
+    s_subscribe(reader, entry, &pool_expression);
+    s_init_fetch_client(reader, &pool_expression);
+    s_init_fetch_static(reader, &pool_expression, path);
 
 exit:
     amxc_string_clean(&pool_expression);
+    return entry;
+}
+
+static void s_pool_entry_clean(UNUSED const char* key, amxc_htable_it_t* it) {
+    gmap_eth_dev_dhcp_pool_reader_t* entry = amxc_htable_it_get_data(it, gmap_eth_dev_dhcp_pool_reader_t, it);
+
+    amxb_subscription_delete(&entry->subscription_client);
+    amxb_subscription_delete(&entry->subscription_static);
+    free(entry);
+}
+
+static void s_pool_match_cb(UNUSED gmap_eth_dev_dhcp_pool_t* pool,
+                            const char* path,
+                            const char* iface,
+                            bool matching,
+                            void* const priv) {
+    gmap_eth_dev_dhcp_reader_t* reader = (gmap_eth_dev_dhcp_reader_t*) priv;
+    amxc_htable_it_t* it = NULL;
+
+    when_null_trace(reader, exit, ERROR, "NULL argument");
+    when_null_trace(path, exit, ERROR, "NULL argument");
+    when_null_trace(iface, exit, ERROR, "NULL argument");
+
+    SAH_TRACEZ_INFO(ME, "Found interface '%s' at pool '%s' matching %d", iface, path, matching);
+
+    it = amxc_htable_get(&reader->pools, path);
+
+    if(matching && (it == NULL)) {
+        gmap_eth_dev_dhcp_pool_reader_t* entry = s_pool_entry_new(reader, path);
+        when_null(entry, exit);
+        if(0 != amxc_htable_insert(&reader->pools, path, &entry->it)) {
+            SAH_TRACEZ_ERROR(ME, "Failed to add instance for '%s'", path);
+            amxc_htable_it_clean(&entry->it, s_pool_entry_clean);
+        }
+    } else if(!matching && (it != NULL)) {
+        amxc_htable_it_clean(it, s_pool_entry_clean);
+    }
+
+exit:
     return;
 }
 
@@ -571,7 +653,19 @@ static void s_query_iface_callback(const char* sig_name, const amxc_var_t* data,
     iface = amxc_var_constcast(cstring_t, data);
     when_str_empty_trace(iface, exit, ERROR, "Null or non-string argument");
 
-    s_deferred_init(reader, iface);
+    if(reader->iface != NULL) {
+        when_true(iface != NULL && strcmp(reader->iface, iface) == 0, exit);
+        gmap_eth_dev_dhcp_pool_unsubscribe(reader->dhcp_pool, reader->iface, s_pool_match_cb);
+        amxc_htable_clean(&reader->pools, s_pool_entry_clean);
+        free(reader->iface);
+        reader->iface = NULL;
+    }
+    if(iface != NULL) {
+        reader->iface = strdup(iface);
+        when_null_trace(reader->iface, exit, ERROR, "Out of memory");
+
+        gmap_eth_dev_dhcp_pool_subscribe(reader->dhcp_pool, reader->iface, s_pool_match_cb, reader);
+    }
 
 exit:
     return;
@@ -605,12 +699,15 @@ exit:
     amxc_string_clean(&subscriber);
 }
 
-void gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** reader, gmap_eth_dev_bridge_t* bridge) {
+void gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** reader,
+                                  gmap_eth_dev_bridge_t* bridge,
+                                  gmap_eth_dev_dhcp_pool_t* pool) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     uint32_t protocol_family = 0;
 
     when_null_trace(reader, exit, ERROR, "NULL argument");
     when_null_trace(bridge, exit, ERROR, "NULL argument");
+    when_null_trace(pool, exit, ERROR, "NULL argument");
 
     protocol_family = gmap_eth_dev_bridge_get_protocol_family(bridge);
     when_false_trace(protocol_family == AF_INET, exit, ERROR, "Invalid protocol family %d, expected %d", protocol_family, AF_INET);
@@ -621,7 +718,12 @@ void gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** reader, gmap_eth_
     *reader = (gmap_eth_dev_dhcp_reader_t*) calloc(1, sizeof(gmap_eth_dev_dhcp_reader_t));
     when_null_trace(*reader, exit, ERROR, "Out of mem");
 
+    when_failed_trace(amxc_htable_init(&(*reader)->pools, 4),
+                      exit,
+                      ERROR, "Out of mem");
+
     (*reader)->discoping = discoping;
+    (*reader)->dhcp_pool = pool;
     s_query_iface(*reader, bridge);
 
 exit:
@@ -636,8 +738,11 @@ void gmap_eth_dev_dhcp_reader_delete(gmap_eth_dev_dhcp_reader_t** reader) {
     if((*reader)->netmodel_query != NULL) {
         netmodel_closeQuery((*reader)->netmodel_query);
     }
-    amxb_subscription_delete(&(*reader)->subscription_client);
-    amxb_subscription_delete(&(*reader)->subscription_static);
+    if((*reader)->iface != NULL) {
+        gmap_eth_dev_dhcp_pool_unsubscribe((*reader)->dhcp_pool, (*reader)->iface, s_pool_match_cb);
+        free((*reader)->iface);
+    }
+    amxc_htable_clean(&(*reader)->pools, s_pool_entry_clean);
 
     free(*reader);
     *reader = NULL;
