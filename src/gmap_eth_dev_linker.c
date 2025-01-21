@@ -175,7 +175,10 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
     }
 
     tags_list = amxc_var_dyncast(cstring_t, GET_ARG(port_fields, "Tags"));
-    if(gmap_eth_dev_util_taglist_contains_tag(tags_list, "eth")) {
+    if(gmap_eth_dev_util_taglist_contains_tag(tags_list, "moca")) {
+        link_type = "moca";
+        extra_tags = "moca";
+    } else if(gmap_eth_dev_util_taglist_contains_tag(tags_list, "eth")) {
         link_type = "ethernet";
         extra_tags = "eth";
     } else if(gmap_eth_dev_util_taglist_contains_tag(tags_list, "wifi")) {
@@ -251,7 +254,7 @@ void gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker,
     mac = gmap_eth_dev_bridge_get_mac_address(bridge);
     when_str_empty_trace(mac, exit, ERROR, "NULL/Empty MAC. Linking will be unreliable.");
 
-    status = amxc_string_setf(&expression, "self interface && (eth || wifi) && .NetDevIndex != 0 && .PhysAddress ^= \"%s\"", mac);
+    status = amxc_string_setf(&expression, "self interface && (eth || wifi || moca) && .NetDevIndex != 0 && .PhysAddress ^= \"%s\"", mac);
     when_failed_trace(status, exit, ERROR, "Failed to build expression. Linking will be unreliable.");
     status = amxc_string_setf(&query_name, "port-to-link-dev-%s", mac);
     when_failed_trace(status, exit, ERROR, "Failed to build expression. Linking will be unreliable.");

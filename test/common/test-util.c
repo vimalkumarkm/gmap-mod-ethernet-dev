@@ -139,6 +139,8 @@ amxc_var_t* test_util_create_port(const char* port_key, const char* bssid, const
     if(bssid) {
         amxc_var_add_key(cstring_t, port, "BSSID", bssid);
         amxc_var_add_key(ssv_string_t, port, "Tags", "self lan protected mac wifi interface");
+    } else if(strcmp("Device.MoCA.Interface.1.", layer1interface) == 0) {
+        amxc_var_add_key(ssv_string_t, port, "Tags", "self lan protected mac moca interface");
     } else {
         amxc_var_add_key(ssv_string_t, port, "Tags", "self lan protected mac eth interface");
     }
@@ -159,7 +161,7 @@ void test_util_expect_search_port(const char* port_key, amxc_var_t* port) {
     if(port_key != NULL) {
         amxc_var_add(cstring_t, list_of_ports, port_key);
     }
-    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 123");
+    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi || moca) && .NetDevIndex == 123");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
     will_return(__wrap_gmap_devices_find, list_of_ports);
     // get port:
