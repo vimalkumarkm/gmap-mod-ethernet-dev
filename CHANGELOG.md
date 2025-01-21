@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.8 - 2025-01-21(09:09:36 +0000)
+
+### Other
+
+- adapt synt to prpl-foundation
+- DHCP and NetDev reader subscribe to specific pools/port devices
+
 ## Release v1.20.7 - 2024-11-13(18:55:08 +0000)
 
 ### Other

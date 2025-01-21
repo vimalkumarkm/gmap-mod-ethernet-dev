@@ -1,3 +1,10 @@
+gmap-mod-ethernet-dev (1.20.8) unstable; urgency=medium
+
+  * adapt synt to prpl-foundation
+  * DHCP and NetDev reader subscribe to specific pools/port devices
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 21 Jan 2025 09:09:37 +0000
+
 gmap-mod-ethernet-dev (1.20.7) unstable; urgency=medium
 
   * Let initial fetch of netdev neigh not ignore stale IPs
