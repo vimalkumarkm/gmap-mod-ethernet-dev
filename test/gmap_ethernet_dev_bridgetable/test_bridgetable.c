@@ -68,6 +68,7 @@
  #include <fcntl.h>
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_bridgetable.h"
+#include "gmap_eth_dev_bridgeport.h"
 #include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h
 #include "amxj/amxj_variant.h"
 #include "amxd/amxd_object_event.h"
@@ -94,12 +95,15 @@ static gmap_eth_dev_bridge_t bridge = {
     .netdev_index = 5,
     .mac = (char*) "60:50:40:30:20:10",
 };
+static gmap_eth_dev_bridgeport_t* test_bridgeport = NULL;
 static gmap_eth_dev_discoping_t* discoping = NULL;
 static gmap_eth_dev_bridgetable_t* test_bridgetable = NULL;
 
 static void s_testhelper_create_bridgetable(uint32_t proto_family) {
     assert_null(discoping);
     discoping = test_util_new_discoping_ext(&mock_ext_discoping, true);
+    assert_null(test_bridgeport);
+    gmap_eth_dev_bridgeport_new(&test_bridgeport, gmap_eth_dev_get_ctx_netdev());
     bridge.discoping = discoping;
     bridge.collection = &bridges;
     bridge.proto_family = proto_family;
@@ -109,7 +113,7 @@ static void s_testhelper_create_bridgetable(uint32_t proto_family) {
                   "self interface && (eth || wifi) && .NetDevIndex != 0 && .PhysAddress ^= \"60:50:40:30:20:10\"");
     will_return(__wrap_gmap_query_open_ext_2, &query_linker);
 
-    gmap_eth_dev_bridgetable_new(&test_bridgetable, &bridge);
+    gmap_eth_dev_bridgetable_new(&test_bridgetable, &bridge, test_bridgeport);
     assert_non_null(test_bridgetable);
 }
 
@@ -121,6 +125,7 @@ static void s_testhelper_delete_bridgetable() {
     expect_value(__wrap_gmap_query_close, query, &query_linker);
     gmap_eth_dev_bridgetable_delete(&test_bridgetable);
     gmap_eth_dev_discoping_delete(&discoping);
+    gmap_eth_dev_bridgeport_delete(&test_bridgeport);
 
     bridge.collection = NULL;
     bridge.discoping = NULL;

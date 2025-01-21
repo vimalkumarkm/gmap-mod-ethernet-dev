@@ -62,7 +62,9 @@
 
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_bridge.h"
+#include "gmap_eth_dev_bridgeport.h"
 #include "gmap_eth_dev_dhcp_reader.h"
+#include "gmap_eth_dev_dhcp_pool.h"
 #include "gmap_eth_dev_dhcp.h"
 #include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev_includes.h"
@@ -98,6 +100,8 @@ typedef struct {
     amxb_bus_ctx_t* ctx_dhcp;
     amxb_bus_ctx_t* ctx_netdev;
     gmap_eth_dev_bridge_collection_t* bridges;
+    gmap_eth_dev_dhcp_pool_t* dhcp_pool;
+    gmap_eth_dev_bridgeport_t* bridge_port;
 } gmap_eth_dev_t;
 
 static gmap_eth_dev_t gmap_eth_dev = { 0 };
@@ -122,7 +126,9 @@ static void gmap_eth_dev_wait_done(UNUSED const char* const s,
                     "is dhcpv4-manager running?");
     SAH_TRACEZ_WARNING(ME, "Found data model '" GMAP_DHCPV4SERVER_PATH "'");
 
-    gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev.bridges, gmap_eth_dev.ctx_dhcp);
+    gmap_eth_dev_dhcp_pool_new(&gmap_eth_dev.dhcp_pool, gmap_eth_dev.ctx_dhcp);
+
+    gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev.bridges, gmap_eth_dev.ctx_dhcp, gmap_eth_dev.dhcp_pool);
 
 exit:
     amxp_slot_disconnect(NULL, "wait:done", gmap_eth_dev_wait_done);
@@ -176,6 +182,8 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     gmap_eth_dev.gmap_eth_dev_dm = dm;
     gmap_eth_dev.parser = parser;
 
+    gmap_eth_dev_bridgeport_new(&gmap_eth_dev.bridge_port, gmap_eth_dev.ctx_netdev);
+
     gmap_client_init(ctx_gmap);
     if(!netmodel_initialize()) {
         /* libnetmodel is only used within DHCP-based device discovery.
@@ -205,6 +213,8 @@ leave:
 
 void gmap_eth_dev_cleanup(void) {
     gmap_eth_dev_bridge_collection_delete(&gmap_eth_dev.bridges);
+    gmap_eth_dev_dhcp_pool_delete(&gmap_eth_dev.dhcp_pool);
+    gmap_eth_dev_bridgeport_delete(&gmap_eth_dev.bridge_port);
     netmodel_cleanup();
     gmap_eth_dev.ctx_netdev = NULL;
     gmap_eth_dev.ctx_dhcp = NULL;
@@ -219,4 +229,12 @@ amxb_bus_ctx_t* gmap_eth_dev_get_ctx_dhcp(void) {
 
 amxb_bus_ctx_t* gmap_eth_dev_get_ctx_netdev(void) {
     return gmap_eth_dev.ctx_netdev;
+}
+
+gmap_eth_dev_dhcp_pool_t* gmap_eth_dev_get_pool(void) {
+    return gmap_eth_dev.dhcp_pool;
+}
+
+gmap_eth_dev_bridgeport_t* gmap_eth_dev_get_bridgeport(void) {
+    return gmap_eth_dev.bridge_port;
 }

@@ -68,6 +68,7 @@
 #include <cmocka.h>
 
 #include "gmap_eth_dev_bridge.h"
+#include "gmap_eth_dev_dhcp_pool.h"
 #include "gmap_eth_dev_dhcp_clientpath.h"
 #include "gmap_eth_dev_dhcp.h"
 #include "gmap_eth_dev_discoping.h"
@@ -109,6 +110,7 @@ void test_setup_dhcp_reader(const char* bridge_key, const char* bridge_devname, 
     assert_null(bridge.netdev);
     assert_null(bridge.dhcp);
     assert_non_null(gmap_eth_dev_get_ctx_dhcp()); /* gmap_eth_dev must have been initialized already */
+    assert_non_null(gmap_eth_dev_get_pool());     /* gmap_eth_dev must have been initialized already */
 
     amxc_var_init(&netmodel_iface_var);
     amxc_var_set(cstring_t, &netmodel_iface_var, bridge_pool);
@@ -131,7 +133,7 @@ void test_setup_dhcp_reader(const char* bridge_key, const char* bridge_devname, 
     expect_string(__wrap_netmodel_openQuery_getFirstParameter, traverse, "up");
     will_return(__wrap_netmodel_openQuery_getFirstParameter, NETMODEL_DATA_KEY);
 
-    gmap_eth_dev_dhcp_reader_new(&test_dhcp_reader, &bridge);
+    gmap_eth_dev_dhcp_reader_new(&test_dhcp_reader, &bridge, gmap_eth_dev_get_pool());
     assert_non_null(test_dhcp_reader);
     test_util_handle_events();
 
@@ -158,8 +160,9 @@ void test_setup_teardown_dhcp_reader(void) {
 
 int test_setup_full(void** state) {
     test_setup(state);
-    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
     test_util_parse_odl("dhcpv4-dm.odl");
+    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
+    test_util_handle_events();
     test_setup_dhcp_reader_default();
     return 0;
 }

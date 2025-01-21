@@ -154,7 +154,7 @@ static gmap_eth_dev_bridge_t* s_bridge_create(gmap_eth_dev_bridge_collection_t* 
     gmap_eth_dev_discoping_open_socket(bridge->discoping, netdev_name, address, mac);
 
     gmap_eth_dev_neighbors_new(&(bridge->neighbors), bridge);
-    gmap_eth_dev_bridgetable_new(&(bridge->bridgetable), bridge);
+    gmap_eth_dev_bridgetable_new(&(bridge->bridgetable), bridge, gmap_eth_dev_get_bridgeport());
 
     SAH_TRACEZ_INFO(ME, "Created %zuth bridge %s for device %s with MAC %s on protocol %d with address %s",
                     amxc_htable_size(&collection->bridges), key, bridge->netdev, bridge->mac, bridge->proto_family, bridge->address);
@@ -166,12 +166,15 @@ error:
     return NULL;
 }
 
-static void s_bridge_on_dhcpserver(gmap_eth_dev_bridge_t* bridge, amxb_bus_ctx_t* dhcp) {
+static void s_bridge_on_dhcpserver(gmap_eth_dev_bridge_t* bridge,
+                                   amxb_bus_ctx_t* dhcp,
+                                   gmap_eth_dev_dhcp_pool_t* pool) {
     if((bridge != NULL) &&
        (bridge->proto_family == AF_INET) &&
        (bridge->dhcp == NULL) &&
-       (dhcp != NULL)) {
-        gmap_eth_dev_dhcp_reader_new(&(bridge->dhcp), bridge);
+       (dhcp != NULL) &&
+       (pool != NULL)) {
+        gmap_eth_dev_dhcp_reader_new(&(bridge->dhcp), bridge, pool);
     }
 }
 
@@ -209,6 +212,7 @@ static void s_update_bridge(gmap_eth_dev_bridge_collection_t* collection,
                             const char* mac,
                             amxc_var_t* ips) {
     amxb_bus_ctx_t* dhcp = gmap_eth_dev_get_ctx_dhcp();
+    gmap_eth_dev_dhcp_pool_t* dhcp_pool = gmap_eth_dev_get_pool();
 
     /* Check the known bridge addresses for this device */
     for(amxc_htable_it_t* it = amxc_htable_get(&collection->bridges, dev_key),
@@ -248,7 +252,7 @@ next_bridge:
     amxc_var_for_each(ip_var, ips) {
         const char* ip = GET_CHAR(ip_var, "Address");
         gmap_eth_dev_bridge_t* bridge = s_bridge_create(collection, dev_key, netdev_name, netdev_index, mac, ip);
-        s_bridge_on_dhcpserver(bridge, dhcp);
+        s_bridge_on_dhcpserver(bridge, dhcp, dhcp_pool);
     }
 }
 
@@ -352,13 +356,15 @@ void gmap_eth_dev_bridge_collection_delete(gmap_eth_dev_bridge_collection_t** co
     *collection = NULL;
 }
 
-void PRIVATE gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_bridge_collection_t* collection, amxb_bus_ctx_t* dhcp) {
+void PRIVATE gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_bridge_collection_t* collection,
+                                                                 amxb_bus_ctx_t* dhcp,
+                                                                 gmap_eth_dev_dhcp_pool_t* pool) {
     when_null(collection, exit);
     when_null(dhcp, exit);
 
     amxc_htable_for_each(it, &collection->bridges) {
         gmap_eth_dev_bridge_t* bridge = amxc_htable_it_get_data(it, gmap_eth_dev_bridge_t, it);
-        s_bridge_on_dhcpserver(bridge, dhcp);
+        s_bridge_on_dhcpserver(bridge, dhcp, pool);
     }
 
 exit:

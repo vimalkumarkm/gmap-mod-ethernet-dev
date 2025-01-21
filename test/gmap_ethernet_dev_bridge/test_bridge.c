@@ -68,6 +68,7 @@
 #include <fcntl.h>
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_discoping.h"
+#include "gmap_eth_dev_dhcp_pool.h"
 #include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h
 #include "amxj/amxj_variant.h"
 #include "amxd/amxd_object_event.h"
@@ -519,6 +520,7 @@ static void s_test_gmap_eth_dev_bridge__bridge_late_dhcp(const char* odl_file, u
     gmap_eth_dev_bridge_collection_t* bridges = NULL;
     gmap_query_t query_macip = {0};
     mock_discoping_t mock_ext_discoping = {0};
+    gmap_eth_dev_dhcp_pool_t* dhcp_pool = NULL;
 
     // GIVEN an discoping and a gmap bridge without IP
     s_create_bridge_and_discoping_ext(&mock_ext_discoping, &bridges, &query_macip, true);
@@ -539,13 +541,16 @@ static void s_test_gmap_eth_dev_bridge__bridge_late_dhcp(const char* odl_file, u
     // THEN a dhcp reader is instantiated for the ipv4 bridge
     assert_null(gmap_eth_dev_get_ctx_dhcp());
     if(protocol == AF_INET) {
+        gmap_eth_dev_dhcp_pool_new(&dhcp_pool, get_dummy_bus_ctx());
+        assert_non_null(dhcp_pool);
         will_return(__wrap_gmap_eth_dev_dhcp_reader_new, NULL);
     }
-    gmap_eth_dev_bridge_collection_dhcpserver_available(bridges, get_dummy_bus_ctx());
+    gmap_eth_dev_bridge_collection_dhcpserver_available(bridges, get_dummy_bus_ctx(), dhcp_pool);
 
     expect_value(__wrap_gmap_query_close, query, &query_macip);
 
     gmap_eth_dev_bridge_collection_delete(&bridges);
+    gmap_eth_dev_dhcp_pool_delete(&dhcp_pool);
 }
 
 void test_gmap_eth_dev_bridge__bridge_late_dhcp_ip(UNUSED void** state) {

@@ -68,10 +68,16 @@
 #include "../common/test-setup.h"
 
 #include "test_bridgetable.h"
+#include "test_bridgeport.h"
 
 
 int main(void) {
     const struct CMUnitTest tests[] = {
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgeport_added_matching, test_gmap_eth_dev_bridgeport_setup, test_gmap_eth_dev_bridgeport_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgeport_removed_matching, test_gmap_eth_dev_bridgeport_setup, test_gmap_eth_dev_bridgeport_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgeport_changed_matching, test_gmap_eth_dev_bridgeport_setup, test_gmap_eth_dev_bridgeport_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgeport_initial_matching, test_gmap_eth_dev_bridgeport_setup, test_gmap_eth_dev_bridgeport_teardown),
+
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_inactive, test_setup_bridgetable, test_teardown_bridgetable),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_wifi, test_setup_bridgetable, test_teardown_bridgetable),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_eth, test_setup_bridgetable, test_teardown_bridgetable),
