@@ -139,9 +139,7 @@ int test_setup(void** state) {
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
-    expect_function_call(__wrap_netmodel_cleanup);
-    gmap_eth_dev_cleanup();
+int test_teardown_without_component_cleanup(UNUSED void** state) {
     test_util_handle_events();
     amxd_dm_clean(&dm);
     amxo_parser_clean(&parser);
@@ -153,11 +151,14 @@ int test_teardown(UNUSED void** state) {
     return 0;
 }
 
-int test_teardown_query(UNUSED void** state) {
+int test_teardown(void** state) {
+    expect_function_call(__wrap_netmodel_cleanup);
+    gmap_eth_dev_cleanup();
+    test_util_handle_events();
+    return test_teardown_without_component_cleanup(state);
+}
+
+int test_teardown_query(void** state) {
     expect_any(__wrap_gmap_query_close, query);
-    test_teardown(state);
-
-    bus_ctx = NULL;
-
-    return 0;
+    return test_teardown(state);
 }
