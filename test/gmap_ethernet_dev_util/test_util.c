@@ -202,7 +202,7 @@ void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find(UNUSED void** 
     uint32_t port_netdev_idx = 124;
 
     // EXPECT device to be searched which yields an error
-    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 124");
+    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi || moca) && .NetDevIndex == 124");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
     will_return(__wrap_gmap_devices_find, NULL);  // <-- the error
 
@@ -224,7 +224,7 @@ void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get(UNUSED void** s
     amxc_var_new(&list_of_ports);
     amxc_var_set_type(list_of_ports, AMXC_VAR_ID_LIST);
     amxc_var_add(cstring_t, list_of_ports, "myport");
-    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi) && .NetDevIndex == 777");
+    expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi || moca) && .NetDevIndex == 777");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
     will_return(__wrap_gmap_devices_find, list_of_ports);
     expect_string(__wrap_gmap_device_get, key, "myport");
