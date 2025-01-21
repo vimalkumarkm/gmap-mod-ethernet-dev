@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.20.9 - 2025-01-21(12:15:49 +0000)
+
+### Other
+
+- CLONE - [VZ_CHR2FA_WNC][Webui] X_VZ-COM_ConnectionInterface="1" Connected on Coax
+
 ## Release v1.20.8 - 2025-01-21(09:09:36 +0000)
 
 ### Other
