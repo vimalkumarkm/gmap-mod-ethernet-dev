@@ -286,7 +286,7 @@ bool __wrap_gmap_devices_linkReplace(const char* upper_device,
 void mock_gmap_expect_devices_linkReplace(const char* upper_device, const char* lower_device, const char* type, const char* datasource) {
     expect_string(__wrap_gmap_devices_linkReplace, upper_device, upper_device);
     expect_string(__wrap_gmap_devices_linkReplace, lower_device, lower_device);
-    assert_true(type != NULL && (0 == strcmp("ethernet", type) || 0 == strcmp("wifi", type)));
+    assert_true(type != NULL && (0 == strcmp("ethernet", type) || 0 == strcmp("wifi", type) || 0 == strcmp("moca", type)));
     expect_string(__wrap_gmap_devices_linkReplace, type, type);
     expect_string(__wrap_gmap_devices_linkReplace, datasource, datasource);
 }

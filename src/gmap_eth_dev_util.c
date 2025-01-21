@@ -80,7 +80,7 @@ static char* s_netdev_index_to_gmap_key(uint32_t netdev_index) {
 
     when_false(netdev_index != 0, exit);
 
-    snprintf_ret = snprintf(query, sizeof(query), "self interface && (eth || wifi) && .NetDevIndex == %" PRIu32, netdev_index);
+    snprintf_ret = snprintf(query, sizeof(query), "self interface && (eth || wifi || moca) && .NetDevIndex == %" PRIu32, netdev_index);
     ok = snprintf_ret >= 0 && snprintf_ret < (int) sizeof(query);
     when_false_trace(ok, exit, ERROR, "Error formatting query");
 
