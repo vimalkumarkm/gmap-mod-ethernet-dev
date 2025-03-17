@@ -67,6 +67,7 @@
 extern "C" {
 #endif
 
+#include "gmap_eth_dev_bridging.h"
 #include "gmap_eth_dev_bridgetable.h"
 #include "gmap_eth_dev_dhcp_reader.h"
 #include "gmap_eth_dev_neighbors.h"
@@ -100,16 +101,17 @@ struct gmap_eth_dev_bridge_collection {
 struct gmap_eth_dev_bridge {
     amxc_htable_it_t it;
 
-    gmap_eth_dev_bridge_collection_t* collection; /**< Back pointer to the owning collection, not owned */
-    char* netdev;                                 /**< NetDev device name, owned */
-    uint32_t netdev_index;                        /**< NetDev device index */
-    char* mac;                                    /**< Device MAC address, owned */
-    char* address;                                /**< IP address, owned */
-    uint32_t proto_family;                        /**< Protocol family, typically one of {AF_INET, AF_INET6} */
-    gmap_eth_dev_discoping_t* discoping;          /**< Discoping instance, owned */
-    gmap_eth_dev_dhcp_reader_t* dhcp;             /**< DHCPv4Server.Pool.X discovery, owned, NULL if not ipv4 */
-    gmap_eth_dev_neighbors_t* neighbors;          /**< NetDev.Link.x.Neigh discovery, owned */
-    gmap_eth_dev_bridgetable_t* bridgetable;      /**< NetDev.Link.[bridge_port].BridgeTable discovery, owned */
+    gmap_eth_dev_bridge_collection_t* collection;       /**< Back pointer to the owning collection, not owned */
+    char* netdev;                                       /**< NetDev device name, owned */
+    uint32_t netdev_index;                              /**< NetDev device index */
+    char* mac;                                          /**< Device MAC address, owned */
+    char* address;                                      /**< IP address, owned */
+    uint32_t proto_family;                              /**< Protocol family, typically one of {AF_INET, AF_INET6} */
+    gmap_eth_dev_discoping_t* discoping;                /**< Discoping instance, owned */
+    gmap_eth_dev_dhcp_reader_t* dhcp;                   /**< DHCPv4Server.Pool.X discovery, owned, NULL if not ipv4 */
+    gmap_eth_dev_neighbors_t* neighbors;                /**< NetDev.Link.x.Neigh discovery, owned, NULL if bridging supported */
+    gmap_eth_dev_bridging_linker_t* bridging_linker;    /**< Bridging.Bridge. discovery, owned, NULL if unsupported */
+    gmap_eth_dev_bridgetable_t* bridgetable;            /**< NetDev.Link.[bridge_port].BridgeTable discovery, owned */
 };
 
 #ifdef __cplusplus

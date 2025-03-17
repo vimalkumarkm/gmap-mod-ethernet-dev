@@ -99,6 +99,9 @@ extern "C" {
  */
 amxc_var_t * PRIVATE gmap_eth_dev_util_get_gmap_device_fields(uint32_t index);
 
+/** Given a NetDev link name, return its index or 0 on error or not found. */
+uint32_t PRIVATE gmap_eth_dev_util_netdev_idx_for_name(const char* netdev_name);
+
 /**
  * Split e.g. "abc.def.ghi.jkl" into e.g. "abc.def." and "ghi.jkl".
  *
@@ -124,6 +127,14 @@ const char* PRIVATE gmap_eth_dev_util_scope_of_ip(const char* ip);
 bool PRIVATE gmap_eth_dev_util_taglist_contains_tag(const ssv_string_t taglist, const char* tag);
 
 amxb_bus_ctx_t* PRIVATE gmap_eth_dev_util_who_has_with_retries(const char* object_path, uint32_t max_nb_retries);
+
+/** Parses a numeric index from the portion of a path
+ *
+ * @param begin Pointer to the first character of the index
+ * @param end Pointer to one past the last character of the index
+ * @return The parsed index, or 0 if parsing failed.
+ */
+uint32_t PRIVATE gmap_eth_dev_util_parse_index(const char* begin, const char* end);
 
 #ifdef __cplusplus
 }
