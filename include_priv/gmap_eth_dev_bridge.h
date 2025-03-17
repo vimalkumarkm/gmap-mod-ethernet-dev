@@ -76,6 +76,7 @@ extern "C" {
 
 #include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev_dhcp_pool.h"
+#include "gmap_eth_dev_bridgeport.h"
 
 typedef struct gmap_eth_dev_bridge gmap_eth_dev_bridge_t;
 typedef struct gmap_eth_dev_bridge_collection gmap_eth_dev_bridge_collection_t;
@@ -87,6 +88,9 @@ void PRIVATE gmap_eth_dev_bridge_collection_delete(gmap_eth_dev_bridge_collectio
 void PRIVATE gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_bridge_collection_t* collection,
                                                                  amxb_bus_ctx_t* dhcp,
                                                                  gmap_eth_dev_dhcp_pool_t* pool);
+void PRIVATE gmap_eth_dev_bridge_collection_bridgeport_available(gmap_eth_dev_bridge_collection_t* collection,
+                                                                 gmap_eth_dev_bridgeport_t* bridgeport);
+void PRIVATE gmap_eth_dev_bridge_collection_bridging_available(gmap_eth_dev_bridge_collection_t* collection);
 
 const char* PRIVATE gmap_eth_dev_bridge_get_key(const gmap_eth_dev_bridge_t* bridge);
 gmap_eth_dev_discoping_t* PRIVATE gmap_eth_dev_bridge_get_discoping(const gmap_eth_dev_bridge_t* bridge);

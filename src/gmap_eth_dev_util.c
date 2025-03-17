@@ -62,6 +62,8 @@
 
 #include "gmap_eth_dev_util.h"
 #include "gmap_eth_dev_includes.h"
+#include "gmap_eth_dev.h"
+
 #include <amxc/amxc_macros.h>
 #include <debug/sahtrace.h>
 #include <debug/sahtrace_macros.h>
@@ -119,6 +121,39 @@ exit:
     amxc_var_delete(&devlist);
     free(key);
     return dev_params_var;
+}
+
+uint32_t gmap_eth_dev_util_netdev_idx_for_name(const char* netdev_name) {
+    uint32_t idx = 0;
+    amxc_var_t ret;
+    amxc_string_t path;
+    amxb_bus_ctx_t* ctx = gmap_eth_dev_get_ctx_netdev();
+
+    amxc_var_init(&ret);
+    amxc_string_init(&path, 0);
+
+    when_null(ctx, exit);
+    when_str_empty(netdev_name, exit);
+
+    amxc_string_set(&path, "NetDev.Link.[Name == '");
+    amxc_string_append(&path, netdev_name, strlen(netdev_name));
+    amxc_string_append(&path, "'].Index", 8);
+    when_failed_trace(amxb_get(ctx, amxc_string_get(&path, 0),
+                               0, &ret, GMAP_ETH_DEV_BUS_TIMEOUT_SEC),
+                      exit, ERROR,
+                      "Failed to fetch netdev index for netdev name '%s': bus issue",
+                      netdev_name);
+
+    /* [{NetDev.Link.19. = {Index = 19}}] */
+    idx = amxc_var_dyncast(uint32_t, amxc_var_get_first(amxc_var_get_first(amxc_var_get_first(&ret))));
+    when_true_trace(idx == 0, exit, ERROR,
+                    "Failed to fetch netdev index for netdev name '%s': invalid return value",
+                    netdev_name);
+
+exit:
+    amxc_string_clean(&path);
+    amxc_var_clean(&ret);
+    return idx;
 }
 
 /**
@@ -285,4 +320,16 @@ amxb_bus_ctx_t* gmap_eth_dev_util_who_has_with_retries(const char* object_path, 
 
 exit:
     return bus_ctx;
+}
+
+uint32_t gmap_eth_dev_util_parse_index(const char* begin, const char* end) {
+    char* test;
+    int64_t idx = 0;
+    when_true(begin == NULL || end == NULL, exit);
+    idx = strtoll(begin, &test, 10);
+    if((idx <= 0) || (idx >= UINT32_MAX) || (test != end)) {
+        idx = 0;
+    }
+exit:
+    return (uint32_t) idx;
 }
