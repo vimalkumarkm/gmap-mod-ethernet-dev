@@ -62,6 +62,7 @@
 
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_bridge.h"
+#include "gmap_eth_dev_bridging.h"
 #include "gmap_eth_dev_bridgeport.h"
 #include "gmap_eth_dev_dhcp_reader.h"
 #include "gmap_eth_dev_dhcp_pool.h"
@@ -131,7 +132,7 @@ static void gmap_eth_dev_wait_done(UNUSED const char* const s,
     gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev.bridges, gmap_eth_dev.ctx_dhcp, gmap_eth_dev.dhcp_pool);
 
 exit:
-    amxp_slot_disconnect(NULL, "wait:done", gmap_eth_dev_wait_done);
+    amxp_slot_disconnect_all(gmap_eth_dev_wait_done);
     return;
 }
 
@@ -139,13 +140,30 @@ static void gmap_eth_dev_deferred_wait(UNUSED const amxc_var_t* const data,
                                        UNUSED void* const priv) {
     int retval;
     /* "wait:done" signal is already created by libamxrt */
-    retval = amxp_slot_connect(NULL, "wait:done", NULL, gmap_eth_dev_wait_done, NULL);
+    retval = amxp_slot_connect_filtered(NULL, "^wait:DHCPv4Server\\.$", NULL, gmap_eth_dev_wait_done, NULL);
     when_failed_trace(retval, leave, ERROR, "subscribing wait failed for object '" GMAP_DHCPV4SERVER_PATH "': %d", retval);
     retval = amxb_wait_for_object(GMAP_DHCPV4SERVER_PATH);
     when_failed_trace(retval, leave, ERROR, "waiting failed for object '" GMAP_DHCPV4SERVER_PATH "'");
 
 leave:
     return;
+}
+
+static void s_bridging_discovery_cb(gmap_eth_dev_bridging_discovery_result_t result) {
+    SAH_TRACEZ_INFO(ME, "Discovery result: %d", result);
+    switch(result) {
+    case BRIDGING_DISCOVERY_SUPPORTED:
+        gmap_eth_dev_bridging_init();
+        gmap_eth_dev_bridge_collection_bridging_available(gmap_eth_dev.bridges);
+        break;
+    default:
+        SAH_TRACEZ_ERROR(ME, "BUG: unexpected bridging discovery result %d", result);
+    /* fallthrough */
+    case BRIDGING_DISCOVERY_NOT_SUPPORTED:
+        gmap_eth_dev_bridgeport_new(&gmap_eth_dev.bridge_port, gmap_eth_dev.ctx_netdev);
+        gmap_eth_dev_bridge_collection_bridgeport_available(gmap_eth_dev.bridges, gmap_eth_dev.bridge_port);
+        break;
+    }
 }
 
 int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
@@ -182,8 +200,6 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     gmap_eth_dev.gmap_eth_dev_dm = dm;
     gmap_eth_dev.parser = parser;
 
-    gmap_eth_dev_bridgeport_new(&gmap_eth_dev.bridge_port, gmap_eth_dev.ctx_netdev);
-
     gmap_client_init(ctx_gmap);
     if(!netmodel_initialize()) {
         /* libnetmodel is only used within DHCP-based device discovery.
@@ -205,6 +221,8 @@ int gmap_eth_dev_init(amxd_dm_t* dm, amxo_parser_t* parser) {
     retval = amxp_sigmngr_deferred_call(NULL, gmap_eth_dev_deferred_wait, NULL, NULL);
     when_failed_trace(retval, leave, ERROR, "Failed to defer waiting for DHCPv4Server");
 
+    gmap_eth_dev_bridging_start_discovery(s_bridging_discovery_cb, 5000);
+
     retval = 0;
 
 leave:
@@ -212,9 +230,11 @@ leave:
 }
 
 void gmap_eth_dev_cleanup(void) {
+    gmap_eth_dev_bridging_cancel_discovery();
     gmap_eth_dev_bridge_collection_delete(&gmap_eth_dev.bridges);
     gmap_eth_dev_dhcp_pool_delete(&gmap_eth_dev.dhcp_pool);
     gmap_eth_dev_bridgeport_delete(&gmap_eth_dev.bridge_port);
+    gmap_eth_dev_bridging_clean();
     netmodel_cleanup();
     gmap_eth_dev.ctx_netdev = NULL;
     gmap_eth_dev.ctx_dhcp = NULL;

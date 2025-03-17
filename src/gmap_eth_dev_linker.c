@@ -61,7 +61,6 @@
 ****************************************************************************/
 
 #include "gmap_eth_dev_linker.h"
-#include "gmap_eth_dev_bridgetable.h"
 #include "gmap_eth_dev_includes.h"
 #include "gmap_eth_dev_util.h"
 #include <amxc/amxc.h>
@@ -79,6 +78,7 @@
 
 struct gmap_eth_dev_linker {
     gmap_query_t* query;
+    gmap_eth_dev_linker_get_macs_cb mac_getter;
 };
 
 static void s_try_link_in_gmap(const amxc_var_t* port, const char* device_key, const char* link_type) {
@@ -133,7 +133,7 @@ static void s_on_new_gmap_port(gmap_eth_dev_linker_t* linker, const char* port_g
     port_netdev_index = GET_UINT32(port_gmap_fields, "NetDevIndex");
     when_false_trace(port_netdev_index != 0, exit, ERROR, "Port %s has NetDevIndex == 0", port_gmap_key);
 
-    macs_for_port = gmap_eth_dev_bridgetable_macs_for_port(port_netdev_index);
+    macs_for_port = linker->mac_getter(port_netdev_index);
     amxc_htable_for_each(it, macs_for_port) {
         const char* dev_mac = amxc_htable_it_get_key(it);
         char* dev_key = gmap_devices_findByMac(dev_mac);
@@ -237,7 +237,8 @@ exit:
 }
 
 void gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker,
-                             const gmap_eth_dev_bridge_t* bridge) {
+                             const gmap_eth_dev_bridge_t* bridge,
+                             gmap_eth_dev_linker_get_macs_cb mac_getter) {
     int status = -1;
     const char* mac = NULL;
     amxc_string_t expression;
@@ -248,8 +249,11 @@ void gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker,
 
     when_null_trace(linker, exit, ERROR, "NULL");
     when_null_trace(bridge, exit, ERROR, "NULL");
+    when_null_trace(mac_getter, exit, ERROR, "NULL");
     *linker = (gmap_eth_dev_linker_t*) calloc(1, sizeof(gmap_eth_dev_linker_t));
     when_null_trace(*linker, exit, ERROR, "Out of mem");
+
+    (*linker)->mac_getter = mac_getter;
 
     mac = gmap_eth_dev_bridge_get_mac_address(bridge);
     when_str_empty_trace(mac, exit, ERROR, "NULL/Empty MAC. Linking will be unreliable.");

@@ -89,8 +89,11 @@ extern "C"
 
 typedef struct gmap_eth_dev_linker gmap_eth_dev_linker_t;
 
+typedef amxc_htable_t* (* gmap_eth_dev_linker_get_macs_cb)(uint32_t port_netdev_index);
+
 void PRIVATE gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker,
-                                     const gmap_eth_dev_bridge_t* bridge);
+                                     const gmap_eth_dev_bridge_t* bridge,
+                                     gmap_eth_dev_linker_get_macs_cb mac_getter);
 void PRIVATE gmap_eth_dev_linker_delete(gmap_eth_dev_linker_t** linker);
 
 /**
@@ -115,7 +118,6 @@ void PRIVATE gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker,
  */
 void PRIVATE gmap_eth_dev_linker_make_inactive(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key);
 
-const char* PRIVATE gmap_eth_dev_linker_link_type_for_port(const amxc_var_t* port);
 
 #ifdef __cplusplus
 }

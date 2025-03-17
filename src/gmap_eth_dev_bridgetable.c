@@ -362,7 +362,7 @@ void gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** bridgetable,
     (*bridgetable)->netdev_idx = netdev_index;
     amxc_htable_init(&(*bridgetable)->ports, 4);
 
-    gmap_eth_dev_linker_new(&(*bridgetable)->linker, bridge);
+    gmap_eth_dev_linker_new(&(*bridgetable)->linker, bridge, gmap_eth_dev_bridgetable_macs_for_port);
     gmap_eth_dev_bridgeport_subscribe(bridgeport,
                                       netdev_index,
                                       s_bridgeport_match_cb,

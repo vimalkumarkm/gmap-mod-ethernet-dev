@@ -95,6 +95,7 @@ static void s_bridge_delete_internal(gmap_eth_dev_bridge_t* bridge) {
 
     gmap_eth_dev_discoping_close_socket(bridge->discoping, bridge->netdev, bridge->address, bridge->mac);
     gmap_eth_dev_bridgetable_delete(&(bridge->bridgetable));
+    gmap_eth_dev_bridging_linker_delete(&(bridge->bridging_linker));
     gmap_eth_dev_neighbors_delete(&(bridge->neighbors));
     gmap_eth_dev_dhcp_reader_delete(&(bridge->dhcp));
     gmap_eth_dev_discoping_delete(&(bridge->discoping));
@@ -154,7 +155,21 @@ static gmap_eth_dev_bridge_t* s_bridge_create(gmap_eth_dev_bridge_collection_t* 
     gmap_eth_dev_discoping_open_socket(bridge->discoping, netdev_name, address, mac);
 
     gmap_eth_dev_neighbors_new(&(bridge->neighbors), bridge);
-    gmap_eth_dev_bridgetable_new(&(bridge->bridgetable), bridge, gmap_eth_dev_get_bridgeport());
+
+    switch(gmap_eth_dev_bridging_discovered()) {
+    case BRIDGING_DISCOVERY_UNKNOWN:
+        bridge->bridgetable = NULL;
+        bridge->bridging_linker = NULL;
+        break;
+    case BRIDGING_DISCOVERY_SUPPORTED:
+        bridge->bridgetable = NULL;
+        gmap_eth_dev_bridging_linker_new(&(bridge->bridging_linker), bridge);
+        break;
+    case BRIDGING_DISCOVERY_NOT_SUPPORTED:
+        bridge->bridging_linker = NULL;
+        gmap_eth_dev_bridgetable_new(&(bridge->bridgetable), bridge, gmap_eth_dev_get_bridgeport());
+        break;
+    }
 
     SAH_TRACEZ_INFO(ME, "Created %zuth bridge %s for device %s with MAC %s on protocol %d with address %s",
                     amxc_htable_size(&collection->bridges), key, bridge->netdev, bridge->mac, bridge->proto_family, bridge->address);
@@ -175,6 +190,20 @@ static void s_bridge_on_dhcpserver(gmap_eth_dev_bridge_t* bridge,
        (dhcp != NULL) &&
        (pool != NULL)) {
         gmap_eth_dev_dhcp_reader_new(&(bridge->dhcp), bridge, pool);
+    }
+}
+
+static void s_bridge_on_bridgeport(gmap_eth_dev_bridge_t* bridge,
+                                   gmap_eth_dev_bridgeport_t* bridgeport) {
+    if((bridge != NULL) &&
+       (bridgeport != NULL)) {
+        gmap_eth_dev_bridgetable_new(&(bridge->bridgetable), bridge, bridgeport);
+    }
+}
+
+static void s_bridge_on_bridging(gmap_eth_dev_bridge_t* bridge) {
+    if(bridge != NULL) {
+        gmap_eth_dev_bridging_linker_new(&(bridge->bridging_linker), bridge);
     }
 }
 
@@ -370,6 +399,33 @@ void PRIVATE gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_br
 exit:
     return;
 }
+
+void PRIVATE gmap_eth_dev_bridge_collection_bridgeport_available(gmap_eth_dev_bridge_collection_t* collection,
+                                                                 gmap_eth_dev_bridgeport_t* bridgeport) {
+    when_null(collection, exit);
+    when_null(bridgeport, exit);
+
+    amxc_htable_for_each(it, &collection->bridges) {
+        gmap_eth_dev_bridge_t* bridge = amxc_htable_it_get_data(it, gmap_eth_dev_bridge_t, it);
+        s_bridge_on_bridgeport(bridge, bridgeport);
+    }
+
+exit:
+    return;
+}
+
+void PRIVATE gmap_eth_dev_bridge_collection_bridging_available(gmap_eth_dev_bridge_collection_t* collection) {
+    when_null(collection, exit);
+
+    amxc_htable_for_each(it, &collection->bridges) {
+        gmap_eth_dev_bridge_t* bridge = amxc_htable_it_get_data(it, gmap_eth_dev_bridge_t, it);
+        s_bridge_on_bridging(bridge);
+    }
+
+exit:
+    return;
+}
+
 
 
 const char* PRIVATE gmap_eth_dev_bridge_get_key(const gmap_eth_dev_bridge_t* bridge) {
