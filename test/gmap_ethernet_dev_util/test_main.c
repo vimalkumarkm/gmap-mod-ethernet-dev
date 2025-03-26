@@ -71,21 +71,26 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path__null_left_part, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path__null_right_part, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_split_path__null_parts, NULL, NULL),
+        cmocka_unit_test(test_gmap_eth_dev_util_split_path),
+        cmocka_unit_test(test_gmap_eth_dev_util_split_path__null_left_part),
+        cmocka_unit_test(test_gmap_eth_dev_util_split_path__null_right_part),
+        cmocka_unit_test(test_gmap_eth_dev_util_split_path__null_parts),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__normal, test_setup, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__notFound, test_setup, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get, test_setup, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find, test_setup, test_teardown_query),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_str_starts_with, NULL, NULL),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_get_gmap_device_fields__error_in_args, test_setup, test_teardown_query),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_netdev_idx_for_name, test_setup, test_teardown_query),
+        cmocka_unit_test(test_gmap_eth_dev_util_str_to_upper),
+        cmocka_unit_test(test_gmap_eth_dev_util_str_starts_with),
+        cmocka_unit_test(test_gmap_eth_dev_util_parse_index),
+        cmocka_unit_test(test_gmap_eth_dev_util_taglist_contains_tag),
 
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__all_fail, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__immediate_success, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__intermediate_success, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__success_in_last_possible_attempt, NULL, NULL),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_util_who_has_with_retries__invalid_argument, NULL, NULL),
+        cmocka_unit_test(test_gmap_eth_dev_util_who_has_with_retries__all_fail),
+        cmocka_unit_test(test_gmap_eth_dev_util_who_has_with_retries__immediate_success),
+        cmocka_unit_test(test_gmap_eth_dev_util_who_has_with_retries__intermediate_success),
+        cmocka_unit_test(test_gmap_eth_dev_util_who_has_with_retries__success_in_last_possible_attempt),
+        cmocka_unit_test(test_gmap_eth_dev_util_who_has_with_retries__invalid_argument),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);

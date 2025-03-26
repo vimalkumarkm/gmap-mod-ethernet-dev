@@ -67,6 +67,8 @@
 #include <unistd.h> // needed for cmocka
 #include <cmocka.h>
 
+#include <amxut/amxut_bus.h>
+
 #include "gmap_eth_dev_entrypoint.h"
 #include "gmap_eth_dev.h"
 
@@ -88,29 +90,30 @@ void test_gmap_eth_dev__start_stop(void** state) {
 
     // GIVEN an environment with ambiorix etc.
     test_setup_without_component_init(state);
-    bus_ctx = get_dummy_bus_ctx();
+    bus_ctx = amxut_bus_ctx();
     assert_ptr_not_equal(bus_ctx, NULL);
-    dm = get_dummy_dm();
-    parser = get_dummy_parser();
+    dm = amxut_bus_dm();
+    parser = amxut_bus_parser();
 
     // WHEN starting the component
     expect_any_always(__wrap_amxb_be_who_has, object_path);
-    will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
+    will_return_always(__wrap_amxb_be_who_has, amxut_bus_ctx());
     expect_any(__wrap_gmap_query_open_ext_2, expression);
     will_return(__wrap_gmap_query_open_ext_2, &eth_dev_bridge_query);
     expect_function_call(__wrap_netmodel_initialize);
     expect_string(__wrap_amxb_wait_for_object, object_path, "DHCPv4Server.");
+    expect_string(__wrap_amxb_wait_for_object, object_path, "Bridging.");
 
-    assert_int_equal(0, _gmap_eth_dev_main(AMXO_START, get_dummy_dm(), get_dummy_parser()));
+    assert_int_equal(0, _gmap_eth_dev_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()));
 
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // THEN globals that we unfortunately are still stuck with are correct
     assert_ptr_equal(gmap_eth_dev_get_ctx_netdev(), bus_ctx);
     assert_ptr_equal(gmap_eth_dev_get_ctx_dhcp(), NULL);
 
     expect_function_call(__wrap_gmap_eth_dev_bridge_collection_dhcpserver_available);
-    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
+    amxp_sigmngr_trigger_signal(NULL, "wait:DHCPv4Server.", NULL);
     assert_ptr_equal(gmap_eth_dev_get_ctx_dhcp(), bus_ctx);
 
     expect_any(__wrap_gmap_query_close, query);
