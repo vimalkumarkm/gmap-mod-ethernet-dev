@@ -76,6 +76,8 @@
 #include "amxd/amxd_object.h"
 #include <string.h>
 #include <amxd/amxd_transaction.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
 #include <arpa/inet.h>
 #include <gmap/extensions/ip/gmap_ext_ipaddress.h>
 
@@ -130,29 +132,30 @@ static void s_create_bridge_and_discoping(
     assert_null(*bridges);
     assert_non_null(query_macip);
 
-    gmap_client_init(get_dummy_bus_ctx());
+    gmap_client_init(amxut_bus_ctx());
 
     *gmap_bridge = s_retval_of_gmap_get("bridge1", "bridge_netdevname", 1, "0b:07:01:0d:09:03");
 
     expect_string(__wrap_gmap_query_open_ext_2, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
     will_return(__wrap_gmap_query_open_ext_2, query_macip);
     will_return(__wrap_discoping_new, mock_ext_discoping);
+    will_return(__wrap_gmap_eth_dev_bridging_discovered, BRIDGING_DISCOVERY_NOT_SUPPORTED);
     will_return(__wrap_gmap_eth_dev_bridgetable_new, NULL);
     if(gmap_eth_dev_get_ctx_dhcp() != NULL) {
         will_return(__wrap_gmap_eth_dev_dhcp_reader_new, NULL);
     }
     will_return(__wrap_gmap_eth_dev_neighbors_new, NULL);
-    gmap_eth_dev_bridge_collection_new(bridges, get_dummy_parser());
+    gmap_eth_dev_bridge_collection_new(bridges, amxut_bus_parser());
     assert_non_null(*bridges);
 
-    test_util_parse_odl("../common/dummy-gmap.odl");
-    test_util_parse_odl("../common/gmap-mockdata-bridge.odl");
-    test_util_parse_odl("../common/gmap-mockdata-bridge-mac.odl");
-    test_util_parse_odl(ip_odl);
-    test_util_handle_events();
+    amxut_dm_load_odl("../common/dummy-gmap.odl");
+    amxut_dm_load_odl("../common/gmap-mockdata-bridge.odl");
+    amxut_dm_load_odl("../common/gmap-mockdata-bridge-mac.odl");
+    amxut_dm_load_odl(ip_odl);
+    amxut_bus_handle_events();
 
     s_set_ip_data(query_macip, "0b:07:01:0d:09:03", gmap_query_expression_start_matching);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     mock_discoping_assert(mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", ip);
 }

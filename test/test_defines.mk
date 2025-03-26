@@ -11,7 +11,7 @@ SOURCES = $(wildcard $(SRCDIR)/*.c)
 SOURCES += $(wildcard $(MOCK_SRCDIR)/*.c)
 
 CFLAGS += -Werror -Wall -Wextra -Wno-attributes\
-          --std=gnu99 -g3 -Wmissing-declarations \
+          --std=gnu11 -g3 -Wmissing-declarations \
 		  $(addprefix -I ,$(INCDIR)) -I$(OBJDIR)/.. \
 		  -fkeep-inline-functions -fkeep-static-functions \
 		  -Wno-format-nonliteral \
@@ -21,7 +21,8 @@ LDFLAGS += -fkeep-inline-functions -fkeep-static-functions \
 		   $(shell pkg-config --libs cmocka) \
 		   -lamxc -lamxj -lamxp -lamxd -lamxo -lamxb \
 		   -lgmap-client -lsahtrace -ldhcpoptions -ldiscoping -lgmap-ext \
-		   -ldl -lpthread
+		   -ldl -lpthread \
+		   -lamxut
 
 WRAP_FUNC=-Wl,--wrap=
 

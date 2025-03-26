@@ -74,6 +74,8 @@ extern "C" {
 #include <setjmp.h>
 #include <cmocka.h>
 
+#include "gmap_eth_dev_bridging.h"
+
 /**
  * Transparent type.
  */
@@ -238,14 +240,26 @@ void mock_gmap_ip_device_get_addresses(const char* key, const char* gmap_address
 amxc_var_t* __wrap_gmap_config_get(const char* module, const char* option);
 
 
+typedef struct gmap_eth_dev_bridgeport gmap_eth_dev_bridgeport_t;
 typedef struct gmap_eth_dev_bridgetable gmap_eth_dev_bridgetable_t;
+typedef struct gmap_eth_dev_bridging_linker gmap_eth_dev_bridging_linker_t;
 typedef struct gmap_eth_dev_dhcp_reader gmap_eth_dev_dhcp_reader_t;
 typedef struct gmap_eth_dev_neighbors gmap_eth_dev_neighbors_t;
 typedef struct gmap_eth_dev_bridge gmap_eth_dev_bridge_t;
+typedef struct gmap_eth_dev_linker gmap_eth_dev_linker_t;
 
-void __wrap_gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** instance, const gmap_eth_dev_bridge_t* bridge);
-void __wrap_gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** instance, const gmap_eth_dev_bridge_t* bridge);
-void __wrap_gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** instance, const gmap_eth_dev_bridge_t* bridge);
+gmap_eth_dev_bridging_discovery_result_t __wrap_gmap_eth_dev_bridging_discovered(void);
+void __wrap_gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** instance,
+                                         const gmap_eth_dev_bridge_t* bridge,
+                                         gmap_eth_dev_bridgeport_t* bridgeport);
+void __wrap_gmap_eth_dev_bridging_linker_new(gmap_eth_dev_bridging_linker_t** instance,
+                                             const gmap_eth_dev_bridge_t* bridge);
+void __wrap_gmap_eth_dev_bridging_start_discovery(gmap_eth_dev_bridging_discovery_cb cb,
+                                                  uint32_t timeout_ms);
+void __wrap_gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** instance,
+                                         const gmap_eth_dev_bridge_t* bridge);
+void __wrap_gmap_eth_dev_neighbors_new(gmap_eth_dev_neighbors_t** instance,
+                                       const gmap_eth_dev_bridge_t* bridge);
 
 #ifdef __cplusplus
 }

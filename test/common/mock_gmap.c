@@ -135,7 +135,11 @@ static bool s_check_create_device_args(mock_gmap_devices_create_mockdata_t* mock
     if(target_exists) {
         *target_exists = mockdata->will_return_already_exists;
     }
-    *target_key = strdup(mockdata->will_return_key);
+    if(mockdata->will_return_key == NULL) {
+        *target_key = NULL;
+    } else {
+        *target_key = strdup(mockdata->will_return_key);
+    }
     if(mockdata->expected_value_string1 != NULL) {
         const char* actual_value = GET_CHAR(values, mockdata->expected_key1);
         assert_non_null(actual_value);
@@ -503,14 +507,45 @@ amxc_var_t* __wrap_gmap_config_get(const char* module, const char* option) {
     return NULL;
 }
 
-void __wrap_gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** instance, const gmap_eth_dev_bridge_t* bridge) {
+gmap_eth_dev_bridging_discovery_result_t __wrap_gmap_eth_dev_bridging_discovered(void) {
+    return (gmap_eth_dev_bridging_discovery_result_t) mock();
+}
+
+void __wrap_gmap_eth_dev_bridgetable_new(gmap_eth_dev_bridgetable_t** instance,
+                                         const gmap_eth_dev_bridge_t* bridge,
+                                         UNUSED gmap_eth_dev_bridgeport_t* bridgeport) {
     assert_non_null(instance);
     assert_non_null(bridge);
     assert_null(*instance);
     *instance = (void*) mock();
 }
 
-void __wrap_gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** instance, const gmap_eth_dev_bridge_t* bridge) {
+void __wrap_gmap_eth_dev_bridging_linker_new(gmap_eth_dev_bridging_linker_t** instance,
+                                             const gmap_eth_dev_bridge_t* bridge) {
+    assert_non_null(instance);
+    assert_non_null(bridge);
+    assert_null(*instance);
+    *instance = (void*) mock();
+}
+
+static void s_deferred_bridging_start_discovery(UNUSED const amxc_var_t* const data,
+                                                UNUSED void* const priv) {
+    amxb_wait_for_object("Bridging.");
+}
+
+
+void __wrap_gmap_eth_dev_bridging_start_discovery(gmap_eth_dev_bridging_discovery_cb cb,
+                                                  uint32_t timeout_ms) {
+    assert_non_null(cb);
+    assert_int_not_equal(timeout_ms, 0);
+
+    /* Bridging defers its amxb_wait_for_object call so as not to confuse the
+     * existing wait_for generation handling the odl imports. */
+    amxp_sigmngr_deferred_call(NULL, s_deferred_bridging_start_discovery, NULL, NULL);
+}
+
+void __wrap_gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** instance,
+                                         const gmap_eth_dev_bridge_t* bridge) {
     assert_non_null(instance);
     assert_non_null(bridge);
     assert_null(*instance);

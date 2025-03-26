@@ -70,6 +70,7 @@
 #include <cmocka.h>
 #include "gmap_eth_dev_bridge.h"
 #include "gmap_eth_dev_bridge_priv.h"
+#include "gmap_eth_dev_bridging.h"
 #include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev_dhcp_reader.h"
 #include "gmap_eth_dev_neighbors.h"
@@ -90,11 +91,9 @@ typedef struct {
     const char* value3string;
 } test_util_simple_fields_t;
 
-void test_util_handle_events();
 amxc_var_t* test_util_read_json_from_file(const char* fname);
 amxc_var_t* test_util_create_port(const char* port_key, const char* bssid, const char* layer1interface);
 void test_util_expect_search_port(const char* port_name, amxc_var_t* port);
-void test_util_parse_odl(const char* odl_file_name);
 
 /**
  * Checks if value in @ref amxc_var_t is as expected in a @ref expect_check
@@ -129,6 +128,9 @@ int test_util_has_expected_dhcpv4client(LargestIntegralType fun_arg_untyped,
 gmap_eth_dev_discoping_t* test_util_new_discoping_ext(mock_discoping_t* mock_ext_discoping, bool has_mac);
 
 gmap_eth_dev_discoping_t* test_util_new_discoping(void);
+
+amxb_bus_ctx_t* __wrap_amxb_be_who_has(const char* object_path);
+int __wrap_amxb_wait_for_object(const char* object_path);
 
 #ifdef __cplusplus
 }

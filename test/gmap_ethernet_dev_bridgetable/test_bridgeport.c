@@ -75,6 +75,8 @@
 #include <amxp/amxp.h> // needed for <amxd/amxd_object.h>
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
 #include <malloc.h>
 
 #include "../common/test-setup.h"
@@ -84,8 +86,8 @@
 int test_gmap_eth_dev_bridgeport_setup(UNUSED void** state) {
     int result = test_setup_without_component_init(state);
     if(result == 0) {
-        test_util_parse_odl("netdev-dm.odl");
-        test_util_handle_events();
+        amxut_dm_load_odl("netdev-dm.odl");
+        amxut_bus_handle_events();
     }
     return result;
 }
@@ -107,7 +109,7 @@ static uint32_t s_create_port(const char* kind, uint32_t master) {
     amxc_var_add_key(cstring_t, &params, "Kind", kind);
     amxc_var_add_key(uint32_t, &params, "Master", master);
 
-    status = amxb_add(get_dummy_bus_ctx(), "NetDev.Link.", 0, NULL, &params, &ret, 5);
+    status = amxb_add(amxut_bus_ctx(), "NetDev.Link.", 0, NULL, &params, &ret, 5);
     assert_int_equal(status, amxd_status_ok);
 
     index = GET_UINT32(GETI_ARG(&ret, 0), "index");
@@ -130,14 +132,14 @@ static void s_mod_port(uint32_t index, const char* kind, uint32_t master) {
     amxd_trans_set_value(cstring_t, &trans, "Kind", kind);
     amxd_trans_set_value(uint32_t, &trans, "Master", master);
 
-    status = amxd_trans_apply(&trans, get_dummy_dm());
+    status = amxd_trans_apply(&trans, amxut_bus_dm());
     assert_int_equal(status, amxd_status_ok);
 
     amxd_trans_clean(&trans);
 }
 
 static void s_del_port(uint32_t index) {
-    amxb_del(get_dummy_bus_ctx(), "NetDev.Link.", index, NULL, NULL, 5);
+    amxb_del(amxut_bus_ctx(), "NetDev.Link.", index, NULL, NULL, 5);
 }
 
 static void s_port_cb_t(gmap_eth_dev_bridgeport_t* port,
@@ -156,7 +158,7 @@ void test_gmap_eth_dev_bridgeport_added_matching(UNUSED void** state) {
     gmap_eth_dev_bridgeport_t* port = NULL;
 
     // GIVEN a netdev bridge_port reader
-    gmap_eth_dev_bridgeport_new(&port, get_dummy_bus_ctx());
+    gmap_eth_dev_bridgeport_new(&port, amxut_bus_ctx());
     assert_non_null(port);
 
     // WHEN subscribed for a specific port
@@ -171,13 +173,13 @@ void test_gmap_eth_dev_bridgeport_added_matching(UNUSED void** state) {
     expect_value(s_port_cb_t, master, 1);
     expect_value(s_port_cb_t, matching, true);
     expect_value(s_port_cb_t, priv, (void*) (uintptr_t) 1);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // WHEN another port is added
     s_create_port("bridge_port", 2);
 
     // THEN the callback is not called
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     gmap_eth_dev_bridgeport_delete(&port);
     assert_null(port);
@@ -188,7 +190,7 @@ void test_gmap_eth_dev_bridgeport_removed_matching(UNUSED void** state) {
     uint32_t index = 0;
 
     // GIVEN a netdev bridge_port reader
-    gmap_eth_dev_bridgeport_new(&port, get_dummy_bus_ctx());
+    gmap_eth_dev_bridgeport_new(&port, amxut_bus_ctx());
     assert_non_null(port);
 
     // WHEN subscribed for a specific port
@@ -203,7 +205,7 @@ void test_gmap_eth_dev_bridgeport_removed_matching(UNUSED void** state) {
     expect_value(s_port_cb_t, master, 1);
     expect_value(s_port_cb_t, matching, true);
     expect_value(s_port_cb_t, priv, (void*) (uintptr_t) 1);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // WHEN that port is removed
     s_del_port(index);
@@ -214,7 +216,7 @@ void test_gmap_eth_dev_bridgeport_removed_matching(UNUSED void** state) {
     expect_value(s_port_cb_t, master, 1);
     expect_value(s_port_cb_t, matching, false);
     expect_value(s_port_cb_t, priv, (void*) (uintptr_t) 1);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     gmap_eth_dev_bridgeport_delete(&port);
     assert_null(port);
@@ -225,7 +227,7 @@ void test_gmap_eth_dev_bridgeport_changed_matching(UNUSED void** state) {
     uint32_t index = 0;
 
     // GIVEN a netdev bridge_port reader
-    gmap_eth_dev_bridgeport_new(&port, get_dummy_bus_ctx());
+    gmap_eth_dev_bridgeport_new(&port, amxut_bus_ctx());
     assert_non_null(port);
 
     // WHEN subscribed for two specific ports
@@ -237,7 +239,7 @@ void test_gmap_eth_dev_bridgeport_changed_matching(UNUSED void** state) {
     assert_int_not_equal(index, 0);
 
     // THEN the callback is not called
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     //WHEN the port is changed
     s_mod_port(index, "bridge_port", 1);
@@ -248,7 +250,7 @@ void test_gmap_eth_dev_bridgeport_changed_matching(UNUSED void** state) {
     expect_value(s_port_cb_t, master, 1);
     expect_value(s_port_cb_t, matching, true);
     expect_value(s_port_cb_t, priv, (void*) (uintptr_t) 1);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     //WHEN the port is changed again
     s_mod_port(index, "bridge_port", 2);
@@ -265,7 +267,7 @@ void test_gmap_eth_dev_bridgeport_changed_matching(UNUSED void** state) {
     expect_value(s_port_cb_t, master, 2);
     expect_value(s_port_cb_t, matching, true);
     expect_value(s_port_cb_t, priv, (void*) (uintptr_t) 2);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     gmap_eth_dev_bridgeport_delete(&port);
     assert_null(port);
@@ -276,15 +278,15 @@ void test_gmap_eth_dev_bridgeport_initial_matching(UNUSED void** state) {
 
     // GIVEN a existing port
     s_create_port("bridge_port", 1);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // WHEN the port listener is created
-    gmap_eth_dev_bridgeport_new(&port, get_dummy_bus_ctx());
+    gmap_eth_dev_bridgeport_new(&port, amxut_bus_ctx());
     assert_non_null(port);
 
     // AND another port is added
     s_create_port("bridge_port", 2);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // THEN callbacks are called when their subscriptions are added
     expect_value(s_port_cb_t, port, port);

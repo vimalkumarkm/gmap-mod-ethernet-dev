@@ -124,6 +124,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__unset_normal_via_NULL, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__unset_normal_via_empty, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__unset_with_no_device, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__bad_param, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath__scenario, test_setup_full, test_teardown_full),
 
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_added_matching, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),

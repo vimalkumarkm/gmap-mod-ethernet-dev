@@ -1,6 +1,6 @@
 variables:
   BUILD_DEPS: libamxc libamxd libamxb libamxo libmnl-dev libgmap-client sah-lib-sahtrace-dev libdhcpoptions libgmap-ext libdiscoping libnetmodel
-  TEST_DEPS: libamxj libyajl-dev
+  TEST_DEPS: libamxj libyajl-dev libamxut amxb-dummy
   BUILD_TARGET: gmap-mod-ethernet-dev
   PC_DOC_GEN: "off"
 

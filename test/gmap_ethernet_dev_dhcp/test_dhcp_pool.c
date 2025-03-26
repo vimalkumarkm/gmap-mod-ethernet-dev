@@ -76,6 +76,8 @@
 #include <amxp/amxp.h> // needed for <amxd/amxd_object.h>
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
 #include <malloc.h>
 
 #include "../common/test-setup.h"
@@ -88,8 +90,8 @@
 int test_gmap_eth_dev_dhcp_pool_setup(UNUSED void** state) {
     int result = test_setup_without_component_init(state);
     if(result == 0) {
-        test_util_parse_odl("dhcpv4-dm.odl");
-        test_util_handle_events();
+        amxut_dm_load_odl("dhcpv4-dm.odl");
+        amxut_bus_handle_events();
     }
     return result;
 }
@@ -110,7 +112,7 @@ static uint32_t s_create_pool(const char* iface) {
     amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &params, "Interface", iface);
 
-    status = amxb_add(get_dummy_bus_ctx(), "DHCPv4Server.Pool.", 0, NULL, &params, &ret, 5);
+    status = amxb_add(amxut_bus_ctx(), "DHCPv4Server.Pool.", 0, NULL, &params, &ret, 5);
     assert_int_equal(status, amxd_status_ok);
 
     index = GET_UINT32(GETI_ARG(&ret, 0), "index");
@@ -132,7 +134,7 @@ static void s_mod_pool(uint32_t index, const char* iface) {
     amxd_trans_select_pathf(&trans, "DHCPv4Server.Pool.%d.", index);
     amxd_trans_set_value(cstring_t, &trans, "Interface", iface);
 
-    status = amxd_trans_apply(&trans, get_dummy_dm());
+    status = amxd_trans_apply(&trans, amxut_bus_dm());
     assert_int_equal(status, amxd_status_ok);
 
     amxd_trans_clean(&trans);
@@ -154,14 +156,14 @@ void test_gmap_eth_dev_dhcp_pool_added_matching(UNUSED void** state) {
     gmap_eth_dev_dhcp_pool_t* pool = NULL;
 
     // GIVEN a dhcp pool
-    gmap_eth_dev_dhcp_pool_new(&pool, get_dummy_bus_ctx());
+    gmap_eth_dev_dhcp_pool_new(&pool, amxut_bus_ctx());
     assert_non_null(pool);
 
     // WHEN subscribed for a specific interface
     gmap_eth_dev_dhcp_pool_subscribe(pool, "Device.IP.Interface.1.", s_pool_cb_t, (void*) (uintptr_t) 1);
 
     // AND that interface is added
-    test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    amxut_dm_load_odl("dhcpv4-mockdata-pool-1.odl");
 
     // THEN the callback is called
     expect_value(s_pool_cb_t, pool, pool);
@@ -169,19 +171,19 @@ void test_gmap_eth_dev_dhcp_pool_added_matching(UNUSED void** state) {
     expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // WHEN another interface is added
-    test_util_parse_odl("dhcpv4-mockdata-pool-2.odl");
+    amxut_dm_load_odl("dhcpv4-mockdata-pool-2.odl");
 
     // THEN the callback is not called
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // WHEN data is changed within the pool
-    test_util_parse_odl("dhcpv4-mockdata-normal.odl");
+    amxut_dm_load_odl("dhcpv4-mockdata-normal.odl");
 
     // THEN the callback is not called again
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     gmap_eth_dev_dhcp_pool_delete(&pool);
     assert_null(pool);
@@ -191,14 +193,14 @@ void test_gmap_eth_dev_dhcp_pool_removed_matching(UNUSED void** state) {
     gmap_eth_dev_dhcp_pool_t* pool = NULL;
 
     // GIVEN a dhcp pool
-    gmap_eth_dev_dhcp_pool_new(&pool, get_dummy_bus_ctx());
+    gmap_eth_dev_dhcp_pool_new(&pool, amxut_bus_ctx());
     assert_non_null(pool);
 
     // WHEN subscribed for a specific interface
     gmap_eth_dev_dhcp_pool_subscribe(pool, "Device.IP.Interface.1.", s_pool_cb_t, (void*) (uintptr_t) 1);
 
     // AND that interface is added
-    test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
+    amxut_dm_load_odl("dhcpv4-mockdata-pool-1.odl");
 
     // THEN the callback is called
     expect_value(s_pool_cb_t, pool, pool);
@@ -206,10 +208,10 @@ void test_gmap_eth_dev_dhcp_pool_removed_matching(UNUSED void** state) {
     expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // WHEN that interface is removed
-    amxb_del(get_dummy_bus_ctx(), "DHCPv4Server.Pool.", 1, NULL, NULL, 5);
+    amxb_del(amxut_bus_ctx(), "DHCPv4Server.Pool.", 1, NULL, NULL, 5);
 
     // THEN the callback is called
     expect_value(s_pool_cb_t, pool, pool);
@@ -217,7 +219,7 @@ void test_gmap_eth_dev_dhcp_pool_removed_matching(UNUSED void** state) {
     expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
     expect_value(s_pool_cb_t, matching, false);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     gmap_eth_dev_dhcp_pool_delete(&pool);
     assert_null(pool);
@@ -228,7 +230,7 @@ void test_gmap_eth_dev_dhcp_pool_changed_matching(UNUSED void** state) {
     uint32_t index = 0;
 
     // GIVEN a dhcp pool
-    gmap_eth_dev_dhcp_pool_new(&pool, get_dummy_bus_ctx());
+    gmap_eth_dev_dhcp_pool_new(&pool, amxut_bus_ctx());
     assert_non_null(pool);
 
     // WHEN subscribed for two specific interfaces
@@ -240,7 +242,7 @@ void test_gmap_eth_dev_dhcp_pool_changed_matching(UNUSED void** state) {
     assert_int_not_equal(index, 0);
 
     // THEN the callback is not called
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     //WHEN the interface is changed
     s_mod_pool(index, "Device.IP.Interface.1.");
@@ -251,7 +253,7 @@ void test_gmap_eth_dev_dhcp_pool_changed_matching(UNUSED void** state) {
     expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     //WHEN the interface is changed again
     s_mod_pool(index, "Device.IP.Interface.2.");
@@ -268,7 +270,7 @@ void test_gmap_eth_dev_dhcp_pool_changed_matching(UNUSED void** state) {
     expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2.");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 2);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     gmap_eth_dev_dhcp_pool_delete(&pool);
     assert_null(pool);
@@ -278,16 +280,16 @@ void test_gmap_eth_dev_dhcp_pool_initial_matching(UNUSED void** state) {
     gmap_eth_dev_dhcp_pool_t* pool = NULL;
 
     // GIVEN a existing pool
-    test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("dhcpv4-mockdata-pool-1.odl");
+    amxut_bus_handle_events();
 
     // WHEN the pool listener is created
-    gmap_eth_dev_dhcp_pool_new(&pool, get_dummy_bus_ctx());
+    gmap_eth_dev_dhcp_pool_new(&pool, amxut_bus_ctx());
     assert_non_null(pool);
 
     // AND another pool is added
-    test_util_parse_odl("dhcpv4-mockdata-pool-2.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("dhcpv4-mockdata-pool-2.odl");
+    amxut_bus_handle_events();
 
     // THEN callbacks are called when their subscriptions are added
     expect_value(s_pool_cb_t, pool, pool);

@@ -73,6 +73,7 @@ void test_gmap_eth_dev_dhcp_clientpath_set__device_creation_failed(void** state)
 void test_gmap_eth_dev_dhcp_clientpath_set__unset_normal_via_NULL(void** state);
 void test_gmap_eth_dev_dhcp_clientpath_set__unset_normal_via_empty(void** state);
 void test_gmap_eth_dev_dhcp_clientpath_set__unset_with_no_device(void** state);
+void test_gmap_eth_dev_dhcp_clientpath_set__bad_param(void** state);
 void test_gmap_eth_dev_dhcp_clientpath__scenario(void** state);
 
 #ifdef __cplusplus

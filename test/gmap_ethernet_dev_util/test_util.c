@@ -73,6 +73,7 @@
 #include "amxd/amxd_object_event.h"
 #include "amxo/amxo.h"
 #include "amxd/amxd_object.h"
+#include "amxut/amxut_dm.h"
 #include <string.h>
 
 #include "../common/test-setup.h"
@@ -147,12 +148,14 @@ void test_gmap_eth_dev_util_split_path__null_parts(UNUSED void** state) {
     // WHEN asking neither the left part nor the right
     bool actual_splittable = gmap_eth_dev_util_split_path(NULL, NULL, "abc.def.uvw.xyz", 2);
     bool actual_splittable1 = gmap_eth_dev_util_split_path(NULL, NULL, NULL, 2);
-    bool actual_splittable2 = gmap_eth_dev_util_split_path(NULL, NULL, "abc.def.uvw.xyz", 5);
+    bool actual_splittable2 = gmap_eth_dev_util_split_path(NULL, NULL, "", 2);
+    bool actual_splittable3 = gmap_eth_dev_util_split_path(NULL, NULL, "abc.def.uvw.xyz", 5);
 
     // THEN we get correct reply if it is splittable
     assert_true(actual_splittable);
     assert_false(actual_splittable1);
     assert_false(actual_splittable2);
+    assert_false(actual_splittable3);
 }
 
 
@@ -237,6 +240,41 @@ void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get(UNUSED void** s
     assert_null(port_fields_output);
 }
 
+void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_args(UNUSED void** state) {
+    assert_null(gmap_eth_dev_util_get_gmap_device_fields(0));
+}
+
+
+void test_gmap_eth_dev_util_netdev_idx_for_name(UNUSED void** state) {
+    amxut_dm_load_odl("../common/dummy-netdev.odl");
+    amxut_dm_load_odl("../common/data/netdev-eth2.odl");
+
+    assert_int_equal(gmap_eth_dev_util_netdev_idx_for_name("eth2"), 2);
+    assert_int_equal(gmap_eth_dev_util_netdev_idx_for_name("doesn't exist"), 0);
+    assert_int_equal(gmap_eth_dev_util_netdev_idx_for_name(""), 0);
+    assert_int_equal(gmap_eth_dev_util_netdev_idx_for_name(NULL), 0);
+}
+
+static void _s_test_to_upper(const char* input, const char* expected,
+                             const char* file, int line) {
+    char* dup = strdup(input);
+    assert_non_null(dup);
+    gmap_eth_dev_util_str_to_upper(dup);
+    _assert_string_equal(expected, dup, file, line);
+    free(dup);
+}
+
+#define s_test_to_upper(input, expected) _s_test_to_upper(input, expected, __FILE__, __LINE__)
+
+void test_gmap_eth_dev_util_str_to_upper(UNUSED void** state) {
+    s_test_to_upper("test", "TEST");
+    s_test_to_upper("tEsT2", "TEST2");
+    s_test_to_upper("SHOUTY_CASE!!", "SHOUTY_CASE!!");
+    s_test_to_upper("", "");
+
+    gmap_eth_dev_util_str_to_upper(NULL);
+}
+
 void test_gmap_eth_dev_util_str_starts_with(UNUSED void** state) {
     assert_true(gmap_eth_dev_util_str_starts_with("abcdefg", "abc"));
     assert_true(gmap_eth_dev_util_str_starts_with("abcdefg", ""));
@@ -249,6 +287,61 @@ void test_gmap_eth_dev_util_str_starts_with(UNUSED void** state) {
     assert_false(gmap_eth_dev_util_str_starts_with(NULL, "abc"));
 }
 
+static void _s_test_parse_index(const char* start, size_t length, uint32_t expected,
+                                const char* file, int line) {
+    uint32_t actual = gmap_eth_dev_util_parse_index(start, start + length);
+    _assert_int_equal(expected, actual, file, line);
+}
+
+#define s_test_parse_index(start, length, expected) _s_test_parse_index(start, length, expected, __FILE__, __LINE__)
+
+void test_gmap_eth_dev_util_parse_index(UNUSED void** state) {
+    // Normal cases:
+    s_test_parse_index("12", 2, 12u);
+    s_test_parse_index("243.test", 3, 243u);
+    s_test_parse_index("819647test", 6, 819647u);
+
+    // Case valid string input that doesn't contain an index
+    s_test_parse_index("21tests.index", 7, 0u);
+    s_test_parse_index("tests.index", 5, 0u);
+
+    // Case programming errors
+    s_test_parse_index("1", 5, 0u);
+    assert_int_equal(gmap_eth_dev_util_parse_index("test", NULL), 0u);
+    assert_int_equal(gmap_eth_dev_util_parse_index(NULL, "test"), 0u);
+    assert_int_equal(gmap_eth_dev_util_parse_index(NULL, NULL), 0u);
+    assert_int_equal(gmap_eth_dev_util_parse_index("21", "Different string"), 0u);
+}
+
+void test_gmap_eth_dev_util_taglist_contains_tag(UNUSED void** state) {
+    // Normal cases:
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth interface", "eth"));
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi interface", "wifi"));
+
+    // Case: no other tags
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("eth", "eth"));
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("wifi", "wifi"));
+
+    // Case: no tags
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("", "eth"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag(NULL, "eth"));
+
+    // Case: tag substring of other tag
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth_wifi interface", "eth"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth_wifi interface", "wifi"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth interface", "eth"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth interface", "wifi"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi wifi wifi_eth eth_wifi ", "eth"));
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi wifi wifi_eth eth_wifi ", "wifi"));
+    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi eth wifi_eth eth_wifi", "eth"));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi eth wifi_eth eth_wifi", "wifi"));
+
+    // Case: bad parameters
+    assert_false(gmap_eth_dev_util_taglist_contains_tag(NULL, NULL));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag(NULL, ""));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth interface", NULL));
+    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth interface", ""));
+}
 
 void test_gmap_eth_dev_util_who_has_with_retries__all_fail(UNUSED void** state) {
     expect_string_count(__wrap_amxb_be_who_has, object_path, "DHCPv4Server.", 11);

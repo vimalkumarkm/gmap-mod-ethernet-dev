@@ -80,6 +80,8 @@
 #include <amxp/amxp.h> // needed for <amxd/amxd_object.h>
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
 #include <malloc.h>
 
 #include "../common/test-setup.h"
@@ -116,8 +118,8 @@ void test_setup_dhcp_reader(const char* bridge_key, const char* bridge_devname, 
     amxc_var_set(cstring_t, &netmodel_iface_var, bridge_pool);
     mock_netmodel_set_data(NETMODEL_DATA_KEY, &netmodel_iface_var);
 
-    test_util_parse_odl("device-ip-dm.odl");
-    test_util_parse_odl("device-ip-mockdata.odl");
+    amxut_dm_load_odl("device-ip-dm.odl");
+    amxut_dm_load_odl("device-ip-mockdata.odl");
 
     discoping = test_util_new_discoping_ext(&mock_ext_discoping, true);
     amxc_htable_init(&bridges.bridges, 1);
@@ -135,7 +137,7 @@ void test_setup_dhcp_reader(const char* bridge_key, const char* bridge_devname, 
 
     gmap_eth_dev_dhcp_reader_new(&test_dhcp_reader, &bridge, gmap_eth_dev_get_pool());
     assert_non_null(test_dhcp_reader);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     amxc_var_clean(&netmodel_iface_var);
 }
@@ -160,9 +162,9 @@ void test_setup_teardown_dhcp_reader(void) {
 
 int test_setup_full(void** state) {
     test_setup(state);
-    test_util_parse_odl("dhcpv4-dm.odl");
-    amxp_sigmngr_trigger_signal(NULL, "wait:done", NULL);
-    test_util_handle_events();
+    amxut_dm_load_odl("dhcpv4-dm.odl");
+    amxp_sigmngr_trigger_signal(NULL, "wait:DHCPv4Server.", NULL);
+    amxut_bus_handle_events();
     test_setup_dhcp_reader_default();
     return 0;
 }

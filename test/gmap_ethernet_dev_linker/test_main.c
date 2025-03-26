@@ -72,7 +72,6 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_taglist_contains_tag, test_setup, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_linker_link_eth_port_exists, test_setup, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_linker_link_wifi_port_exists, test_setup, test_teardown_query),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_linker_link_moca_port_exists, test_setup, test_teardown_query),

@@ -65,10 +65,12 @@
 #include <unistd.h> // needed for cmocka
 #include <cmocka.h>
 
- #include <fcntl.h>
+#include <fcntl.h>
 #include "gmap_eth_dev_linker.h"
 #include "amxd/amxd_object_event.h"
 #include "amxo/amxo.h"
+#include <amxut/amxut_bus.h>
+#include "amxut/amxut_dm.h"
 #include <string.h>
 
 #include "../common/test-setup.h"
@@ -83,7 +85,7 @@ static gmap_eth_dev_linker_t* s_create_linker(gmap_query_t* query, gmap_eth_dev_
     gmap_eth_dev_linker_t* linker = NULL;
     expect_string(__wrap_gmap_query_open_ext_2, expression, "self interface && (eth || wifi || moca) && .NetDevIndex != 0 && .PhysAddress ^= \"" NETDEV_MAC "\"");
     will_return(__wrap_gmap_query_open_ext_2, query);
-    gmap_eth_dev_linker_new(&linker, bridge);
+    gmap_eth_dev_linker_new(&linker, bridge, gmap_eth_dev_bridgetable_macs_for_port);
     return linker;
 }
 
@@ -345,10 +347,10 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
 
     // WHEN gmap reports that the port exists now and it also exists in netdev
     // netdev:
-    assert_int_equal(0, amxo_parser_parse_file(get_dummy_parser(), "../common/dummy-netdev.odl", amxd_dm_get_root(get_dummy_dm())));
-    test_util_handle_events();
-    assert_int_equal(0, amxo_parser_parse_file(get_dummy_parser(), "../common/data/netdev-eth2.odl", amxd_dm_get_root(get_dummy_dm())));
-    test_util_handle_events();
+    amxut_dm_load_odl("../common/dummy-netdev.odl");
+    amxut_bus_handle_events();
+    amxut_dm_load_odl("../common/data/netdev-eth2.odl");
+    amxut_bus_handle_events();
     // gmap:
     gmap_port = test_util_create_port("eth2", "11:22:33:44:55:66", "Device.Ethernet.Interface.1000.");
     amxc_var_add_key(uint32_t, gmap_port, "NetDevIndex", port_netdev_idx);
@@ -452,28 +454,4 @@ void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     expect_value(__wrap_gmap_query_close, query, &query);
     gmap_eth_dev_linker_delete(&linker);
     amxc_var_delete(&gmap_port);
-}
-
-void test_gmap_eth_dev_taglist_contains_tag(UNUSED void** state) {
-    // Normal cases:
-    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth interface", "eth"));
-    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi interface", "wifi"));
-
-    // Case: no other tags
-    assert_true(gmap_eth_dev_util_taglist_contains_tag("eth", "eth"));
-    assert_true(gmap_eth_dev_util_taglist_contains_tag("wifi", "wifi"));
-
-    // Case: no tags
-    assert_false(gmap_eth_dev_util_taglist_contains_tag("", "eth"));
-    assert_false(gmap_eth_dev_util_taglist_contains_tag(NULL, "eth"));
-
-    // Case: tag substring of other tag
-    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth_wifi interface", "eth"));
-    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac eth_wifi interface", "wifi"));
-    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth interface", "eth"));
-    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth interface", "wifi"));
-    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi wifi wifi_eth eth_wifi ", "eth"));
-    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi wifi wifi_eth eth_wifi ", "wifi"));
-    assert_true(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi eth wifi_eth eth_wifi", "eth"));
-    assert_false(gmap_eth_dev_util_taglist_contains_tag("self lan protected mac wifi_eth eth_wifi eth wifi_eth eth_wifi", "wifi"));
 }
