@@ -65,96 +65,60 @@
 #include <setjmp.h>
 #include <cmocka.h>
 #include <debug/sahtrace.h>
+#include <amxut/amxut_bus.h>
 
-#include "dummy_backend.h"
-#include "dummy.h"
 #include "test-setup.h"
 #include "test-util.h"
 #include "gmap_eth_dev.h"
 #include "mock_discoping.h"
 #include "mock_gmap.h"
 
-
-static amxd_dm_t dm;
-static amxo_parser_t parser;
-static amxb_bus_ctx_t* bus_ctx = NULL;
 mock_discoping_t mock_ext_discoping;
 gmap_query_t eth_dev_bridge_query = {0};
 
-amxd_dm_t* get_dummy_dm(void) {
-    return &dm;
-}
+int test_setup_without_component_init(UNUSED void** state) {
+    int result = amxut_bus_setup(state);
 
-amxo_parser_t* get_dummy_parser(void) {
-    return &parser;
-}
+    amxut_bus_handle_events();
 
-amxb_bus_ctx_t* get_dummy_bus_ctx(void) {
-    return bus_ctx;
-}
-
-int test_setup_without_component_init(UNUSED void** main) {
-    sahTraceOpen("test", TRACE_TYPE_STDERR);
-    sahTraceSetLevel(TRACE_LEVEL_ERROR);
-    sahTraceSetTimeFormat(TRACE_TIME_APP_SECONDS);
-
-    amxp_sigmngr_add_signal(NULL, "wait:done");
-
-    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
-    assert_int_equal(amxo_parser_init(&parser), 0);
-
-    assert_int_equal(test_register_dummy_be(), 0);
-
-    // Create dummy/fake bus connections
-    assert_int_equal(amxb_connect(&bus_ctx, "dummy:/tmp/dummy.sock"), 0);
-    amxo_connection_add(&parser, amxb_get_fd(bus_ctx), connection_read,
-                        "dummy:/tmp/dummy.sock", AMXO_BUS, bus_ctx);
-
-    amxb_register(bus_ctx, &dm);
-
-    _dummy_main(0, &dm, &parser);
-
-    test_util_handle_events();
-
-    return 0;
+    return result;
 }
 
 void test_setup_component_init(UNUSED void** state) {
     expect_any_always(__wrap_amxb_be_who_has, object_path);
-    will_return_always(__wrap_amxb_be_who_has, get_dummy_bus_ctx());
+    will_return_always(__wrap_amxb_be_who_has, amxut_bus_ctx());
     expect_any(__wrap_gmap_query_open_ext_2, expression);
     will_return(__wrap_gmap_query_open_ext_2, &eth_dev_bridge_query);
     expect_function_call(__wrap_netmodel_initialize);
     expect_string(__wrap_amxb_wait_for_object, object_path, "DHCPv4Server.");
+    expect_string(__wrap_amxb_wait_for_object, object_path, "Bridging.");
 
-    assert_int_equal(0, gmap_eth_dev_init(get_dummy_dm(), get_dummy_parser()));
+    assert_int_equal(0, gmap_eth_dev_init(amxut_bus_dm(), amxut_bus_parser()));
 
-    test_util_handle_events();
+    amxut_bus_handle_events();
 }
 
 int test_setup(void** state) {
-    test_setup_without_component_init(state);
+    int result = test_setup_without_component_init(state);
     test_setup_component_init(state);
 
-    return 0;
+    return result;
 }
 
 int test_teardown_without_component_cleanup(UNUSED void** state) {
-    test_util_handle_events();
-    amxd_dm_clean(&dm);
-    amxo_parser_clean(&parser);
-    test_unregister_dummy_be();
-    sahTraceClose();
+    int result;
 
-    bus_ctx = NULL;
+    amxut_bus_handle_events();
 
-    return 0;
+    result = amxut_bus_teardown(state);
+
+    return result;
 }
 
 int test_teardown(void** state) {
     expect_function_call(__wrap_netmodel_cleanup);
     gmap_eth_dev_cleanup();
-    test_util_handle_events();
+    amxut_bus_handle_events();
     return test_teardown_without_component_cleanup(state);
 }
 

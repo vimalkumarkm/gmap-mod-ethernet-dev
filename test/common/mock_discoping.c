@@ -71,11 +71,13 @@
 #include <malloc.h>
 #include <string.h>
 
+#include <amxut/amxut_bus.h>
+
 #include "test-util.h"
 
 bool __wrap_discoping_new(discoping_t** discoping, amxo_parser_t* parser) {
     assert_non_null(discoping);
-    assert_ptr_equal(parser, get_dummy_parser());
+    assert_ptr_equal(parser, amxut_bus_parser());
     mock_discoping_t* mock = (mock_discoping_t*) mock();
     assert_null(mock->leak_canary);
     mock->leak_canary = calloc(1, 1);
@@ -323,7 +325,7 @@ gmap_eth_dev_discoping_t* mock_discoping_new(mock_discoping_t* discoping) {
     assert_null(discoping->leak_canary);
 
     will_return(__wrap_discoping_new, discoping);
-    gmap_eth_dev_discoping_new(&result, get_dummy_parser());
+    gmap_eth_dev_discoping_new(&result, amxut_bus_parser());
     assert_non_null(result);
 
     return result;

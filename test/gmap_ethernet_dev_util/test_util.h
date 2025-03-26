@@ -75,7 +75,12 @@ void test_gmap_eth_dev_util_get_gmap_device_fields__normal(void** state);
 void test_gmap_eth_dev_util_get_gmap_device_fields__notFound(void** state);
 void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_get(void** state);
 void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_find(void** state);
+void test_gmap_eth_dev_util_get_gmap_device_fields__error_in_args(void** state);
+void test_gmap_eth_dev_util_netdev_idx_for_name(void** state);
+void test_gmap_eth_dev_util_str_to_upper(void** state);
 void test_gmap_eth_dev_util_str_starts_with(void** state);
+void test_gmap_eth_dev_util_parse_index(void** state);
+void test_gmap_eth_dev_util_taglist_contains_tag(void** state);
 
 void test_gmap_eth_dev_util_who_has_with_retries__all_fail(void** state);
 void test_gmap_eth_dev_util_who_has_with_retries__immediate_success(void** state);

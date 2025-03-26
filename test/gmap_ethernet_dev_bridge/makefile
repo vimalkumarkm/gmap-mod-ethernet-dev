@@ -1,7 +1,8 @@
 # Disable the other submodules for this test to isolate discoping
 MOCK_WRAP += gmap_eth_dev_bridgetable_new \
              gmap_eth_dev_dhcp_reader_new \
-             gmap_eth_dev_neighbors_new
+             gmap_eth_dev_neighbors_new \
+             gmap_eth_dev_bridging_discovered
 
 include ../test_defines.mk
 

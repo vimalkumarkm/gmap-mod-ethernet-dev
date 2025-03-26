@@ -71,6 +71,8 @@
 #include "amxo/amxo.h"
 #include "amxd/amxd_object.h"
 #include "amxd/amxd_transaction.h"
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
 
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
@@ -160,7 +162,7 @@ exit:
 }
 
 static void s_emit_bridge_created(const char* bridge) {
-    amxd_object_t* neigh = amxd_dm_findf(get_dummy_dm(), "NetDev.Link.%s.Neigh.", bridge);
+    amxd_object_t* neigh = amxd_dm_findf(amxut_bus_dm(), "NetDev.Link.%s.Neigh.", bridge);
     amxd_object_iterate(instance, it, neigh) {
         amxd_object_t* child = amxc_container_of(it, amxd_object_t, it);
         s_emit_created(child);
@@ -256,10 +258,10 @@ void test_gmap_eth_dev_neighbors__startup_entries_ipv4(UNUSED void** state) {
     neighbors_test_instance_t* neighbor = NULL;
 
     // GIVEN netdev with populated bridgetables
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata-bridges.odl");
-    test_util_parse_odl("netdev-mockdata-neigh.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata-bridges.odl");
+    amxut_dm_load_odl("netdev-mockdata-neigh.odl");
+    amxut_bus_handle_events();
 
     // EXPECT devices (that have an IPv4 address) will be created in gmap
     s_expect_dev_create("00:00:00:00:00:01", "id1", AF_INET, false);
@@ -286,12 +288,12 @@ void test_gmap_eth_dev_neighbors__startup_entries_ipv4(UNUSED void** state) {
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
-    test_util_handle_events();
+    amxut_bus_handle_events();
     neighbor = s_setup_neighbors("bridge1", 2,
                                  "60:50:40:30:20:10",
                                  AF_INET,
                                  "192.168.1.1");
-    test_util_handle_events();
+    amxut_bus_handle_events();
     s_clean_neighbors(&neighbor);
 }
 
@@ -299,10 +301,10 @@ void test_gmap_eth_dev_neighbors__startup_entries_ipv6(UNUSED void** state) {
     neighbors_test_instance_t* neighbor = NULL;
 
     // GIVEN netdev with populated bridgetables
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata-bridges.odl");
-    test_util_parse_odl("netdev-mockdata-neigh.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata-bridges.odl");
+    amxut_dm_load_odl("netdev-mockdata-neigh.odl");
+    amxut_bus_handle_events();
 
     // EXPECT devices will be created in gmap
     s_expect_dev_create("00:00:00:00:00:08", "id8", AF_INET6, false);
@@ -321,12 +323,12 @@ void test_gmap_eth_dev_neighbors__startup_entries_ipv6(UNUSED void** state) {
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
-    test_util_handle_events();
+    amxut_bus_handle_events();
     neighbor = s_setup_neighbors("bridge1", 2,
                                  "60:50:40:30:20:10",
                                  AF_INET6,
                                  "fe80::5877:88ff:fe48:3702");
-    test_util_handle_events();
+    amxut_bus_handle_events();
     s_clean_neighbors(&neighbor);
 }
 
@@ -334,10 +336,10 @@ void test_gmap_eth_dev_neighbors__startup_entries_other_bridge(UNUSED void** sta
     neighbors_test_instance_t* neighbor = NULL;
 
     // GIVEN netdev with populated bridgetables
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata-bridges.odl");
-    test_util_parse_odl("netdev-mockdata-neigh.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata-bridges.odl");
+    amxut_dm_load_odl("netdev-mockdata-neigh.odl");
+    amxut_bus_handle_events();
 
     // EXPECT devices will be created in gmap
     s_expect_dev_create("00:00:00:00:00:07", "id7", AF_INET, false);
@@ -349,12 +351,12 @@ void test_gmap_eth_dev_neighbors__startup_entries_other_bridge(UNUSED void** sta
 
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
-    test_util_handle_events();
+    amxut_bus_handle_events();
     neighbor = s_setup_neighbors("bridge3", 3,
                                  "60:50:40:30:20:10",
                                  AF_INET,
                                  "192.168.1.2");
-    test_util_handle_events();
+    amxut_bus_handle_events();
     s_clean_neighbors(&neighbor);
 }
 
@@ -363,14 +365,14 @@ void test_gmap_eth_dev_neighbors__notification_new_entries_ipv4(void** state) {
     amxc_var_t* ip_found = NULL;
 
     // GIVEN a gmap-mod-ethernet-dev and a netdev with empty bridgetables
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata-bridges.odl");
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata-bridges.odl");
     test_setup_component_init(state);
     neighbor = s_setup_neighbors("bridge1", 2,
                                  "60:50:40:30:20:10",
                                  AF_INET,
                                  "192.168.1.1");
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // EXPECT for ipv4, devices will be created in gmap
     s_expect_dev_create("00:00:00:00:00:05", "id5", AF_INET, false);
@@ -393,9 +395,9 @@ void test_gmap_eth_dev_neighbors__notification_new_entries_ipv4(void** state) {
     // (nothing to do to expect that)
 
     // WHEN new items are added to the bridgetable
-    test_util_parse_odl("netdev-mockdata-neigh.odl");
+    amxut_dm_load_odl("netdev-mockdata-neigh.odl");
     s_emit_all_created();
-    test_util_handle_events();
+    amxut_bus_handle_events();
     s_clean_neighbors(&neighbor);
 }
 
@@ -403,14 +405,14 @@ void test_gmap_eth_dev_neighbors__notification_new_entries_ipv6(void** state) {
     neighbors_test_instance_t* neighbor = NULL;
 
     // GIVEN a gmap-mod-ethernet-dev and a netdev with empty bridgetables
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata-bridges.odl");
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata-bridges.odl");
     test_setup_component_init(state);
     neighbor = s_setup_neighbors("bridge1", 2,
                                  "60:50:40:30:20:10",
                                  AF_INET6,
                                  "fe80::5877:88ff:fe48:3702");
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // EXPECT for ipv4, all will be ignored
 
@@ -427,9 +429,9 @@ void test_gmap_eth_dev_neighbors__notification_new_entries_ipv6(void** state) {
     // (nothing to do to expect that)
 
     // WHEN new items are added to the bridgetable
-    test_util_parse_odl("netdev-mockdata-neigh.odl");
+    amxut_dm_load_odl("netdev-mockdata-neigh.odl");
     s_emit_all_created();
-    test_util_handle_events();
+    amxut_bus_handle_events();
     s_clean_neighbors(&neighbor);
 }
 
@@ -437,14 +439,14 @@ void test_gmap_eth_dev_neighbors__notification_new_entries_other_bridge(void** s
     neighbors_test_instance_t* neighbor = NULL;
 
     // GIVEN a gmap-mod-ethernet-dev and a netdev with empty bridgetables
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata-bridges.odl");
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata-bridges.odl");
     test_setup_component_init(state);
     neighbor = s_setup_neighbors("bridge3", 3,
                                  "60:50:40:30:20:10",
                                  AF_INET,
                                  "192.168.1.2");
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // EXPECT for ipv4, devices will be created in gmap
     s_expect_dev_create("00:00:00:00:00:07", "id7", AF_INET, false);
@@ -461,9 +463,9 @@ void test_gmap_eth_dev_neighbors__notification_new_entries_other_bridge(void** s
     // (nothing to do to expect that)
 
     // WHEN new items are added to the bridgetable
-    test_util_parse_odl("netdev-mockdata-neigh.odl");
+    amxut_dm_load_odl("netdev-mockdata-neigh.odl");
     s_emit_all_created();
-    test_util_handle_events();
+    amxut_bus_handle_events();
     s_clean_neighbors(&neighbor);
 }
 
@@ -483,7 +485,7 @@ static void s_set_state(const char* ip_state) {
     amxd_trans_init(&trans);
     amxc_var_init(&event_data);
 
-    object = amxd_dm_findf(get_dummy_dm(), "NetDev.Link.bridge1.Neigh.myip");
+    object = amxd_dm_findf(amxut_bus_dm(), "NetDev.Link.bridge1.Neigh.myip");
 
     amxc_var_set_type(&event_data, AMXC_VAR_ID_HTABLE);
     neigh_data = amxc_var_add_new_key(&event_data, "NeighborData");
@@ -505,19 +507,19 @@ static void s_set_state(const char* ip_state) {
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, object);
     amxd_trans_set_cstring_t(&trans, "State", ip_state);
-    assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
+    assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, amxut_bus_dm()));
     amxd_trans_clean(&trans);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 }
 
 static neighbors_test_instance_t* s_init_with_ipv4(void** test_state, const char* ip_state) {
     neighbors_test_instance_t* neighbor = NULL;
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata-bridges.odl");
-    test_util_parse_odl("netdev-mockdata-neigh-reachable.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata-bridges.odl");
+    amxut_dm_load_odl("netdev-mockdata-neigh-reachable.odl");
+    amxut_bus_handle_events();
     s_set_state(ip_state);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     s_expect_dev_create("00:00:00:00:01:23", "myid", AF_INET, false);
     mock_gmap_expect_ip_device_get_address("myid", AF_INET, "192.168.1.123", NULL);
@@ -528,7 +530,7 @@ static neighbors_test_instance_t* s_init_with_ipv4(void** test_state, const char
                                  "60:50:40:30:20:10",
                                  AF_INET,
                                  "192.168.1.1");
-    test_util_handle_events();
+    amxut_bus_handle_events();
     return neighbor;
 }
 
@@ -589,12 +591,12 @@ void test_gmap_eth_dev_neighbors__notification_ipv4_change_nonsense(void** test_
 
 static neighbors_test_instance_t* s_init_with_ipv6(void** test_state, const char* ip_state) {
     neighbors_test_instance_t* neighbor = NULL;
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata-bridges.odl");
-    test_util_parse_odl("netdev-mockdata-neigh-reachable-ipv6.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata-bridges.odl");
+    amxut_dm_load_odl("netdev-mockdata-neigh-reachable-ipv6.odl");
+    amxut_bus_handle_events();
     s_set_state(ip_state);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     s_expect_dev_create("00:00:00:00:01:23", "myid", AF_INET6, false);
     mock_discoping_expect_verify_once("fe80::1:2:3:123", "00:00:00:00:01:23");
@@ -604,7 +606,7 @@ static neighbors_test_instance_t* s_init_with_ipv6(void** test_state, const char
                                  "60:50:40:30:20:10",
                                  AF_INET6,
                                  "fe80::5877:88ff:fe48:3702");
-    test_util_handle_events();
+    amxut_bus_handle_events();
     return neighbor;
 }
 

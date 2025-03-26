@@ -67,6 +67,8 @@
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
 #include <amxj/amxj_variant.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
 
 #include <errno.h>
 #include <stdio.h>
@@ -84,11 +86,6 @@
 #include "mock_discoping.h"
 #include <gmap/gmap_main.h>
 #include "mock_gmap.h"
-
-void test_util_handle_events() {
-    while(amxp_signal_read() == 0) {
-    }
-}
 
 /**
  * Read a json filename into a variant.
@@ -171,13 +168,6 @@ void test_util_expect_search_port(const char* port_key, amxc_var_t* port) {
     }
 }
 
-void test_util_parse_odl(const char* odl_file_name) {
-    amxd_object_t* root_obj = amxd_dm_get_root(get_dummy_dm());
-    if(0 != amxo_parser_parse_file(get_dummy_parser(), odl_file_name, root_obj)) {
-        fail_msg("PARSER MESSAGE = %s", amxc_string_get(&get_dummy_parser()->msg, 0));
-    }
-}
-
 int test_util_check_fields(const LargestIntegralType value,
                            const LargestIntegralType check_value_data) {
     amxc_var_t* values = (void*) value;
@@ -241,7 +231,7 @@ int test_util_has_expected_dhcpv4client(LargestIntegralType fun_arg_untyped,
 
 gmap_eth_dev_discoping_t* test_util_new_discoping() {
     gmap_eth_dev_discoping_t* discoping = NULL;
-    gmap_eth_dev_discoping_new(&discoping, get_dummy_parser());
+    gmap_eth_dev_discoping_new(&discoping, amxut_bus_parser());
     assert_non_null(discoping);
     return discoping;
 }
@@ -249,14 +239,26 @@ gmap_eth_dev_discoping_t* test_util_new_discoping() {
 gmap_eth_dev_discoping_t* test_util_new_discoping_ext(mock_discoping_t* mock_ext_discoping, bool has_mac) {
     gmap_eth_dev_discoping_t* discoping = NULL;
     will_return(__wrap_discoping_new, mock_ext_discoping);
-    gmap_client_init(get_dummy_bus_ctx());
+    gmap_client_init(amxut_bus_ctx());
     discoping = test_util_new_discoping();
-    test_util_parse_odl("../common/dummy-gmap.odl");
-    test_util_parse_odl("../common/gmap-mockdata-bridge.odl");
+    amxut_dm_load_odl("../common/dummy-gmap.odl");
+    amxut_dm_load_odl("../common/gmap-mockdata-bridge.odl");
     if(has_mac) {
-        test_util_parse_odl("../common/gmap-mockdata-bridge-mac.odl");
+        amxut_dm_load_odl("../common/gmap-mockdata-bridge-mac.odl");
     }
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     return discoping;
+}
+
+amxb_bus_ctx_t* __wrap_amxb_be_who_has(const char* object_path) {
+    amxb_bus_ctx_t* rv = NULL;
+    check_expected(object_path);
+    rv = (amxb_bus_ctx_t*) mock();
+    return rv;
+}
+
+int __wrap_amxb_wait_for_object(const char* object_path) {
+    check_expected(object_path);
+    return 0;
 }

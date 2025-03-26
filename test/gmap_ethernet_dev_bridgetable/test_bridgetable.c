@@ -76,6 +76,8 @@
 #include "amxd/amxd_object.h"
 #include <string.h>
 #include <amxd/amxd_transaction.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
 
 #include "../common/test-setup.h"
 #include "../common/test-util.h"
@@ -351,7 +353,7 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_netdev(UNUSED void** state)
     amxc_htable_t* macs = NULL;
 
     // GIVEN no netdev
-    assert_null(amxd_dm_findf(get_dummy_dm(), "NetDev."));
+    assert_null(amxd_dm_findf(amxut_bus_dm(), "NetDev."));
 
     // WHEN asking the macs for a port
     macs = gmap_eth_dev_bridgetable_macs_for_port(1);
@@ -364,33 +366,15 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_netdev(UNUSED void** state)
 
 void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(UNUSED void** state) {
     amxc_htable_t* macs = NULL;
-    s_testhelper_create_bridgetable(AF_INET);
 
     // GIVEN a port does not exist in netdev (but other ports do)
-    mock_gmap_expect_createIfActive("00:00:00:00:00:01", (&(mock_gmap_devices_create_mockdata_t) {
-        .will_return_key = "id1",
-        .will_return_already_exists = false,
-        .will_return_success = true,
-        .expected_tags = "lan edev mac physical",
-    }), true);
-    mock_gmap_expect_createIfActive("00:00:00:00:00:02", (&(mock_gmap_devices_create_mockdata_t) {
-        .will_return_key = "id2",
-        .will_return_already_exists = false,
-        .will_return_success = true,
-        .expected_tags = "lan edev mac physical",
-    }), true);
-    mock_gmap_expect_setActive("id1", true, true);
-    mock_gmap_expect_setActive("id2", true, true);
-    test_util_expect_search_port(NULL, NULL);
-    test_util_expect_search_port(NULL, NULL);
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata.odl");
 
     // non-existing port:
-    assert_null(amxd_dm_findf(get_dummy_dm(), "NetDev.Link.2."));
+    assert_null(amxd_dm_findf(amxut_bus_dm(), "NetDev.Link.2."));
     // existing port:
-    assert_non_null(amxd_dm_findf(get_dummy_dm(), "NetDev.Link.10."));
+    assert_non_null(amxd_dm_findf(amxut_bus_dm(), "NetDev.Link.10."));
 
     // WHEN asking the macs for a port that does not exist
     macs = gmap_eth_dev_bridgetable_macs_for_port(2);
@@ -400,7 +384,6 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__no_port(UNUSED void** state) {
 
     // cleanup:
     amxc_htable_delete(&macs, variant_htable_it_free);
-    s_testhelper_delete_bridgetable();
 }
 
 static uint32_t s_htable_get_uint32(amxc_htable_t* htable, const char* key) {
@@ -419,8 +402,8 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__ok(UNUSED void** state) {
     amxc_htable_t* macs = NULL;
 
     // GIVEN a port in NetDev
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata.odl");
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata.odl");
 
     // WHEN asking the macs for a port
     macs = gmap_eth_dev_bridgetable_macs_for_port(123);
@@ -438,9 +421,9 @@ void test_gmap_eth_dev_bridgetable_macs_for_port__ok(UNUSED void** state) {
 void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     // GIVEN a port in NetDev and in gmap
     amxc_var_t* eth2_gmap = test_util_create_port("gmap-eth2", NULL, "Device.Ethernet.Interface.500.");
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_parse_odl("netdev-mockdata.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_dm_load_odl("netdev-mockdata.odl");
+    amxut_bus_handle_events();
 
     // EXPECT the two devices that exist in NetDev are created in gMap
     mock_gmap_expect_createIfActive("00:00:00:00:00:01", (&(mock_gmap_devices_create_mockdata_t) {
@@ -483,7 +466,7 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     // WHEN starting gmap-mod-ethernet-dev
     test_setup_component_init(state);
     s_testhelper_create_bridgetable(AF_INET);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 
     // cleanup:
     amxc_var_delete(&eth2_gmap);
@@ -497,10 +480,10 @@ void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void
 
     // GIVEN an empty netdev port and a gmap port
     myport_gmap = test_util_create_port("myport-gmap", "", "Device.Ethernet.Interface.600.");
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_handle_events();
-    test_util_parse_odl("netdev-mockdata-one-port.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_bus_handle_events();
+    amxut_dm_load_odl("netdev-mockdata-one-port.odl");
+    amxut_bus_handle_events();
 
     // EXPECT the device to be created in gMap
     mock_gmap_expect_createIfActive("33:33:33:33:33:33", (&(mock_gmap_devices_create_mockdata_t) {
@@ -522,8 +505,8 @@ void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void
     mock_gmap_expect_setActive("id3", true, true);
 
     // WHEN the device appears in netdev
-    test_util_parse_odl("netdev-mockdata-one-dev.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-mockdata-one-dev.odl");
+    amxut_bus_handle_events();
 
     // cleanup:
     amxc_var_delete(&myport_gmap);
@@ -539,10 +522,10 @@ static void s_test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(uint32_
 
     // GIVEN an empty netdev port and a gmap port
     myport_gmap = test_util_create_port("myport-gmap", "", "Device.Ethernet.Interface.600.");
-    test_util_parse_odl("netdev-dm.odl");
-    test_util_handle_events();
-    test_util_parse_odl("netdev-mockdata-one-port.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-dm.odl");
+    amxut_bus_handle_events();
+    amxut_dm_load_odl("netdev-mockdata-one-port.odl");
+    amxut_bus_handle_events();
     mock_gmap_expect_createIfActive("33:33:33:33:33:33", (&(mock_gmap_devices_create_mockdata_t) {
         .will_return_key = "id4",
         .will_return_already_exists = true, // <-- device exists
@@ -578,8 +561,8 @@ static void s_test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(uint32_
 
 
     // WHEN the device appears in netdev
-    test_util_parse_odl("netdev-mockdata-one-dev.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("netdev-mockdata-one-dev.odl");
+    amxut_bus_handle_events();
 
     // cleanup:
     amxc_var_delete(&myport_gmap);

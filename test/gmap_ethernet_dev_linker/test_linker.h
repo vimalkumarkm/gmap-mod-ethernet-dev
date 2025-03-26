@@ -75,7 +75,6 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(void** state);
 void test_gmap_eth_dev_linker_link__automatic_late_link(void** state);
 void test_gmap_eth_dev_linker_make_inactive__pending(void** state);
 void test_gmap_eth_dev_linker_make_inactive__was_linked(void** state);
-void test_gmap_eth_dev_taglist_contains_tag(void** state);
 
 #ifdef __cplusplus
 }

@@ -2,6 +2,8 @@
     object NetDev.Link {
     
         instance add(2, "eth2") {
+            parameter Name = "eth2";
+            parameter Index = 2;
             parameter Kind = "bridge-port";
             object BridgeTable {
                 instance add("mac-66_55_44_33_22_11") {

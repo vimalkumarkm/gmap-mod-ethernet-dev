@@ -78,6 +78,8 @@
 #include <amxp/amxp.h> // needed for <amxd/amxd_object.h>
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
 #include <malloc.h>
 
 #include "../common/test-setup.h"
@@ -181,12 +183,24 @@ void test_gmap_eth_dev_dhcp_clientpath_set__unset_with_no_device(UNUSED void** s
     // THEN nothing happens
 }
 
+void test_gmap_eth_dev_dhcp_clientpath_set__bad_param(UNUSED void** state) {
+    // GIVEN nothing
+
+    // EXPECT nothing
+
+    // WHEN using incorrect function parameters
+    gmap_eth_dev_dhcp_clientpath_set("", NULL);
+    gmap_eth_dev_dhcp_clientpath_set(NULL, NULL);
+
+    // THEN nothing happens
+}
+
 void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     // GIVEN a dhcp server, two dhcp pools, and a gmap_eth_dev_dhcp_reader (by test-setup)
-    test_util_parse_odl("dhcpv4-mockdata-pool-1.odl");
-    test_util_handle_events();
-    test_util_parse_odl("dhcpv4-mockdata-pool-1.odl"); // second pool, same bridge
-    test_util_handle_events();
+    amxut_dm_load_odl("dhcpv4-mockdata-pool-1.odl");
+    amxut_bus_handle_events();
+    amxut_dm_load_odl("dhcpv4-mockdata-pool-1.odl"); // second pool, same bridge
+    amxut_bus_handle_events();
 
     // ---------------
 
@@ -203,8 +217,8 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.1.");
 
     // WHEN new client appears
-    test_util_parse_odl("dhcpv4-mockdata-client1.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("dhcpv4-mockdata-client1.odl");
+    amxut_bus_handle_events();
 
     // ---------------
 
@@ -221,8 +235,8 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.1.Client.2.");
 
     // WHEN a second client appears
-    test_util_parse_odl("dhcpv4-mockdata-client2.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("dhcpv4-mockdata-client2.odl");
+    amxut_bus_handle_events();
 
     // ---------------
 
@@ -239,8 +253,8 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     expect_check(__wrap_gmap_device_set, values, test_util_has_expected_dhcpv4client, "Device.DHCPv4.Server.Pool.2.Client.1.");
 
     // WHEN a client appears in the second dhcp pool
-    test_util_parse_odl("dhcpv4-mockdata-client-in-pool2.odl");
-    test_util_handle_events();
+    amxut_dm_load_odl("dhcpv4-mockdata-client-in-pool2.odl");
+    amxut_bus_handle_events();
 
 
     // ---------------
@@ -257,7 +271,7 @@ void test_gmap_eth_dev_dhcp_clientpath__scenario(UNUSED void** state) {
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, GMAP_DHCPV4SERVER_PATH "Pool.1.Client.");
     amxd_trans_del_inst(&trans, 2, NULL);
-    assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, get_dummy_dm()));
+    assert_int_equal(amxd_status_ok, amxd_trans_apply(&trans, amxut_bus_dm()));
     amxd_trans_clean(&trans);
-    test_util_handle_events();
+    amxut_bus_handle_events();
 }
