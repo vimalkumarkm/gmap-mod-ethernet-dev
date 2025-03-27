@@ -1,0 +1,16 @@
+%define {
+    select Bridging {
+        select Bridge {
+            select Port {
+                event "MACEvent!" {
+                    string MACAddress;
+                    string Action;
+                    string BridgePort;
+                    string NetDevName;
+                    bool CPUPort;
+                    string Bridge;
+                }
+            }
+        }
+    }
+}

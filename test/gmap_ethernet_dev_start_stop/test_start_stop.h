@@ -69,8 +69,15 @@
 extern "C" {
 #endif
 
-void __wrap_gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_bridge_collection_t* collection, amxb_bus_ctx_t* dhcp);
+void __wrap_gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_bridge_collection_t* collection,
+                                                                amxb_bus_ctx_t* dhcp);
+void __wrap_gmap_eth_dev_bridge_collection_bridgeport_available(gmap_eth_dev_bridge_collection_t* collection,
+                                                                gmap_eth_dev_bridgeport_t* bridgeport);
+void __wrap_gmap_eth_dev_bridge_collection_bridging_available(gmap_eth_dev_bridge_collection_t* collection);
+
 void test_gmap_eth_dev__start_stop(void** state);
+void test_gmap_eth_dev__bridging_supported(void** state);
+void test_gmap_eth_dev__bridging_not_supported(void** state);
 
 #ifdef __cplusplus
 }

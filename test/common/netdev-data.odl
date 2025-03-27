@@ -1,0 +1,149 @@
+%populate {
+    object NetDev.Link {
+        instance add(4, Alias="gretap0") {
+            parameter Name = "gretap0";
+            parameter Index = 4;
+            parameter Kind = "bridge_port";
+        }
+        instance add(5, Alias="erspan0") {
+            parameter Name = "erspan0";
+            parameter Index = 5;
+            parameter Kind = "bridge_port";
+        }
+        instance add(11, Alias="eth0_0") {
+            parameter Name = "eth0_0";
+            parameter Index = 11;
+            parameter Kind = "bridge_port";
+        }
+        instance add(12, Alias="eth0_1") {
+            parameter Name = "eth0_1";
+            parameter Index = 12;
+            parameter Kind = "bridge_port";
+        }
+        instance add(13, Alias="eth0_2") {
+            parameter Name = "eth0_2";
+            parameter Index = 13;
+            parameter Kind = "bridge_port";
+        }
+        instance add(14, Alias="eth0_4") {
+            parameter Name = "eth0_4";
+            parameter Index = 14;
+            parameter Kind = "bridge_port";
+        }
+        instance add(15, Alias="eth1") {
+            parameter Name = "eth1";
+            parameter Index = 15;
+            parameter Kind = "bridge_port";
+        }
+        instance add(16, Alias="mcdev0") {
+            parameter Name = "mcdev0";
+            parameter Index = 16;
+            parameter Kind = "bridge_port";
+        }
+        instance add(17, Alias="lpdev0") {
+            parameter Name = "lpdev0";
+            parameter Index = 17;
+            parameter Kind = "bridge_port";
+        }
+        instance add(18, Alias="vpnnf_dev0") {
+            parameter Name = "vpnnf_dev0";
+            parameter Index = 18;
+            parameter Kind = "bridge_port";
+        }
+        instance add(19, Alias="br-lan") {
+            parameter Name = "br-lan";
+            parameter Index = 19;
+            parameter Kind = "bridge";
+        }
+        instance add(20, Alias="br-guest") {
+            parameter Name = "br-guest";
+            parameter Index = 20;
+            parameter Kind = "bridge";
+        }
+        instance add(21, Alias="br-lcm") {
+            parameter Name = "br-lcm";
+            parameter Index = 21;
+            parameter Kind = "bridge";
+        }
+        instance add(22, Alias="wlan0") {
+            parameter Name = "wlan0";
+            parameter Index = 22;
+            parameter Kind = "bridge_port";
+        }
+        instance add(23, Alias="wlan2") {
+            parameter Name = "wlan2";
+            parameter Index = 23;
+            parameter Kind = "bridge_port";
+        }
+        instance add(24, Alias="wlan4") {
+            parameter Name = "wlan4";
+            parameter Index = 24;
+            parameter Kind = "bridge_port";
+        }
+        instance add(35, Alias="wlan0.1") {
+            parameter Name = "wlan0.1";
+            parameter Index = 35;
+            parameter Kind = "bridge_port";
+        }
+        instance add(36, Alias="b0_wlan0.1") {
+            parameter Name = "b0_wlan0.1";
+            parameter Index = 36;
+            parameter Kind = "bridge_port";
+        }
+        instance add(37, Alias="b1_wlan0.1") {
+            parameter Name = "b1_wlan0.1";
+            parameter Index = 37;
+            parameter Kind = "bridge_port";
+        }
+        instance add(38, Alias="wlan0.2") {
+            parameter Name = "wlan0.2";
+            parameter Index = 38;
+            parameter Kind = "bridge_port";
+        }
+        instance add(39, Alias="wlan0.3") {
+            parameter Name = "wlan0.3";
+            parameter Index = 39;
+            parameter Kind = "bridge_port";
+        }
+        instance add(40, Alias="wlan0.4") {
+            parameter Name = "wlan0.4";
+            parameter Index = 40;
+            parameter Kind = "bridge_port";
+        }
+        instance add(41, Alias="wlan0.5") {
+            parameter Name = "wlan0.5";
+            parameter Index = 41;
+            parameter Kind = "bridge_port";
+        }
+        instance add(42, Alias="wlan2.1") {
+            parameter Name = "wlan2.1";
+            parameter Index = 42;
+            parameter Kind = "bridge_port";
+        }
+        instance add(43, Alias="wlan2.2") {
+            parameter Name = "wlan2.2";
+            parameter Index = 43;
+            parameter Kind = "bridge_port";
+        }
+        instance add(44, Alias="wlan2.3") {
+            parameter Name = "wlan2.3";
+            parameter Index = 44;
+            parameter Kind = "bridge_port";
+        }
+        instance add(45, Alias="wlan4.1") {
+            parameter Name = "wlan4.1";
+            parameter Index = 45;
+            parameter Kind = "bridge_port";
+        }
+        instance add(46, Alias="wlan4.2") {
+            parameter Name = "wlan4.2";
+            parameter Index = 46;
+            parameter Kind = "bridge_port";
+        }
+        instance add(99, Alias="br-lanparty") {
+            parameter Name = "br-lanparty";
+            parameter Index = 99;
+            parameter Kind = "bridge";
+        }
+    }
+}

@@ -1,0 +1,24 @@
+%populate {
+    object Bridging.Bridge {
+        instance add(2, "guest") {
+            object Port {
+                instance add(1, Alias="guest_bridge") {
+                    parameter ManagementPort = 1;
+                    parameter Name = "br-guest";
+                }
+                instance add(2, Alias="wlan_port4") {
+                    parameter ManagementPort = 0;
+                    parameter Name = "wlan0.2";
+                }
+            }
+        }
+        instance add(3, "lcm") {
+            object Port {
+                instance add(1, Alias="lcm_bridge") {
+                    parameter ManagementPort = 1;
+                    parameter Name = "br-lcm";
+                }
+            }
+        }
+    }
+}

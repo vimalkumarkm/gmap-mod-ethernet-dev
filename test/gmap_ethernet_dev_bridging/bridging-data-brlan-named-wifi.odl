@@ -1,0 +1,13 @@
+%populate {
+    object Bridging.Bridge.lan.Port {
+        object wlan_port3 {
+            parameter Name = "wlan0.1";
+        }
+        object wlan_port0 {
+            parameter Name = "wlan2.1";
+        }
+        object wlan_port9 {
+            parameter Name = "wlan4.1";
+        }
+    }
+}
