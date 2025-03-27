@@ -1,0 +1,6 @@
+%populate {
+    object Bridging.Bridge {
+        instance add(1, "lan") {
+        }
+    }
+}

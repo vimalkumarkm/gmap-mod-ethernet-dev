@@ -1,0 +1,14 @@
+%define {
+    object Bridging {
+        object Bridge[] {
+            counted with BridgeNumberOfEntries;
+            %unique %key string Alias;
+            object Port[] {
+                counted with PortNumberOfEntries;
+                %unique %key string Alias;
+                %read-only string Name;
+                bool ManagementPort = false;
+            }
+        }
+    }
+}

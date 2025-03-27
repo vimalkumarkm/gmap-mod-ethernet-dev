@@ -2,7 +2,8 @@
 MOCK_WRAP += gmap_eth_dev_bridgetable_new \
              gmap_eth_dev_dhcp_reader_new \
              gmap_eth_dev_neighbors_new \
-             gmap_eth_dev_bridging_discovered
+             gmap_eth_dev_bridging_discovered \
+             gmap_eth_dev_bridging_linker_new
 
 include ../test_defines.mk
 

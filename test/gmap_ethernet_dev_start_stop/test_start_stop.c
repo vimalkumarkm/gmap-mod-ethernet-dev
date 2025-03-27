@@ -68,6 +68,8 @@
 #include <cmocka.h>
 
 #include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
+#include <amxut/amxut_timer.h>
 
 #include "gmap_eth_dev_entrypoint.h"
 #include "gmap_eth_dev.h"
@@ -81,6 +83,17 @@ void __wrap_gmap_eth_dev_bridge_collection_dhcpserver_available(gmap_eth_dev_bri
     function_called();
     assert_non_null(collection);
     assert_non_null(dhcp);
+}
+
+void __wrap_gmap_eth_dev_bridge_collection_bridgeport_available(gmap_eth_dev_bridge_collection_t* collection,
+                                                                gmap_eth_dev_bridgeport_t* bridgeport) {
+    function_called();
+    assert_non_null(collection);
+    assert_non_null(bridgeport);
+}
+void __wrap_gmap_eth_dev_bridge_collection_bridging_available(gmap_eth_dev_bridge_collection_t* collection) {
+    function_called();
+    assert_non_null(collection);
 }
 
 void test_gmap_eth_dev__start_stop(void** state) {
@@ -104,7 +117,7 @@ void test_gmap_eth_dev__start_stop(void** state) {
     expect_string(__wrap_amxb_wait_for_object, object_path, "DHCPv4Server.");
     expect_string(__wrap_amxb_wait_for_object, object_path, "Bridging.");
 
-    assert_int_equal(0, _gmap_eth_dev_main(AMXO_START, amxut_bus_dm(), amxut_bus_parser()));
+    assert_int_equal(0, _gmap_eth_dev_main(AMXO_START, dm, parser));
 
     amxut_bus_handle_events();
 
@@ -121,4 +134,65 @@ void test_gmap_eth_dev__start_stop(void** state) {
 
     assert_int_equal(_gmap_eth_dev_main(AMXO_STOP, dm, parser), 0);
     test_teardown(state);
+}
+
+static void s_test_gmap_eth_dev__start_stop_bridging(void** state,
+                                                     bool supported) {
+    amxb_bus_ctx_t* bus_ctx = NULL;
+    amxd_dm_t* dm = NULL;
+    amxo_parser_t* parser = NULL;
+
+    // GIVEN an environment with ambiorix etc.
+    test_setup_without_component_init(state);
+    amxut_dm_load_odl("../common/dummy-netdev.odl");
+    amxut_dm_load_odl("../common/netdev-data.odl");
+    amxut_dm_load_odl("../common/bridging-base-dm.odl");
+    amxut_dm_load_odl("../common/bridging-macevent.odl");
+    amxut_dm_load_odl("../common/bridging-getmaclist.odl");
+    bus_ctx = amxut_bus_ctx();
+    assert_ptr_not_equal(bus_ctx, NULL);
+    dm = amxut_bus_dm();
+    parser = amxut_bus_parser();
+
+    // WHEN starting the component
+    expect_any_always(__wrap_amxb_be_who_has, object_path);
+    will_return_always(__wrap_amxb_be_who_has, amxut_bus_ctx());
+    expect_any(__wrap_gmap_query_open_ext_2, expression);
+    will_return(__wrap_gmap_query_open_ext_2, &eth_dev_bridge_query);
+    expect_function_call(__wrap_netmodel_initialize);
+    expect_string(__wrap_amxb_wait_for_object, object_path, "DHCPv4Server.");
+    expect_string(__wrap_amxb_wait_for_object, object_path, "Bridging.");
+
+    assert_int_equal(0, _gmap_eth_dev_main(AMXO_START, dm, parser));
+    amxut_bus_handle_events();
+
+    // THEN globals that we unfortunately are still stuck with are correct
+    assert_ptr_equal(gmap_eth_dev_get_ctx_netdev(), bus_ctx);
+    assert_ptr_equal(gmap_eth_dev_get_ctx_dhcp(), NULL);
+
+    amxut_timer_go_to_future_ms(2000);
+
+    if(supported) {
+        expect_function_call(__wrap_gmap_eth_dev_bridge_collection_bridging_available);
+        amxp_sigmngr_trigger_signal(NULL, "wait:Bridging.", NULL);
+    } else {
+        expect_function_call(__wrap_gmap_eth_dev_bridge_collection_bridgeport_available);
+    }
+
+    amxut_timer_go_to_future_ms(8000);
+
+    expect_any(__wrap_gmap_query_close, query);
+    expect_function_call(__wrap_netmodel_cleanup);
+
+    assert_int_equal(_gmap_eth_dev_main(AMXO_STOP, dm, parser), 0);
+    gmap_eth_dev_bridging_reset_discovery();
+    test_teardown(state);
+}
+
+void test_gmap_eth_dev__bridging_supported(void** state) {
+    s_test_gmap_eth_dev__start_stop_bridging(state, true);
+}
+
+void test_gmap_eth_dev__bridging_not_supported(void** state) {
+    s_test_gmap_eth_dev__start_stop_bridging(state, false);
 }

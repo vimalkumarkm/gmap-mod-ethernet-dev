@@ -1,0 +1,12 @@
+%populate {
+    object Bridging.Bridge.lan.Port {
+        instance add(5, Alias="moca_port0") {
+            parameter ManagementPort = 0;
+            parameter Name = "eth0_0";
+        }
+        instance add(9, Alias="wlan_port1") {
+            parameter ManagementPort = 0;
+            parameter Name = "wlan2.2";
+        }
+    }
+}

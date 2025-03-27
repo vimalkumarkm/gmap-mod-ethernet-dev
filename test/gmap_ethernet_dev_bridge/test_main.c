@@ -85,8 +85,12 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_ipv6_removed, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_ipv4_changes, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_ipv6_changes, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_bridging, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_no_bridging, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_late_dhcp_ip, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_late_dhcp_ipv6, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_late_bridging, test_setup_without_component_init, test_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_late_no_bridging, test_setup_without_component_init, test_teardown),
 
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_changes_mac, test_setup_without_component_init, test_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_bridge__bridge_notif_for_irrelevant_field, test_setup_without_component_init, test_teardown),

@@ -69,6 +69,7 @@
 #include "gmap_eth_dev.h"
 #include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev_dhcp_pool.h"
+#include "gmap_eth_dev_bridging.h"
 #include <yajl/yajl_gen.h> // required by amxj/amxj_variant.h
 #include "amxj/amxj_variant.h"
 #include "amxd/amxd_object_event.h"
@@ -86,6 +87,10 @@
 #include "../common/mock_gmap.h"
 #include "test_bridge.h"
 #include "../common/mock_discoping.h"
+
+struct gmap_eth_dev_bridgeport {
+    char empty;
+};
 
 static void s_dump_datamodel(const char* expression) {
     amxb_bus_ctx_t* bus = amxut_bus_ctx();
@@ -519,6 +524,68 @@ void test_gmap_eth_dev_bridge__bridge_ipv6_changes(UNUSED void** state) {
     s_test_gmap_eth_dev_bridge__bridge_ip_changes("gmap-mockdata-bridge-ipv6.odl", "gmap-mockdata-bridge-ipv6_2.odl", "2a02:1802:94:43c0::1", "2a02:1802:94:43c0::2", AF_INET6, "Devices.Device.bridge1.IPv6Address.1.");
 }
 
+static void s_test_gmap_eth_dev_bridge__bridge_mactable(gmap_eth_dev_bridging_discovery_result_t discovery) {
+    gmap_eth_dev_bridge_collection_t* bridges = NULL;
+    gmap_eth_dev_bridge_t* bridge = NULL;
+    gmap_query_t query_macip = {0};
+    mock_discoping_t mock_ext_discoping = {0};
+
+    gmap_client_init(amxut_bus_ctx());
+
+    expect_string(__wrap_gmap_query_open_ext_2, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
+    will_return(__wrap_gmap_query_open_ext_2, &query_macip);
+    gmap_eth_dev_bridge_collection_new(&bridges, amxut_bus_parser());
+    assert_non_null(bridges);
+
+    amxut_dm_load_odl("../common/dummy-gmap.odl");
+    amxut_dm_load_odl("../common/gmap-mockdata-bridge.odl");
+    amxut_dm_load_odl("../common/gmap-mockdata-bridge-mac.odl");
+    amxut_bus_handle_events();
+
+    // WHEN the bridge receives a new IP
+    amxut_dm_load_odl("gmap-mockdata-bridge-ip.odl");
+    will_return(__wrap_gmap_eth_dev_bridging_discovered, discovery);
+    will_return(__wrap_gmap_eth_dev_neighbors_new, NULL);
+    will_return(__wrap_discoping_new, &mock_ext_discoping);
+    if(discovery == BRIDGING_DISCOVERY_SUPPORTED) {
+        will_return(__wrap_gmap_eth_dev_bridging_linker_new, NULL);
+    } else if(discovery == BRIDGING_DISCOVERY_NOT_SUPPORTED) {
+        will_return(__wrap_gmap_eth_dev_bridgetable_new, NULL);
+    }
+    s_set_ip_data(&query_macip, "0b:07:01:0d:09:03", gmap_query_expression_start_matching);
+    amxut_bus_handle_events();
+
+    // THEN it has a bridge
+    for(amxc_htable_it_t* it = amxc_htable_get(&bridges->bridges, "bridge1");
+        it != NULL;
+        it = amxc_htable_it_get_next_key(it)) {
+        gmap_eth_dev_bridge_t* it_bridge = amxc_htable_it_get_data(it, gmap_eth_dev_bridge_t, it);
+        if(it_bridge->proto_family == AF_INET) {
+            assert_null(bridge);
+            bridge = it_bridge;
+        }
+    }
+    assert_non_null(bridge);
+    assert_string_equal(gmap_eth_dev_bridge_get_ip_address((bridge)), "192.168.1.1");
+    // AND it started listening on incoming ARP messages
+    mock_discoping_assert(&mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", "192.168.1.1");
+    // BUT still waiting on the discovery result, so neither were initialized
+    assert_null(bridge->bridgetable);
+    assert_null(bridge->bridging_linker);
+    amxut_bus_handle_events();
+
+    expect_value(__wrap_gmap_query_close, query, &query_macip);
+    gmap_eth_dev_bridge_collection_delete(&bridges);
+}
+
+void test_gmap_eth_dev_bridge__bridge_bridging(UNUSED void** state) {
+    s_test_gmap_eth_dev_bridge__bridge_mactable(BRIDGING_DISCOVERY_SUPPORTED);
+}
+
+void test_gmap_eth_dev_bridge__bridge_no_bridging(UNUSED void** state) {
+    s_test_gmap_eth_dev_bridge__bridge_mactable(BRIDGING_DISCOVERY_NOT_SUPPORTED);
+}
+
 static void s_test_gmap_eth_dev_bridge__bridge_late_dhcp(const char* odl_file, uint32_t protocol) {
     gmap_eth_dev_bridge_collection_t* bridges = NULL;
     gmap_query_t query_macip = {0};
@@ -562,6 +629,72 @@ void test_gmap_eth_dev_bridge__bridge_late_dhcp_ip(UNUSED void** state) {
 
 void test_gmap_eth_dev_bridge__bridge_late_dhcp_ipv6(UNUSED void** state) {
     s_test_gmap_eth_dev_bridge__bridge_late_dhcp("gmap-mockdata-bridge-ipv6.odl", AF_INET6);
+}
+
+static void s_test_gmap_eth_dev_bridge__bridge_late_mactable(gmap_eth_dev_bridging_discovery_result_t discovery) {
+    gmap_eth_dev_bridge_collection_t* bridges = NULL;
+    gmap_eth_dev_bridge_t* bridge = NULL;
+    gmap_eth_dev_bridgeport_t bridgeport = {0};
+    gmap_query_t query_macip = {0};
+    mock_discoping_t mock_ext_discoping = {0};
+
+    gmap_client_init(amxut_bus_ctx());
+
+    expect_string(__wrap_gmap_query_open_ext_2, expression, "bridge mac interface lan && .PhysAddress != '' && .NetDevName != '' && (ipv4 || ipv6)");
+    will_return(__wrap_gmap_query_open_ext_2, &query_macip);
+    gmap_eth_dev_bridge_collection_new(&bridges, amxut_bus_parser());
+    assert_non_null(bridges);
+
+    amxut_dm_load_odl("../common/dummy-gmap.odl");
+    amxut_dm_load_odl("../common/gmap-mockdata-bridge.odl");
+    amxut_dm_load_odl("../common/gmap-mockdata-bridge-mac.odl");
+    amxut_bus_handle_events();
+
+    // WHEN the bridge receives a new IP
+    amxut_dm_load_odl("gmap-mockdata-bridge-ip.odl");
+    will_return(__wrap_gmap_eth_dev_bridging_discovered, BRIDGING_DISCOVERY_UNKNOWN);
+    will_return(__wrap_gmap_eth_dev_neighbors_new, NULL);
+    will_return(__wrap_discoping_new, &mock_ext_discoping);
+    s_set_ip_data(&query_macip, "0b:07:01:0d:09:03", gmap_query_expression_start_matching);
+    amxut_bus_handle_events();
+
+    // THEN it has a bridge
+    for(amxc_htable_it_t* it = amxc_htable_get(&bridges->bridges, "bridge1");
+        it != NULL;
+        it = amxc_htable_it_get_next_key(it)) {
+        gmap_eth_dev_bridge_t* it_bridge = amxc_htable_it_get_data(it, gmap_eth_dev_bridge_t, it);
+        if(it_bridge->proto_family == AF_INET) {
+            assert_null(bridge);
+            bridge = it_bridge;
+        }
+    }
+    assert_non_null(bridge);
+    assert_string_equal(gmap_eth_dev_bridge_get_ip_address((bridge)), "192.168.1.1");
+    // AND it started listening on incoming ARP messages
+    mock_discoping_assert(&mock_ext_discoping, 1, 0, "bridge_netdevname", "0b:07:01:0d:09:03", "192.168.1.1");
+    // BUT still waiting on the discovery result, so neither were initialized
+    assert_null(bridge->bridgetable);
+    assert_null(bridge->bridging_linker);
+    amxut_bus_handle_events();
+
+    if(discovery == BRIDGING_DISCOVERY_SUPPORTED) {
+        will_return(__wrap_gmap_eth_dev_bridging_linker_new, NULL);
+        gmap_eth_dev_bridge_collection_bridging_available(bridges);
+    } else {
+        will_return(__wrap_gmap_eth_dev_bridgetable_new, NULL);
+        gmap_eth_dev_bridge_collection_bridgeport_available(bridges, &bridgeport);
+    }
+
+    expect_value(__wrap_gmap_query_close, query, &query_macip);
+    gmap_eth_dev_bridge_collection_delete(&bridges);
+}
+
+void test_gmap_eth_dev_bridge__bridge_late_bridging(UNUSED void** state) {
+    s_test_gmap_eth_dev_bridge__bridge_late_mactable(BRIDGING_DISCOVERY_SUPPORTED);
+}
+
+void test_gmap_eth_dev_bridge__bridge_late_no_bridging(UNUSED void** state) {
+    s_test_gmap_eth_dev_bridge__bridge_late_mactable(BRIDGING_DISCOVERY_NOT_SUPPORTED);
 }
 
 void test_gmap_eth_dev_bridge__bridge_changes_mac(UNUSED void** state) {

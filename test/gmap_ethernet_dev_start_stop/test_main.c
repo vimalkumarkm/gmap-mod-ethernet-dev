@@ -73,6 +73,8 @@
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_gmap_eth_dev__start_stop),
+        cmocka_unit_test(test_gmap_eth_dev__bridging_supported),
+        cmocka_unit_test(test_gmap_eth_dev__bridging_not_supported),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
