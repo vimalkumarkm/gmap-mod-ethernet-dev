@@ -1,0 +1,5 @@
+%populate {
+    object Bridging.Bridge.lan.Port.moca_port0 {
+        parameter Name = "mcdev0";
+    }
+}

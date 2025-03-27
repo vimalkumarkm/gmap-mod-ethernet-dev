@@ -1,0 +1,9 @@
+%define {
+    select Bridging {
+        select Bridge {
+            select Port {
+                %protected void GetMACList(%out list mac_list);
+            }
+        }
+    }
+}

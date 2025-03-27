@@ -1,0 +1,5 @@
+%populate {
+    object Bridging.Bridge.lan.Port.lan_bridge {
+        parameter Name = "br-lanparty";
+    }
+}

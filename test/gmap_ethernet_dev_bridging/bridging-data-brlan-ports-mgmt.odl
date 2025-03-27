@@ -1,0 +1,8 @@
+%populate {
+    object Bridging.Bridge.lan.Port {
+        instance add(1, Alias="lan_bridge") {
+            parameter ManagementPort = 1;
+            parameter Name = "br-lan";
+        }
+    }
+}

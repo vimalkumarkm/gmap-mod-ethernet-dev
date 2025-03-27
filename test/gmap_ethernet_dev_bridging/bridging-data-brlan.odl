@@ -1,0 +1,36 @@
+%populate {
+    object Bridging.Bridge {
+        instance add(1, "lan") {
+            object Port {
+                instance add(1, Alias="lan_bridge") {
+                    parameter ManagementPort = 1;
+                    parameter Name = "br-lan";
+                }
+                instance add(2, Alias="eth_port1") {
+                    parameter ManagementPort = 0;
+                    parameter Name = "eth0_1";
+                }
+                instance add(5, Alias="moca_port0") {
+                    parameter ManagementPort = 0;
+                    parameter Name = "eth0_0";
+                }
+                instance add(6, Alias="wlan_port3") {
+                    parameter ManagementPort = 0;
+                    parameter Name = "wlan0.1";
+                }
+                instance add(7, Alias="wlan_port0") {
+                    parameter ManagementPort = 0;
+                    parameter Name = "wlan2.1";
+                }
+                instance add(8, Alias="wlan_port9") {
+                    parameter ManagementPort = 0;
+                    parameter Name = "wlan4.1";
+                }
+                instance add(9, Alias="wlan_port1") {
+                    parameter ManagementPort = 0;
+                    parameter Name = "wlan2.2";
+                }
+            }
+        }
+    }
+}
