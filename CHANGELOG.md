@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.21.0 - 2025-04-09(14:45:45 +0000)
+
+### Other
+
+- - [gmap] Use MACEvent! to detect which device is behind which port
+
 ## Release v1.20.9 - 2025-01-21(12:15:49 +0000)
 
 ### Other
