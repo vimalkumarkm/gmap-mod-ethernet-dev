@@ -168,21 +168,43 @@ void test_util_expect_search_port(const char* port_key, amxc_var_t* port) {
     }
 }
 
+static bool s_cmp_string_equal(const char* lhs, const char* rhs) {
+    bool ok = true;
+    if(lhs == NULL) {
+        if(rhs != NULL) {
+            print_error("NULL != '%s'\n", rhs);
+            ok = false;
+        }
+    } else if(rhs == NULL) {
+        print_error("'%s' != NULL\n", lhs);
+        ok = false;
+    } else if(0 != strcmp(lhs, rhs)) {
+        print_error("'%s' != '%s'\n", lhs, rhs);
+        ok = false;
+    }
+
+    return ok;
+}
+
 int test_util_check_fields(const LargestIntegralType value,
                            const LargestIntegralType check_value_data) {
     amxc_var_t* values = (void*) value;
     test_util_simple_fields_t* expected_values = (void*) check_value_data;
+    bool ok = true;
 
-    const char* actual_value1 = GET_CHAR(values, expected_values->key1);
-    const char* actual_value2 = GET_CHAR(values, expected_values->key2);
-    const char* actual_value3 = GET_CHAR(values, expected_values->key3);
-    if((0 == strcmp(actual_value1, expected_values->value1string))
-       && (0 == strcmp(actual_value2, expected_values->value2string))
-       && (0 == strcmp(actual_value3, expected_values->value3string))) {
-        return 1;
-    } else {
-        return 0;
+    if(expected_values->key1 != NULL) {
+        ok = s_cmp_string_equal(GET_CHAR(values, expected_values->key1),
+                                expected_values->value1string) && ok;
     }
+    if(expected_values->key2 != NULL) {
+        ok = s_cmp_string_equal(GET_CHAR(values, expected_values->key2),
+                                expected_values->value2string) && ok;
+    }
+    if(expected_values->key3 != NULL) {
+        ok = s_cmp_string_equal(GET_CHAR(values, expected_values->key3),
+                                expected_values->value3string) && ok;
+    }
+    return ok ? 1 : 0;
 }
 
 int test_util_equals_ignorecase(LargestIntegralType fun_arg_untyped,

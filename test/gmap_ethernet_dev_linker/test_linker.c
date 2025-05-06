@@ -188,7 +188,8 @@ void test_gmap_eth_dev_linker_link_moca_port_exists(UNUSED void** state) {
     expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
         .key1 = "InterfaceName", .value1string = "myport",
         .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.MoCA.Interface.1."
+        // Layer1Interface is not set for moca devices.
+        .key3 = "Layer1Interface", .value3string = NULL
     }));
     // WHEN linking the device with the port
     gmap_eth_dev_linker_link(linker, port, 1, device_key);
