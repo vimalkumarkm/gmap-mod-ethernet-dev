@@ -131,6 +131,7 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_removed_matching, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_changed_matching, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_initial_matching, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_no_trailing_dot, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
