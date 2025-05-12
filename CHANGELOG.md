@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.21.2 - 2025-05-12(14:37:27 +0000)
+
+### Fixes
+
+- - [gmap] DHCP parameters no longer synced in gmap
+
 ## Release v1.21.1 - 2025-05-12(14:00:58 +0000)
 
 ### Fixes

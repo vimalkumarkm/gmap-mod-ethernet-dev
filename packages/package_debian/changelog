@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.21.2) unstable; urgency=medium
+
+  * - [gmap] DHCP parameters no longer synced in gmap
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 12 May 2025 14:37:28 +0000
+
 gmap-mod-ethernet-dev (1.21.1) unstable; urgency=medium
 
   * - [gmap] Don't set moca Layer1Interface in mod-eth-dev
