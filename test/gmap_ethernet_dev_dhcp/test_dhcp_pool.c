@@ -168,7 +168,7 @@ void test_gmap_eth_dev_dhcp_pool_added_matching(UNUSED void** state) {
     // THEN the callback is called
     expect_value(s_pool_cb_t, pool, pool);
     expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.1.");
-    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
     amxut_bus_handle_events();
@@ -205,7 +205,7 @@ void test_gmap_eth_dev_dhcp_pool_removed_matching(UNUSED void** state) {
     // THEN the callback is called
     expect_value(s_pool_cb_t, pool, pool);
     expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.1.");
-    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
     amxut_bus_handle_events();
@@ -216,7 +216,7 @@ void test_gmap_eth_dev_dhcp_pool_removed_matching(UNUSED void** state) {
     // THEN the callback is called
     expect_value(s_pool_cb_t, pool, pool);
     expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.1.");
-    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1");
     expect_value(s_pool_cb_t, matching, false);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
     amxut_bus_handle_events();
@@ -250,7 +250,7 @@ void test_gmap_eth_dev_dhcp_pool_changed_matching(UNUSED void** state) {
     // THEN the callback is called
     expect_value(s_pool_cb_t, pool, pool);
     expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.1.");
-    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
     amxut_bus_handle_events();
@@ -261,13 +261,13 @@ void test_gmap_eth_dev_dhcp_pool_changed_matching(UNUSED void** state) {
     // THEN both callbacks are called
     expect_value(s_pool_cb_t, pool, pool);
     expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.1.");
-    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1");
     expect_value(s_pool_cb_t, matching, false);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
 
     expect_value(s_pool_cb_t, pool, pool);
     expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.1.");
-    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 2);
     amxut_bus_handle_events();
@@ -294,19 +294,134 @@ void test_gmap_eth_dev_dhcp_pool_initial_matching(UNUSED void** state) {
     // THEN callbacks are called when their subscriptions are added
     expect_value(s_pool_cb_t, pool, pool);
     expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.1.");
-    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
     gmap_eth_dev_dhcp_pool_subscribe(pool, "Device.IP.Interface.1.", s_pool_cb_t, (void*) (uintptr_t) 1);
 
     expect_value(s_pool_cb_t, pool, pool);
     expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.2.");
-    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2");
     expect_value(s_pool_cb_t, matching, true);
     expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 2);
     gmap_eth_dev_dhcp_pool_subscribe(pool, "Device.IP.Interface.2.", s_pool_cb_t, (void*) (uintptr_t) 2);
 
 
+    gmap_eth_dev_dhcp_pool_delete(&pool);
+    assert_null(pool);
+}
+
+/* Similar to the other tests above, except now the subscriptions don't use the
+ * trailing dot in the subscription iface path. */
+void test_gmap_eth_dev_dhcp_pool_no_trailing_dot(UNUSED void** state) {
+    gmap_eth_dev_dhcp_pool_t* pool = NULL;
+    uint32_t index = 0;
+
+    // GIVEN a existing pool
+    amxut_dm_load_odl("dhcpv4-mockdata-pool-1-no-tr-dot.odl");
+    amxut_bus_handle_events();
+
+    // WHEN the pool listener is created
+    gmap_eth_dev_dhcp_pool_new(&pool, amxut_bus_ctx());
+    assert_non_null(pool);
+
+    // AND another pool is added
+    amxut_dm_load_odl("dhcpv4-mockdata-pool-2-no-tr-dot.odl");
+    amxut_bus_handle_events();
+
+    // THEN callbacks are called when their subscriptions are added
+    expect_value(s_pool_cb_t, pool, pool);
+    expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.1.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1");
+    expect_value(s_pool_cb_t, matching, true);
+    expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
+    gmap_eth_dev_dhcp_pool_subscribe(pool, "Device.IP.Interface.1", s_pool_cb_t, (void*) (uintptr_t) 1);
+
+    expect_value(s_pool_cb_t, pool, pool);
+    expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.2.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2");
+    expect_value(s_pool_cb_t, matching, true);
+    expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 2);
+    gmap_eth_dev_dhcp_pool_subscribe(pool, "Device.IP.Interface.2", s_pool_cb_t, (void*) (uintptr_t) 2);
+
+    ////////////////////////////////////////////////////////////////////////////
+    // WHEN a non-matching pool is added
+    index = s_create_pool("Device.IP.Interface.33");
+    assert_int_not_equal(index, 0);
+
+    // THEN the callback is not called
+    amxut_bus_handle_events();
+
+    ////////////////////////////////////////////////////////////////////////////
+    // WHEN the interface is changed
+    s_mod_pool(index, "Device.IP.Interface.1");
+
+    // THEN the callback is called
+    expect_value(s_pool_cb_t, pool, pool);
+    expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.3.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1");
+    expect_value(s_pool_cb_t, matching, true);
+    expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
+    amxut_bus_handle_events();
+
+    ////////////////////////////////////////////////////////////////////////////
+    //WHEN the interface is changed again
+    s_mod_pool(index, "Device.IP.Interface.2");
+
+    // THEN both callbacks are called
+    expect_value(s_pool_cb_t, pool, pool);
+    expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.3.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.1");
+    expect_value(s_pool_cb_t, matching, false);
+    expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 1);
+
+    expect_value(s_pool_cb_t, pool, pool);
+    expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.3.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2");
+    expect_value(s_pool_cb_t, matching, true);
+    expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 2);
+    amxut_bus_handle_events();
+
+    ////////////////////////////////////////////////////////////////////////////
+    // WHEN a matching pool is added without trailing dot
+    index = s_create_pool("Device.IP.Interface.2");
+    assert_int_not_equal(index, 0);
+
+    // THEN the callback is called without trailing dot
+    expect_value(s_pool_cb_t, pool, pool);
+    expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.4.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2");
+    expect_value(s_pool_cb_t, matching, true);
+    expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 2);
+    amxut_bus_handle_events();
+
+
+    ////////////////////////////////////////////////////////////////////////////
+    // WHEN a matching pool is added with trailing dot
+    index = s_create_pool("Device.IP.Interface.2.");
+    assert_int_not_equal(index, 0);
+
+    // THEN the callback is called without trailing dot
+    expect_value(s_pool_cb_t, pool, pool);
+    expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.5.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2");
+    expect_value(s_pool_cb_t, matching, true);
+    expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 2);
+    amxut_bus_handle_events();
+
+    ////////////////////////////////////////////////////////////////////////////
+    // WHEN that interface is removed
+    amxb_del(amxut_bus_ctx(), "DHCPv4Server.Pool.", index, NULL, NULL, 5);
+
+    // THEN the callback is called
+    expect_value(s_pool_cb_t, pool, pool);
+    expect_string(s_pool_cb_t, path, "DHCPv4Server.Pool.5.");
+    expect_string(s_pool_cb_t, iface, "Device.IP.Interface.2");
+    expect_value(s_pool_cb_t, matching, false);
+    expect_value(s_pool_cb_t, priv, (void*) (uintptr_t) 2);
+    amxut_bus_handle_events();
+
+    // cleanup
     gmap_eth_dev_dhcp_pool_delete(&pool);
     assert_null(pool);
 }
