@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.21.1 - 2025-05-12(14:00:58 +0000)
+
+### Fixes
+
+- - [gmap] Don't set moca Layer1Interface in mod-eth-dev
+
 ## Release v1.21.0 - 2025-04-09(14:45:45 +0000)
 
 ### Other
