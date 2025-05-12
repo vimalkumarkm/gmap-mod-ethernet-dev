@@ -1,0 +1,7 @@
+%populate {
+    object DHCPv4Server.Pool {
+        instance add(){
+            parameter Interface = "Device.IP.Interface.1";
+        }
+    }
+}

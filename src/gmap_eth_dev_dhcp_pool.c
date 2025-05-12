@@ -104,6 +104,37 @@ typedef struct s_subscription {
 } s_subscription_t;
 
 
+/** @brief Places a copy of @p path in @p out, stripping any trailing dots.
+ *
+ * @param[out] out Pointer to an amxc_string where the stripped path must be
+ *             stored. The new data will be appended to the existing content of
+ *             the string.
+ * @param path A data model object path.
+ * @retval 0 on success
+ * @retval non-0 if invalid parameters or on failure.
+ */
+static int s_clean_trailing_dots(amxc_string_t* out, const char* path) {
+    size_t path_len;
+    int success = -1;
+
+    when_null_trace(out, exit, ERROR, "Invalid out argument");
+    when_null_trace(path, exit, ERROR, "Invalid path");
+
+    path_len = strlen(path);
+    while(path_len > 0 && path[path_len - 1] == '.') {
+        --path_len;
+    }
+    when_true_trace(path_len == 0, exit, ERROR, "Path consists only of dots");
+    success = amxc_string_append(out, path, path_len);
+    if(success != 0) {
+        SAH_TRACEZ_ERROR(ME, "Out of memory");
+    }
+
+exit:
+    return success;
+}
+
+
 // pool_entry implementation
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -112,17 +143,22 @@ static bool s_pool_entry_new(s_pool_entry_t** out,
                              const char* iface) {
     bool success = false;
     s_pool_entry_t* entry = NULL;
+    amxc_string_t clean_iface;
+
+    amxc_string_init(&clean_iface, 0);
 
     when_null_trace(out, exit, ERROR, "Null");
     *out = NULL;
     when_str_empty_trace(path, exit, ERROR, "Null or empty string");
     when_str_empty_trace(iface, exit, ERROR, "Null or empty string");
+    when_failed(s_clean_trailing_dots(&clean_iface, iface), exit);
+
     entry = malloc(sizeof(s_pool_entry_t));
 
     when_null_trace(entry, exit, ERROR, "Out of memory");
     amxc_llist_it_init(&entry->it);
     entry->path = strdup(path);
-    entry->iface = strdup(iface);
+    entry->iface = amxc_string_take_buffer(&clean_iface);
 
     when_null_trace(entry->path, exit, ERROR, "Out of memory");
     when_null_trace(entry->iface, exit, ERROR, "Out of memory");
@@ -136,6 +172,7 @@ exit:
         free(entry->iface);
         free(entry);
     }
+    amxc_string_clean(&clean_iface);
     return success;
 }
 
@@ -248,6 +285,12 @@ exit:
 static void s_pool_set_iface(gmap_eth_dev_dhcp_pool_t* pool,
                              s_pool_entry_t* entry,
                              const char* iface) {
+    amxc_string_t clean_iface;
+
+    amxc_string_init(&clean_iface, 0);
+    when_failed(s_clean_trailing_dots(&clean_iface, iface), exit);
+    iface = amxc_string_get(&clean_iface, 0);
+
     when_true(strcmp(entry->iface, iface) == 0, exit);
 
     /* notify stopped matching. */
@@ -260,7 +303,7 @@ static void s_pool_set_iface(gmap_eth_dev_dhcp_pool_t* pool,
 
     /* modify entry */
     free(entry->iface);
-    entry->iface = strdup(iface);
+    entry->iface = amxc_string_take_buffer(&clean_iface);
     if(entry->iface == NULL) {
         SAH_TRACEZ_ERROR(ME, "Out of memory");
         amxc_llist_it_clean(&entry->it, s_pool_entry_delete);
@@ -271,13 +314,14 @@ static void s_pool_set_iface(gmap_eth_dev_dhcp_pool_t* pool,
     amxc_llist_for_each(it, &pool->subscriptions) {
         s_subscription_t* subscription = amxc_llist_it_get_data(it, s_subscription_t, it);
         if(strcmp(iface, subscription->iface) == 0) {
-            subscription->cb(pool, entry->path, iface, true, subscription->priv);
+            subscription->cb(pool, entry->path, entry->iface, true, subscription->priv);
         }
     }
 
     SAH_TRACEZ_INFO(ME, "Pool interface changed '%s'", entry->path);
 
 exit:
+    amxc_string_clean(&clean_iface);
     return;
 }
 
@@ -344,8 +388,8 @@ static void s_instance_cb(const char* const sig_name UNUSED,
 
             amxc_llist_for_each(it, &pool->subscriptions) {
                 s_subscription_t* subscription = amxc_llist_it_get_data(it, s_subscription_t, it);
-                if(strcmp(iface, subscription->iface) == 0) {
-                    subscription->cb(pool, path, iface, true, subscription->priv);
+                if(strcmp(entry->iface, subscription->iface) == 0) {
+                    subscription->cb(pool, path, entry->iface, true, subscription->priv);
                 }
             }
 
@@ -496,10 +540,16 @@ bool gmap_eth_dev_dhcp_pool_subscribe(gmap_eth_dev_dhcp_pool_t* pool,
                                       void* priv) {
     bool success = false;
     s_subscription_t* subscription = NULL;
+    amxc_string_t iface_clean;
+
+    amxc_string_init(&iface_clean, 0);
 
     when_null_trace(pool, exit, ERROR, "Null");
     when_str_empty_trace(iface, exit, ERROR, "Null/empty string");
     when_null_trace(cb, exit, ERROR, "Null");
+
+    when_failed(s_clean_trailing_dots(&iface_clean, iface), exit);
+    iface = amxc_string_get(&iface_clean, 0);
 
     subscription = s_get_subscription(pool, iface, cb);
     when_not_null_trace(subscription, exit, ERROR, "Duplicate subscription for iface %s and callback %p", iface, cb);
@@ -516,6 +566,7 @@ bool gmap_eth_dev_dhcp_pool_subscribe(gmap_eth_dev_dhcp_pool_t* pool,
     }
 
 exit:
+    amxc_string_clean(&iface_clean);
     return success;
 }
 
