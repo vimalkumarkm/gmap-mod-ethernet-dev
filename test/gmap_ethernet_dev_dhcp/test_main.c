@@ -72,6 +72,7 @@
 #include "test_dhcp_option.h"
 #include "test_dhcp_clientpath.h"
 #include "test_dhcp_pool.h"
+#include "test_dhcp_server.h"
 
 int main(void) {
     const struct CMUnitTest tests[] = {
@@ -133,6 +134,37 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_initial_matching, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_no_trailing_dot, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_bad_args, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),
+
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__client_add, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__client_remove, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__client_other_pool, test_gmap_eth_dev_dhcp_server_setup, test_gmap_eth_dev_dhcp_server_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__lease_add, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__lease_remove, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__lease_change_address, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__lease_change_other, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__option_add, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__option_remove, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__option_change_value, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__option_change_tag, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__client_remove_with_lease_and_option, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__client_modify_chaddr_with_lease_and_option, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__client_modify_active_with_lease_and_option, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__client_modify_other_with_lease_and_option, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__static_addr_add, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__static_addr_remove, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__static_addr_modify_chaddr, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__static_addr_modify_ipaddr, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__static_addr_modify_enable, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__remove_pool, test_gmap_eth_dev_dhcp_server_setup, test_gmap_eth_dev_dhcp_server_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__inital_setup, test_gmap_eth_dev_dhcp_server_setup, test_gmap_eth_dev_dhcp_server_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__lease_is_static_add_delete, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__lease_is_static_enable_disable, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__lease_is_static_modify, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__lease_is_static_modify_client, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__lease_is_static_multiple_addresses, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__bad_args, test_gmap_eth_dev_dhcp_server_setup, test_gmap_eth_dev_dhcp_server_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__no_cbs, test_gmap_eth_dev_dhcp_server_setup, test_gmap_eth_dev_dhcp_server_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__client_foreach_address, test_gmap_eth_dev_dhcp_server_setup, test_gmap_eth_dev_dhcp_server_teardown),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
