@@ -1,6 +1,7 @@
 #!/usr/bin/amxrt
 
 #include "global_amxb_timeouts.odl";
+#include "mod_apparmor.odl";
 
 %config {
     // Application name
