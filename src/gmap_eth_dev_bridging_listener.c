@@ -1115,7 +1115,12 @@ static int s_bridging_initial_fetch(s_bridging_t* bridging,
     SAH_TRACEZ_INFO(ME, "Fetching ports for '%s'", port_selector);
 
     status = amxb_get(gmap_eth_dev_bridging_ctx(), port_selector, 0, &ret, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
-    when_failed_trace(status, exit, ERROR, "Failed to fetch initial bridging state: %d", status);
+    if(status != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to fetch initial bridging state for '%s': %d",
+                         port_selector, status);
+        status = status > 0 ? -status : status;
+        goto exit;
+    }
 
     status = 0;
 
