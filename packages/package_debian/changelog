@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.21.3) unstable; urgency=medium
+
+  * - Data fetch failure causes multiple mgmt port error
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 03 Jun 2025 07:41:31 +0000
+
 gmap-mod-ethernet-dev (1.21.2) unstable; urgency=medium
 
   * - [gmap] DHCP parameters no longer synced in gmap

@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.21.3 - 2025-06-03(07:41:30 +0000)
+
+### Fixes
+
+- - Data fetch failure causes multiple mgmt port error
+
 ## Release v1.21.2 - 2025-05-12(14:37:27 +0000)
 
 ### Fixes
