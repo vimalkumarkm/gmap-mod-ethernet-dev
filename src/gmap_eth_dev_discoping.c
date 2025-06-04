@@ -312,8 +312,8 @@ exit:
     return;
 }
 
-void gmap_eth_dev_discoping_verify_all_unreachable_ips(gmap_eth_dev_discoping_t* discoping,
-                                                       const char* dev_mac, const char* dev_key, uint32_t protocol_family) {
+void gmap_eth_dev_discoping_verify_all_ips(gmap_eth_dev_discoping_t* discoping,
+                                           const char* dev_mac, const char* dev_key, uint32_t protocol_family) {
     amxc_var_t ips;
     amxc_var_init(&ips);
     when_null_trace(discoping, exit, ERROR, "NULL argument");
@@ -324,11 +324,9 @@ void gmap_eth_dev_discoping_verify_all_unreachable_ips(gmap_eth_dev_discoping_t*
     when_failed_trace(status, exit, ERROR, "Error getting IPs of device %s", dev_key);
     amxc_var_for_each(ip_var, &ips) {
         const char* ip_address = GET_CHAR(ip_var, "Address");
-        const char* ip_status = GET_CHAR(ip_var, "Status");
-        if((ip_status == NULL) || (ip_address == NULL)) {
+        if(ip_address == NULL) {
             SAH_TRACEZ_ERROR(ME, "Invalid address info");
-        } else if((gmap_ip_family(ip_address) == protocol_family)
-                  && (0 != strcmp(ip_status, GMAP_IP_STATUS_REACHABLE))) {
+        } else if(gmap_ip_family(ip_address) == protocol_family) {
             gmap_eth_dev_discoping_verify(discoping, ip_address, dev_mac);
         }
     }

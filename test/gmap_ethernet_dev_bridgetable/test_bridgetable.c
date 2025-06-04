@@ -546,12 +546,13 @@ static void s_test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(uint32_
     // EXPECT that the list of IP addressed will be fetched
     mock_gmap_ip_device_get_addresses("id4", "gmap-mockdata-addresses.json");
 
-    // EXPECT that the unreachable IPs will be verified (and the reachable ones not)
+    // EXPECT that all IPs will be verified (including the reachable ones)
     // Note: only the IPs of the applicable protocol family (ipv4 or ipv6) must be verified.
     //       Otherwise the lib_discoping instance that only has a socket of the other ip family
     //       won't see this IP address online, and report it incorrectly as being offline.
     if(protocol_family == AF_INET) {
         mock_discoping_expect_verify("192.168.1.10", "33:33:33:33:33:33");
+        mock_discoping_expect_verify("192.168.1.11", "33:33:33:33:33:33");
         mock_discoping_expect_verify("192.168.1.12", "33:33:33:33:33:33");
     } else if(protocol_family == AF_INET6) {
         mock_discoping_expect_verify("fe80::211:11ff:fe01:2402", "33:33:33:33:33:33");
