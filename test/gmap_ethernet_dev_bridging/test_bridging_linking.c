@@ -101,29 +101,29 @@ struct gmap_eth_dev_discoping {
     char empty;
 };
 
-void __wrap_gmap_eth_dev_discoping_verify_all_unreachable_ips(gmap_eth_dev_discoping_t* discoping,
-                                                              const char* dev_mac,
-                                                              const char* key,
-                                                              uint32_t protocol_family);
+void __wrap_gmap_eth_dev_discoping_verify_all_ips(gmap_eth_dev_discoping_t* discoping,
+                                                  const char* dev_mac,
+                                                  const char* key,
+                                                  uint32_t protocol_family);
 
-void __wrap_gmap_eth_dev_discoping_verify_all_unreachable_ips(gmap_eth_dev_discoping_t* discoping,
-                                                              const char* dev_mac,
-                                                              const char* key,
-                                                              uint32_t protocol_family) {
+void __wrap_gmap_eth_dev_discoping_verify_all_ips(gmap_eth_dev_discoping_t* discoping,
+                                                  const char* dev_mac,
+                                                  const char* key,
+                                                  uint32_t protocol_family) {
     check_expected(discoping);
     check_expected(dev_mac);
     check_expected(key);
     check_expected(protocol_family);
 }
 
-static void s_expect_discoping_verify_all_unreachable_ips(const gmap_eth_dev_bridge_t* bridge,
-                                                          const char* dev_mac,
-                                                          const char* dev_key) {
+static void s_expect_discoping_verify_all_ips(const gmap_eth_dev_bridge_t* bridge,
+                                              const char* dev_mac,
+                                              const char* dev_key) {
     assert_non_null(bridge);
-    expect_value(__wrap_gmap_eth_dev_discoping_verify_all_unreachable_ips, discoping, bridge->discoping);
-    expect_string(__wrap_gmap_eth_dev_discoping_verify_all_unreachable_ips, dev_mac, dev_mac);
-    expect_string(__wrap_gmap_eth_dev_discoping_verify_all_unreachable_ips, key, dev_key);
-    expect_value(__wrap_gmap_eth_dev_discoping_verify_all_unreachable_ips, protocol_family, bridge->proto_family);
+    expect_value(__wrap_gmap_eth_dev_discoping_verify_all_ips, discoping, bridge->discoping);
+    expect_string(__wrap_gmap_eth_dev_discoping_verify_all_ips, dev_mac, dev_mac);
+    expect_string(__wrap_gmap_eth_dev_discoping_verify_all_ips, key, dev_key);
+    expect_value(__wrap_gmap_eth_dev_discoping_verify_all_ips, protocol_family, bridge->proto_family);
 }
 
 void __wrap_gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker,
@@ -351,7 +351,7 @@ void test_gmap_eth_dev_bridging_linker__new_mac_device_exists(UNUSED void** stat
         .expected_tags = "lan edev mac physical",
     }), true);
     s_expect_linker_link(ND_IDX_ETH0_1, "id1");
-    s_expect_discoping_verify_all_unreachable_ips(&bridge, "11:22:33:44:55:01", "id1");
+    s_expect_discoping_verify_all_ips(&bridge, "11:22:33:44:55:01", "id1");
     amxut_bus_handle_events();
 
     // cleanup
