@@ -123,7 +123,7 @@ void gmap_eth_dev_bridgetable_create_or_update_device(gmap_eth_dev_bridgetable_t
     }
 
     if(active && already_existed) {
-        gmap_eth_dev_discoping_verify_all_unreachable_ips(bridgetable->discoping, dev_mac, dev_key, bridgetable->protocol_family);
+        gmap_eth_dev_discoping_verify_all_ips(bridgetable->discoping, dev_mac, dev_key, bridgetable->protocol_family);
     }
 exit:
     free(dev_key);

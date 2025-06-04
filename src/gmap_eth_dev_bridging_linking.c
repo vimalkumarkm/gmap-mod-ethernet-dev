@@ -162,9 +162,9 @@ static void s_linker_port_on_mac(const char* mac_address,
     }
 
     if(added && already_existed) {
-        gmap_eth_dev_discoping_verify_all_unreachable_ips(port->parent->discoping,
-                                                          mac_address, dev_key,
-                                                          port->parent->protocol);
+        gmap_eth_dev_discoping_verify_all_ips(port->parent->discoping,
+                                              mac_address, dev_key,
+                                              port->parent->protocol);
     }
 
 exit:
