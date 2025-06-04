@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.22.0) unstable; urgency=medium
+
+  * [AppAmor][gmap-mod-*] AppAmor profile should be created for all gmap modules
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 04 Jun 2025 06:59:48 +0000
+
 gmap-mod-ethernet-dev (1.21.3) unstable; urgency=medium
 
   * - Data fetch failure causes multiple mgmt port error
