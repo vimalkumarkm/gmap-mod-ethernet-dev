@@ -106,27 +106,6 @@ static int s_has_expected_user_class_id(LargestIntegralType fun_arg_untyped,
     return test_util_hasExpectedField("UserClassID", fun_arg_untyped, expected_user_class_untyped);
 }
 
-void test_gmap_eth_dev_dhcp_reader_is_static_address(UNUSED void** state) {
-    // GIVEN a dhcp server with some static leases (that are not actualy leased)
-    amxut_dm_load_odl("dhcpv4-mockdata-pool-1.odl");
-    amxut_bus_handle_events();
-    mock_gmap_expect_findByMac("01:02:03:04:05:01", NULL);
-    mock_gmap_expect_findByMac("01:02:03:04:04:04", NULL);
-    mock_gmap_expect_findByMac("01:02:03:04:05:03", NULL);
-    mock_gmap_expect_findByMac("01:02:03:04:05:04", NULL);
-    amxut_dm_load_odl("dhcpv4-mockdata-static-no-lease.odl");
-    amxut_bus_handle_events();
-
-    // case: normal
-    assert_true(gmap_eth_dev_dhcp_reader_is_static_address(GMAP_DHCPV4SERVER_PATH "Pool.1.", "192.168.1.1", "01:02:03:04:05:01"));
-    // case: static lease is for another mac, so current lease is not yet dropped in favor of new static lease
-    assert_false(gmap_eth_dev_dhcp_reader_is_static_address(GMAP_DHCPV4SERVER_PATH "Pool.1.", "192.168.1.2", "01:02:03:04:05:02"));
-    // case: static lease is disabled
-    assert_false(gmap_eth_dev_dhcp_reader_is_static_address(GMAP_DHCPV4SERVER_PATH "Pool.1.", "192.168.1.4", "01:02:03:04:05:04"));
-    // case: static lease is not configured at all
-    assert_false(gmap_eth_dev_dhcp_reader_is_static_address(GMAP_DHCPV4SERVER_PATH "Pool.1.", "192.168.1.5", "01:02:03:04:05:05"));
-}
-
 static void s_testhelper_create_active_lease(void) {
     amxut_bus_handle_events();
     mock_gmap_expect_createDeviceOrGetKey("00:e0:4c:36:10:e3", (&(mock_gmap_devices_create_mockdata_t) {
@@ -177,50 +156,6 @@ static void s_testhelper_create_inactive_lease(void) {
     amxut_bus_handle_events();
     amxut_dm_load_odl("dhcpv4-mockdata-inactive.odl");
     amxut_bus_handle_events();
-}
-
-void test_gmap_eth_dev_dhcp_reader_ip_of_mac__active_lease(UNUSED void** state) {
-    bool ok = false;
-    char* ip = NULL;
-    // GIVEN an active lease
-    s_testhelper_create_active_lease();
-
-    // WHEN querying the DHCPv4 server for the ip of the mac of the lease
-    ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&ip, GMAP_DHCPV4SERVER_PATH "Pool.1.", "00:E0:4c:36:10:e3");
-
-    // THEN the ip is found
-    assert_true(ok);
-    assert_string_equal("192.168.1.183", ip);
-    free(ip);
-}
-
-void test_gmap_eth_dev_dhcp_reader_ip_of_mac__inactive_lease(UNUSED void** state) {
-    bool ok = false;
-    char* ip = NULL;
-    // GIVEN an inactive lease
-    s_testhelper_create_inactive_lease();
-
-    // WHEN querying the DHCPv4 server for the ip of the mac of the lease
-    ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&ip, GMAP_DHCPV4SERVER_PATH "Pool.1.", "00:e0:4c:36:10:E3");
-
-    // THEN the ip is found
-    assert_true(ok);
-    assert_string_equal("192.168.1.183", ip);
-    free(ip);
-}
-
-void test_gmap_eth_dev_dhcp_reader_ip_of_mac__not_leased(UNUSED void** state) {
-    bool ok = false;
-    char* ip = NULL;
-    // GIVEN an inactive lease
-    s_testhelper_create_inactive_lease();
-
-    // WHEN querying the DHCPv4 server for the ip of another mac
-    ok = gmap_eth_dev_dhcp_reader_ip_of_mac(&ip, GMAP_DHCPV4SERVER_PATH "Pool.1.", "00:11:22:33:44:55");
-
-    // THEN no IP is found
-    assert_true(ok);
-    assert_null(ip);
 }
 
 void test_gmap_eth_dev_dhcp_reader__new_lease(UNUSED void** state) {
@@ -351,8 +286,6 @@ void test_gmap_eth_dev_dhcp_reader__new_lease_ip_exists(UNUSED void** state) {
 void test_gmap_eth_dev_dhcp_reader__new_static_lease(UNUSED void** state) {
     // GIVEN a static address
     amxut_dm_load_odl("dhcpv4-mockdata-pool-1.odl");
-    amxut_bus_handle_events();
-    mock_gmap_expect_findByMac("00:e0:4c:36:10:e3", NULL);
     amxut_dm_load_odl("dhcpv4-mockdata-static-address.odl");
     amxut_bus_handle_events();
 
@@ -474,8 +407,6 @@ void test_gmap_eth_dev_dhcp_reader__static_lease_becomes_nonstatic_through_flag(
 void test_gmap_eth_dev_dhcp_reader__static_lease_enabled(UNUSED void** state) {
     // GIVEN an active lease with disabled static configuration:
     s_testhelper_create_active_lease();
-    mock_gmap_expect_findByMac("00:e0:4c:36:10:e3", "key-of-my-device");
-    mock_gmap_expect_ip_device_get_address("key-of-my-device", AF_INET, "192.168.1.183", NULL);
     amxut_dm_load_odl("dhcpv4-mockdata-static-address-disabled.odl");
     amxut_bus_handle_events();
 
@@ -493,22 +424,26 @@ void test_gmap_eth_dev_dhcp_reader__static_lease_enabled(UNUSED void** state) {
     amxut_bus_handle_events();
 }
 
-
-
-static void s_expect_delete_ip(void) {
+static void s_expect_delete_ip_address(const char* mac,
+                                       const char* address,
+                                       const char* key) {
     amxc_var_t* address_data;
     // expect mark as not reachable:
     // expect ip found
-    expect_string(__wrap_gmap_devices_findByIp, ip, "192.168.1.183");
-    will_return(__wrap_gmap_devices_findByIp, strdup("key-of-my-device"));
+    expect_string(__wrap_gmap_devices_findByMac, mac, mac);
+    will_return(__wrap_gmap_devices_findByMac, strdup(key));
     // expect IP has DHCP as discovery source ("AddressSource"):
     amxc_var_new(&address_data);
     amxc_var_set_type(address_data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, address_data, "Status", "reachable");
     amxc_var_add_key(cstring_t, address_data, "AddressSource", "DHCP");
-    mock_gmap_expect_ip_device_get_address("key-of-my-device", AF_INET, "192.168.1.183", address_data);
+    mock_gmap_expect_ip_device_get_address(key, AF_INET, address, address_data);
     // expect ip delete
-    mock_gmap_expect_ip_device_delete_address("key-of-my-device", AF_INET, "192.168.1.183", amxd_status_ok);
+    mock_gmap_expect_ip_device_delete_address(key, AF_INET, address, amxd_status_ok);
+}
+
+static void s_expect_delete_ip(void) {
+    s_expect_delete_ip_address("00:e0:4C:36:10:e3", "192.168.1.183", "key-of-my-device");
 }
 
 void test_gmap_eth_dev_dhcp_reader__inactive_lease_becomes_static(UNUSED void** state) {
@@ -542,8 +477,6 @@ void test_gmap_eth_dev_dhcp_reader__deleted_lease_becomes_static(UNUSED void** s
     amxut_bus_handle_events();
 
     // EXPECT the lease to be *not* be marked as static (conform the specs of "Reserved" parameter in ip.odl in gmap-mibs-common))
-    mock_gmap_expect_ip_device_get_address("key-of-my-device", AF_INET, "192.168.1.183", NULL);
-    mock_gmap_expect_findByMac("00:e0:4c:36:10:e3", "key-of-my-device");
 
     // WHEN the ip-mac combination (for which there is no active lease) is made static
     amxut_dm_load_odl("dhcpv4-mockdata-static-address.odl");

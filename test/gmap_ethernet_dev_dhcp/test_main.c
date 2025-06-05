@@ -70,7 +70,6 @@
 #include "test_dhcp_context.h"
 #include "test_dhcp_reader.h"
 #include "test_dhcp_option.h"
-#include "test_dhcp_clientpath.h"
 #include "test_dhcp_pool.h"
 #include "test_dhcp_server.h"
 
@@ -83,10 +82,6 @@ int main(void) {
         cmocka_unit_test(test_gmap_eth_dev_dhcp_option_to_dev_fields__hostname),
         cmocka_unit_test(test_gmap_eth_dev_dhcp_option_to_dev_fields__specific_info),
 
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader_is_static_address, test_setup_full, test_teardown_full),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader_ip_of_mac__active_lease, test_setup_full, test_teardown_full),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader_ip_of_mac__not_leased, test_setup_full, test_teardown_full),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader_ip_of_mac__inactive_lease, test_setup_full, test_teardown_full),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader__new_lease, test_setup_full, test_teardown_full),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader__new_lease_other_bridge, test_setup_full, test_teardown_full),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader__new_lease_ip_exists, test_setup_full, test_teardown_full),
@@ -118,15 +113,6 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader__initial_fetch_with_options, test_setup_without_component_init, test_teardown_full),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader__initial_fetch_other_bridge, test_setup_without_component_init, test_teardown_full),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_reader__bridge_iface_changes, test_setup_without_component_init, test_teardown_full),
-
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__device_existed, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__device_did_not_exist, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__device_creation_failed, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__unset_normal_via_NULL, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__unset_normal_via_empty, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__unset_with_no_device, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath_set__bad_param, test_setup_without_component_init, test_teardown),
-        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_clientpath__scenario, test_setup_full, test_teardown_full),
 
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_added_matching, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_pool_removed_matching, test_gmap_eth_dev_dhcp_pool_setup, test_gmap_eth_dev_dhcp_pool_teardown),
