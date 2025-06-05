@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.22.1 - 2025-06-05(09:36:43 +0000)
+
+### Other
+
+- - [gmap-eth-dev] Always verify all ip addresses
+
 ## Release v1.22.0 - 2025-06-04(06:59:47 +0000)
 
 ### Other
