@@ -67,10 +67,6 @@
 extern "C" {
 #endif
 
-void test_gmap_eth_dev_dhcp_reader_is_static_address(void** state);
-void test_gmap_eth_dev_dhcp_reader_ip_of_mac__active_lease(void** state);
-void test_gmap_eth_dev_dhcp_reader_ip_of_mac__not_leased(void** state);
-void test_gmap_eth_dev_dhcp_reader_ip_of_mac__inactive_lease(void** state);
 void test_gmap_eth_dev_dhcp_reader__new_lease(void** state);
 void test_gmap_eth_dev_dhcp_reader__new_lease_other_bridge(void** state);
 void test_gmap_eth_dev_dhcp_reader__new_lease_ip_exists(void** state);

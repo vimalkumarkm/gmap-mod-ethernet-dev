@@ -69,7 +69,6 @@
 
 #include "gmap_eth_dev_bridge.h"
 #include "gmap_eth_dev_dhcp_pool.h"
-#include "gmap_eth_dev_dhcp_clientpath.h"
 #include "gmap_eth_dev_dhcp.h"
 #include "gmap_eth_dev_discoping.h"
 #include "gmap_eth_dev.h"

@@ -69,11 +69,12 @@ extern "C" {
 
 
 /**
- * @file Reads from TR-181 DHCPv4 datamodel and translates that to C function calls
+ * @file Reacts to changes from TR-181 DHCPv4 datamodel
  *
- * The responsibility of this file is to fetch and listen to changes under `DHCPv4Server.Pool.`
- * and to translate that information to appropriate C function calls like
- * @ref gmap_eth_dev_dhcp_ip_on_delete(), @ref gmap_eth_dev_dhcp_option_on_add_or_change(), etc.
+ * The responsibility of this file is to fetch and listen to changes under the
+ * appropriate `DHCPv4Server.Pool.` instances and to translate that information
+ * to appropriate C function calls like @ref gmap_eth_dev_dhcp_ip_on_delete(),
+ * @ref gmap_eth_dev_dhcp_option_on_add_or_change(), etc.
  *
  * Note that the responsibility is strictly limited to performing this translation, i.e.
  * interpreting what is going on in TR-181 DHCPv4's datamodel. Any decision making or
@@ -95,15 +96,6 @@ void PRIVATE gmap_eth_dev_dhcp_reader_new(gmap_eth_dev_dhcp_reader_t** dhcp,
                                           gmap_eth_dev_bridge_t* bridge,
                                           gmap_eth_dev_dhcp_pool_t* pool);
 void PRIVATE gmap_eth_dev_dhcp_reader_delete(gmap_eth_dev_dhcp_reader_t** dhcp);
-
-bool PRIVATE gmap_eth_dev_dhcp_reader_is_static_address(const char* lease_path, const char* ip, const char* mac);
-
-/**
- * Gets the IP that the DHCP server has assigned to given MAC.
- *
- * This is unrelated to whether the client is inactive or unreachable.
- */
-bool PRIVATE gmap_eth_dev_dhcp_reader_ip_of_mac(char** tgt_ip, const char* pool_path, const char* mac);
 
 #ifdef __cplusplus
 }

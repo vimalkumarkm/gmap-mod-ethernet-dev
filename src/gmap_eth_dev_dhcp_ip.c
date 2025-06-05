@@ -80,9 +80,10 @@
 /** Value for `Devices.Device.<key>.IPv4Address.<ip>.AddressSource` if IP discovered through DHCP */
 #define GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP "DHCP"
 
-void gmap_eth_dev_dhcp_ip_on_delete(const char* ip) {
+void gmap_eth_dev_dhcp_ip_on_delete(const char* mac,
+                                    const char* ip) {
     amxc_var_t ip_data;
-    char* dev_key = gmap_devices_findByIp(ip);
+    char* dev_key = gmap_devices_findByMac(mac);
     const char* current_address_source = NULL;
     amxc_var_init(&ip_data);
     when_null_trace(ip, exit, ERROR, "NULL");
@@ -103,19 +104,6 @@ exit:
     return;
 }
 
-/**
- * Implements the definition of "Reserved".
- *
- * According to ip.odl in gmap-mibs-common: "[Reserved] is only true when the IPv4 address is
- *   assigned to the device by the DHCPv4 server and the address is configured as a static lease".
- * @param dhcp_is_ip_assigned Whether the DHCP server has the IP assigned to a client.
- *   This is not related to whether it is reachable or not.
- * @param dhcp_is_static Whether the IP is configured in DHCP as static adddress.
- */
-static bool s_is_reserved(bool dhcp_is_ip_assigned, bool dhcp_is_static) {
-    return dhcp_is_ip_assigned && dhcp_is_static;
-}
-
 void gmap_eth_dev_dhcp_ip_on_active_change(const char* mac, const char* ip, bool dhcp_ip_active) {
     char* dev_key = gmap_devices_findByMac(mac);
     when_null_trace(mac, exit, ERROR, "NULL");
@@ -124,7 +112,7 @@ void gmap_eth_dev_dhcp_ip_on_active_change(const char* mac, const char* ip, bool
 
     // Note: we ignore error on marking IP as (un)reachable when the IP does not exist in gmap
     gmap_ip_device_set_address(dev_key, gmap_ip_family(ip), ip, gmap_eth_dev_util_scope_of_ip(ip),
-                               dhcp_ip_active ? "reachable" : "not reachable",
+                               dhcp_ip_active ? GMAP_IP_STATUS_REACHABLE : GMAP_IP_STATUS_NOT_REACHABLE,
                                GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, false);
 
 exit:
@@ -132,14 +120,18 @@ exit:
     return;
 }
 
-void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_discoping_t* discoping, const char* mac,
-                                           bool dhcp_client_active, bool dhcp_is_static, const char* ip_old, const char* ip, bool recently) {
+void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_discoping_t* discoping,
+                                           const char* mac,
+                                           bool dhcp_client_active,
+                                           bool dhcp_is_static,
+                                           const char* ip,
+                                           bool recently) {
 
     bool ok = false;
     char* dev_key = NULL;
     bool dev_already_existed = false;
     bool ip_already_existed = false;
-    bool reserved = s_is_reserved(true, dhcp_is_static);
+
     when_null_trace(mac, exit, ERROR, "NULL argument");
     when_null_trace(ip, exit, ERROR, "NULL argument");
     when_null_trace(discoping, exit, ERROR, "NULL argument");
@@ -154,11 +146,6 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_discoping_t* discoping, 
         ok = gmap_device_setTag(dev_key, "ipv4 dhcp", NULL, gmap_traverse_this);
         if(!ok) {
             SAH_TRACEZ_ERROR(ME, "%s %s Error setting tag!", dev_key, mac);
-        }
-
-        if((ip_old != NULL) && (0 != strcasecmp(ip_old, ip))) {
-            // Delete if determined by discoping to be unreachable:
-            gmap_eth_dev_discoping_verify(discoping, ip_old, mac);
         }
     }
 
@@ -176,7 +163,10 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_discoping_t* discoping, 
             : GMAP_IP_STATUS_NOT_REACHABLE;
 
         // Already create before discoping callback to fill in address discovery source.
-        amxd_status_t status = gmap_ip_device_add_address(dev_key, gmap_ip_family(ip), ip, gmap_eth_dev_util_scope_of_ip(ip), dev_ip_status, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, reserved);
+        amxd_status_t status = gmap_ip_device_add_address(
+            dev_key, gmap_ip_family(ip), ip, gmap_eth_dev_util_scope_of_ip(ip),
+            dev_ip_status, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, dhcp_is_static);
+
         when_failed_trace(status, exit, ERROR, "Failed to add IPAddress %s (mib_ip inactive?)", ip);
         SAH_TRACEZ_INFO(ME, "%s: Added IPAddress %s", dev_key, ip);
 
@@ -186,8 +176,10 @@ void gmap_eth_dev_dhcp_ip_on_add_or_update(gmap_eth_dev_discoping_t* discoping, 
         // because a field in DHCPv4 datamodel changes that the IP would become reachable, so
         // we do not mark it as reachable:
         const char* dev_ip_status = NULL;
+        amxd_status_t status = gmap_ip_device_set_address(
+            dev_key, gmap_ip_family(ip), ip, gmap_eth_dev_util_scope_of_ip(ip),
+            dev_ip_status, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, dhcp_is_static);
 
-        amxd_status_t status = gmap_ip_device_set_address(dev_key, gmap_ip_family(ip), ip, gmap_eth_dev_util_scope_of_ip(ip), dev_ip_status, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, reserved);
         when_failed_trace(status, exit, ERROR, "Failed to update IPAddress %s (mib_ip inactive?)", ip);
         SAH_TRACEZ_INFO(ME, "%s: Updated/Set IPAddress %s", dev_key, ip);
 
@@ -225,11 +217,9 @@ exit:
     return ok;
 }
 
-void gmap_eth_dev_dhcp_ip_on_static(const char* mac, const char* ip, bool static_enabled,
-                                    bool is_static_instance_removed, bool dhcp_is_ip_assigned_to_mac) {
+void gmap_eth_dev_dhcp_ip_on_static(const char* mac, const char* ip, bool static_enabled) {
     amxd_status_t status = amxd_status_unknown_error;
     bool old_reserved = false;
-    bool new_reserved = false;
     char* dev_key = NULL;
     bool ok = false;
     when_null_trace(mac, exit, ERROR, "NULL");
@@ -241,10 +231,8 @@ void gmap_eth_dev_dhcp_ip_on_static(const char* mac, const char* ip, bool static
     ok = s_get_ip_data(&old_reserved, dev_key, ip);
     when_false(ok, exit);
 
-    new_reserved = s_is_reserved(dhcp_is_ip_assigned_to_mac, static_enabled && !is_static_instance_removed);
-
-    if(old_reserved != new_reserved) {
-        status = gmap_ip_device_set_address(dev_key, gmap_ip_family(ip), ip, gmap_eth_dev_util_scope_of_ip(ip), NULL, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, new_reserved);
+    if(old_reserved != static_enabled) {
+        status = gmap_ip_device_set_address(dev_key, gmap_ip_family(ip), ip, gmap_eth_dev_util_scope_of_ip(ip), NULL, GMAP_DISCOVERY_SOURCE_IPADDRESS_DHCP, static_enabled);
         when_failed_trace(status, exit, ERROR, "Error updating reserved of %s", ip);
     }
 exit:
