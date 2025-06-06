@@ -75,6 +75,7 @@ void test_gmap_eth_dev_dhcp_pool_removed_matching(void** state);
 void test_gmap_eth_dev_dhcp_pool_changed_matching(void** state);
 void test_gmap_eth_dev_dhcp_pool_initial_matching(void** state);
 void test_gmap_eth_dev_dhcp_pool_no_trailing_dot(void** state);
+void test_gmap_eth_dev_dhcp_pool_bad_args(void** state);
 
 #ifdef __cplusplus
 }
