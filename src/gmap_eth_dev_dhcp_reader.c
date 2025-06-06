@@ -92,6 +92,7 @@ struct gmap_eth_dev_dhcp_reader {
     gmap_eth_dev_dhcp_pool_t* dhcp_pool;
     gmap_eth_dev_discoping_t* discoping;
     char* iface;
+    gmap_eth_dev_dhcp_pool_subscription_t* pool_sub;
     amxc_htable_t pools;
 };
 
@@ -655,8 +656,11 @@ static void s_query_iface_callback(const char* sig_name, const amxc_var_t* data,
 
     if(reader->iface != NULL) {
         when_true(iface != NULL && strcmp(reader->iface, iface) == 0, exit);
-        gmap_eth_dev_dhcp_pool_unsubscribe(reader->dhcp_pool, reader->iface, s_pool_match_cb);
         amxc_htable_clean(&reader->pools, s_pool_entry_clean);
+
+        gmap_eth_dev_dhcp_pool_unsubscribe(reader->pool_sub);
+        reader->pool_sub = NULL;
+
         free(reader->iface);
         reader->iface = NULL;
     }
@@ -664,7 +668,7 @@ static void s_query_iface_callback(const char* sig_name, const amxc_var_t* data,
         reader->iface = strdup(iface);
         when_null_trace(reader->iface, exit, ERROR, "Out of memory");
 
-        gmap_eth_dev_dhcp_pool_subscribe(reader->dhcp_pool, reader->iface, s_pool_match_cb, reader);
+        reader->pool_sub = gmap_eth_dev_dhcp_pool_subscribe(reader->dhcp_pool, reader->iface, s_pool_match_cb, reader);
     }
 
 exit:
@@ -739,7 +743,8 @@ void gmap_eth_dev_dhcp_reader_delete(gmap_eth_dev_dhcp_reader_t** reader) {
         netmodel_closeQuery((*reader)->netmodel_query);
     }
     if((*reader)->iface != NULL) {
-        gmap_eth_dev_dhcp_pool_unsubscribe((*reader)->dhcp_pool, (*reader)->iface, s_pool_match_cb);
+        gmap_eth_dev_dhcp_pool_unsubscribe((*reader)->pool_sub);
+        (*reader)->pool_sub = NULL;
         free((*reader)->iface);
     }
     amxc_htable_clean(&(*reader)->pools, s_pool_entry_clean);
