@@ -82,6 +82,7 @@ extern "C" {
 #include <stdbool.h>
 
 typedef struct gmap_eth_dev_dhcp_pool gmap_eth_dev_dhcp_pool_t;
+typedef struct gmap_eth_dev_dhcp_pool_subscription gmap_eth_dev_dhcp_pool_subscription_t;
 
 void PRIVATE gmap_eth_dev_dhcp_pool_new(gmap_eth_dev_dhcp_pool_t** pool, amxb_bus_ctx_t* ctx);
 void PRIVATE gmap_eth_dev_dhcp_pool_delete(gmap_eth_dev_dhcp_pool_t** pool);
@@ -104,17 +105,16 @@ typedef void (* gmap_eth_dev_dhcp_pool_cb_t) (gmap_eth_dev_dhcp_pool_t* pool,
  * Subscribes the given callback for matching pools.
  * The callback will be called for any pools already matching before this function returns.
  */
-bool PRIVATE gmap_eth_dev_dhcp_pool_subscribe(gmap_eth_dev_dhcp_pool_t* pool,
-                                              const char* iface,
-                                              gmap_eth_dev_dhcp_pool_cb_t cb,
-                                              void* priv);
+gmap_eth_dev_dhcp_pool_subscription_t*
+PRIVATE gmap_eth_dev_dhcp_pool_subscribe(gmap_eth_dev_dhcp_pool_t* pool,
+                                         const char* iface,
+                                         gmap_eth_dev_dhcp_pool_cb_t cb,
+                                         void* priv);
 /**
  * Unsubscribes the given callback for the given interface.
  * The callback will NOT be called for any pools still matching.
  */
-void PRIVATE gmap_eth_dev_dhcp_pool_unsubscribe(gmap_eth_dev_dhcp_pool_t* pool,
-                                                const char* iface,
-                                                gmap_eth_dev_dhcp_pool_cb_t cb);
+void PRIVATE gmap_eth_dev_dhcp_pool_unsubscribe(gmap_eth_dev_dhcp_pool_subscription_t* subscription);
 
 gmap_eth_dev_dhcp_pool_t* PRIVATE gmap_eth_dev_get_pool(void);
 

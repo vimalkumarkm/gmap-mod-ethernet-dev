@@ -96,12 +96,12 @@ typedef struct s_pool_entry {
     char* iface;
 } s_pool_entry_t;
 
-typedef struct s_subscription {
+struct gmap_eth_dev_dhcp_pool_subscription {
     amxc_llist_it_t it;
     char* iface;
     gmap_eth_dev_dhcp_pool_cb_t cb;
     void* priv;
-} s_subscription_t;
+};
 
 
 /** @brief Places a copy of @p path in @p out, stripping any trailing dots.
@@ -212,18 +212,18 @@ exit:
 // pool_subscription implementation
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool s_pool_subscription_new(s_subscription_t** out,
+static bool s_pool_subscription_new(gmap_eth_dev_dhcp_pool_subscription_t** out,
                                     const char* iface,
                                     gmap_eth_dev_dhcp_pool_cb_t cb,
                                     void* priv) {
     bool success = false;
-    s_subscription_t* entry = NULL;
+    gmap_eth_dev_dhcp_pool_subscription_t* entry = NULL;
 
     when_null_trace(out, exit, ERROR, "Null");
     *out = NULL;
     when_str_empty_trace(cb, exit, ERROR, "Null or empty string");
     when_str_empty_trace(iface, exit, ERROR, "Null or empty string");
-    entry = malloc(sizeof(s_subscription_t));
+    entry = malloc(sizeof(gmap_eth_dev_dhcp_pool_subscription_t));
 
     when_null_trace(entry, exit, ERROR, "Out of memory");
     amxc_llist_it_init(&entry->it);
@@ -246,36 +246,15 @@ exit:
 }
 
 static void s_pool_subscription_delete(amxc_llist_it_t* it) {
-    s_subscription_t* entry = NULL;
+    gmap_eth_dev_dhcp_pool_subscription_t* entry = NULL;
 
     when_null(it, exit);
-    entry = amxc_llist_it_get_data(it, s_subscription_t, it);
+    entry = amxc_llist_it_get_data(it, gmap_eth_dev_dhcp_pool_subscription_t, it);
 
     free(entry->iface);
     free(entry);
 exit:
     return;
-}
-
-static s_subscription_t* s_get_subscription(gmap_eth_dev_dhcp_pool_t* pool,
-                                            const char* iface,
-                                            gmap_eth_dev_dhcp_pool_cb_t cb) {
-    s_subscription_t* entry = NULL;
-
-    when_null_trace(pool, exit, ERROR, "Null");
-    when_str_empty_trace(iface, exit, ERROR, "Null or empty string");
-    when_null_trace(cb, exit, ERROR, "Null");
-
-    amxc_llist_for_each(it, &pool->subscriptions) {
-        s_subscription_t* item = amxc_llist_it_get_data(it, s_subscription_t, it);
-        if((item->cb == cb) && (strcmp(item->iface, iface) == 0)) {
-            entry = item;
-            break;
-        }
-    }
-
-exit:
-    return entry;
 }
 
 
@@ -295,7 +274,7 @@ static void s_pool_set_iface(gmap_eth_dev_dhcp_pool_t* pool,
 
     /* notify stopped matching. */
     amxc_llist_for_each(it, &pool->subscriptions) {
-        s_subscription_t* subscription = amxc_llist_it_get_data(it, s_subscription_t, it);
+        gmap_eth_dev_dhcp_pool_subscription_t* subscription = amxc_llist_it_get_data(it, gmap_eth_dev_dhcp_pool_subscription_t, it);
         if(strcmp(entry->iface, subscription->iface) == 0) {
             subscription->cb(pool, entry->path, entry->iface, false, subscription->priv);
         }
@@ -312,13 +291,13 @@ static void s_pool_set_iface(gmap_eth_dev_dhcp_pool_t* pool,
 
     /* notify started matching. */
     amxc_llist_for_each(it, &pool->subscriptions) {
-        s_subscription_t* subscription = amxc_llist_it_get_data(it, s_subscription_t, it);
+        gmap_eth_dev_dhcp_pool_subscription_t* subscription = amxc_llist_it_get_data(it, gmap_eth_dev_dhcp_pool_subscription_t, it);
         if(strcmp(iface, subscription->iface) == 0) {
             subscription->cb(pool, entry->path, entry->iface, true, subscription->priv);
         }
     }
 
-    SAH_TRACEZ_INFO(ME, "Pool interface changed '%s'", entry->path);
+    SAH_TRACEZ_INFO(ME, "Pool interface changed '%s' -> '%s'", entry->path, entry->iface);
 
 exit:
     amxc_string_clean(&clean_iface);
@@ -362,7 +341,7 @@ static void s_instance_cb(const char* const sig_name UNUSED,
         when_null(entry, exit);
 
         amxc_llist_for_each(it, &pool->subscriptions) {
-            s_subscription_t* subscription = amxc_llist_it_get_data(it, s_subscription_t, it);
+            gmap_eth_dev_dhcp_pool_subscription_t* subscription = amxc_llist_it_get_data(it, gmap_eth_dev_dhcp_pool_subscription_t, it);
             if(strcmp(entry->iface, subscription->iface) == 0) {
                 subscription->cb(pool, path, entry->iface, false, subscription->priv);
             }
@@ -387,7 +366,7 @@ static void s_instance_cb(const char* const sig_name UNUSED,
             amxc_llist_append(&pool->pools, &entry->it);
 
             amxc_llist_for_each(it, &pool->subscriptions) {
-                s_subscription_t* subscription = amxc_llist_it_get_data(it, s_subscription_t, it);
+                gmap_eth_dev_dhcp_pool_subscription_t* subscription = amxc_llist_it_get_data(it, gmap_eth_dev_dhcp_pool_subscription_t, it);
                 if(strcmp(entry->iface, subscription->iface) == 0) {
                     subscription->cb(pool, path, entry->iface, true, subscription->priv);
                 }
@@ -534,12 +513,12 @@ void gmap_eth_dev_dhcp_pool_delete(gmap_eth_dev_dhcp_pool_t** pool) {
 }
 
 
-bool gmap_eth_dev_dhcp_pool_subscribe(gmap_eth_dev_dhcp_pool_t* pool,
-                                      const char* iface,
-                                      gmap_eth_dev_dhcp_pool_cb_t cb,
-                                      void* priv) {
-    bool success = false;
-    s_subscription_t* subscription = NULL;
+gmap_eth_dev_dhcp_pool_subscription_t*
+gmap_eth_dev_dhcp_pool_subscribe(gmap_eth_dev_dhcp_pool_t* pool,
+                                 const char* iface,
+                                 gmap_eth_dev_dhcp_pool_cb_t cb,
+                                 void* priv) {
+    gmap_eth_dev_dhcp_pool_subscription_t* subscription = NULL;
     amxc_string_t iface_clean;
 
     amxc_string_init(&iface_clean, 0);
@@ -550,9 +529,6 @@ bool gmap_eth_dev_dhcp_pool_subscribe(gmap_eth_dev_dhcp_pool_t* pool,
 
     when_failed(s_clean_trailing_dots(&iface_clean, iface), exit);
     iface = amxc_string_get(&iface_clean, 0);
-
-    subscription = s_get_subscription(pool, iface, cb);
-    when_not_null_trace(subscription, exit, ERROR, "Duplicate subscription for iface %s and callback %p", iface, cb);
 
     when_false(s_pool_subscription_new(&subscription, iface, cb, priv), exit);
 
@@ -567,19 +543,10 @@ bool gmap_eth_dev_dhcp_pool_subscribe(gmap_eth_dev_dhcp_pool_t* pool,
 
 exit:
     amxc_string_clean(&iface_clean);
-    return success;
+    return subscription;
 }
 
-void gmap_eth_dev_dhcp_pool_unsubscribe(gmap_eth_dev_dhcp_pool_t* pool,
-                                        const char* iface,
-                                        gmap_eth_dev_dhcp_pool_cb_t cb) {
-    s_subscription_t* subscription = NULL;
-
-    when_null_trace(pool, exit, ERROR, "Null");
-    when_str_empty_trace(iface, exit, ERROR, "Null/empty string");
-    when_null_trace(cb, exit, ERROR, "Null");
-
-    subscription = s_get_subscription(pool, iface, cb);
+void gmap_eth_dev_dhcp_pool_unsubscribe(gmap_eth_dev_dhcp_pool_subscription_t* subscription) {
     when_null(subscription, exit);
 
     amxc_llist_it_clean(&subscription->it, s_pool_subscription_delete);
