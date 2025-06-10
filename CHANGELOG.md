@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.23.0 - 2025-06-10(14:52:52 +0000)
+
+### Other
+
+- - Add support for bridges sharing the same interface for DHCP
+
 ## Release v1.22.1 - 2025-06-05(09:36:43 +0000)
 
 ### Other
