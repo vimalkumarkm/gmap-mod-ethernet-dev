@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.24.0 - 2025-06-19(07:57:45 +0000)
+
+### Other
+
+- - Improve DHCPv4 Server gmap sync mechanism
+
 ## Release v1.23.0 - 2025-06-10(14:52:52 +0000)
 
 ### Other
