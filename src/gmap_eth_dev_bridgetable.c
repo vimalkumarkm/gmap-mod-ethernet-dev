@@ -167,7 +167,7 @@ static void s_subscription_callback(const char* const sig_name UNUSED,
     when_str_empty_trace(dev_mac, exit, ERROR, "Empty mac");
 
     path = GETP_CHAR(data, "path");
-    when_str_empty_trace(dev_mac, exit, ERROR, "Empty path");
+    when_str_empty_trace(path, exit, ERROR, "Empty path");
 
     netdev_index = gmap_eth_dev_bridgetable_index_of_path(path);
     when_false_trace(netdev_index != 0, exit, ERROR, "netdev index 0");
