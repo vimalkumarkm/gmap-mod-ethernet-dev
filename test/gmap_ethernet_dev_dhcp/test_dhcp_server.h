@@ -104,6 +104,14 @@ void test_gmap_eth_dev_dhcp_server__lease_is_static_multiple_addresses(void** st
 void test_gmap_eth_dev_dhcp_server__bad_args(void** state);
 void test_gmap_eth_dev_dhcp_server__no_cbs(void** state);
 void test_gmap_eth_dev_dhcp_server__client_foreach_address(void** state);
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_mod(void** state);
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_addr_mod(void** state);
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_addr_add(void** state);
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_opt_mod(void** state);
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_opt_add(void** state);
+void test_gmap_eth_dev_dhcp_server__fetch_static_addr_after_unknown_mod(void** state);
+void test_gmap_eth_dev_dhcp_server__fetch_client_addr_after_unknown_addr_mod(void** state);
+void test_gmap_eth_dev_dhcp_server__fetch_client_opt_after_unknown_opt_mod(void** state);
 
 #ifdef __cplusplus
 }

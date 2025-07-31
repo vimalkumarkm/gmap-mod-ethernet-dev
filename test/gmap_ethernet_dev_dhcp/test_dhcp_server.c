@@ -2207,3 +2207,403 @@ void test_gmap_eth_dev_dhcp_server__client_foreach_address(UNUSED void** state) 
     gmap_eth_dev_dhcp_server_delete(&server);
     assert_null(server);
 }
+
+
+static const gmap_dhcp_client_t mock_silent_client = {
+    .index = 99u,
+    .path = "DHCPv4Server.Pool.1.Client.99.",
+    .tr181_path = "Device.DHCPv4.Server.Pool.1.Client.99.",
+    .chaddr = "42:82:34:81:59:0a",
+    .active = true,
+};
+static const gmap_dhcp_option_t mock_silent_option_1 = {
+    .index = 1,
+    .tag = 4u,
+    .value = "Value 4",
+};
+static const gmap_dhcp_option_t mock_silent_option_2 = {
+    .index = 2,
+    .tag = 52u,
+    .value = "Value 52",
+};
+static const gmap_dhcp_address_t mock_silent_addr_1 = {
+    .index = 1u,
+    .ip_address = "10.0.1.45",
+    .is_static = false,
+};
+static const gmap_dhcp_address_t mock_silent_addr_2 = {
+    .index = 2u,
+    .ip_address = "10.0.2.33",
+    .is_static = false,
+};
+
+static void s_create_silent_lease(amxd_object_t* client,
+                                  const char* ipaddr) {
+    amxc_var_t params;
+    amxd_object_t* templ;
+    amxd_object_t* obj = NULL;
+
+    amxc_var_init(&params);
+    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
+
+    templ = amxd_object_get_child(client, "IPv4Address");
+    assert_non_null(templ);
+
+    amxc_var_add_key(cstring_t, &params, "IPAddress", ipaddr);
+    assert_success(amxd_object_add_instance(&obj, templ, NULL, 0, &params));
+    assert_non_null(obj);
+
+    amxc_var_clean(&params);
+}
+
+static void s_create_silent_option(amxd_object_t* client,
+                                   uint32_t tag,
+                                   const char* value) {
+    amxc_var_t params;
+    amxd_object_t* templ;
+    amxd_object_t* obj = NULL;
+
+    amxc_var_init(&params);
+    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
+
+    templ = amxd_object_get_child(client, "Option");
+    assert_non_null(templ);
+
+    amxc_var_add_key(uint32_t, &params, "Tag", tag);
+    amxc_var_add_key(cstring_t, &params, "Value", value);
+    assert_success(amxd_object_add_instance(&obj, templ, NULL, 0, &params));
+    assert_non_null(obj);
+
+    amxc_var_clean(&params);
+}
+
+static amxd_object_t* s_create_silent_client(void) {
+    amxc_var_t params;
+    amxd_object_t* templ;
+    amxd_object_t* client = NULL;
+
+    amxc_var_init(&params);
+    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
+
+    templ = amxd_dm_findf(amxut_bus_dm(), "DHCPv4Server.Pool.1.Client.");
+    assert_non_null(templ);
+
+    amxc_var_add_key(cstring_t, &params, "Chaddr", "42:82:34:81:59:0a");
+    amxc_var_add_key(bool, &params, "Active", true);
+    assert_success(amxd_object_add_instance(&client, templ, "no_event", 99, &params));
+    assert_non_null(client);
+
+    s_create_silent_lease(client, "10.0.1.45");
+    s_create_silent_lease(client, "10.0.2.33");
+
+    s_create_silent_option(client, 4, "Value 4");
+    s_create_silent_option(client, 52, "Value 52");
+
+    amxc_var_clean(&params);
+    return client;
+}
+
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_mod(UNUSED void** state) {
+    amxd_object_t* client = NULL;
+    const gmap_dhcp_client_t mock_silent_client_mod = {
+        .index = 99u,
+        .path = "DHCPv4Server.Pool.1.Client.99.",
+        .tr181_path = "Device.DHCPv4.Server.Pool.1.Client.99.",
+        .chaddr = "42:82:34:81:60:0a",
+        .active = true,
+    };
+
+    // GIVEN a dhcp server (from setup function)
+
+    // WHEN data is added without emitting events
+    // THEN nothing is reported
+    client = s_create_silent_client();
+    amxut_bus_handle_events();
+
+    // WHEN the client is modified
+    s_util_modify_client(1, client->index, "42:82:34:81:60:0a", -1, NULL);
+
+    // EXPECT the correct callback is executed
+    expect_on_client_added(&mock_silent_client_mod);
+    expect_on_client_option_added(&mock_silent_client_mod, &mock_silent_option_1);
+    expect_on_client_option_added(&mock_silent_client_mod, &mock_silent_option_2);
+    expect_on_client_address_added(&mock_silent_client_mod, &mock_silent_addr_1);
+    expect_on_client_address_added(&mock_silent_client_mod, &mock_silent_addr_2);
+    amxut_bus_handle_events();
+}
+
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_addr_mod(UNUSED void** state) {
+    amxd_object_t* client = NULL;
+
+    // GIVEN a dhcp server (from setup function)
+
+    // WHEN data is added without emitting events
+    // THEN nothing is reported
+    client = s_create_silent_client();
+    amxut_bus_handle_events();
+
+    // WHEN the client address is modified
+    s_util_modifiy_client_addr_opt(1, client->index, 1, NULL, -1, -1, "Another value");
+
+    // EXPECT the correct callback is executed
+    expect_on_client_added(&mock_silent_client);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_1);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_2);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_1);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_2);
+    amxut_bus_handle_events();
+}
+
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_addr_add(UNUSED void** state) {
+    amxd_object_t* client = NULL;
+
+    const gmap_dhcp_static_address_t mock_static_addr = {
+        .index = 1u,
+        .mac_address = mock_silent_client.chaddr,
+        .ip_address = "192.168.1.100",
+        .enable = true,
+    };
+    const gmap_dhcp_address_t mock_silent_addr_3 = {
+        .index = 3u,
+        .ip_address = mock_static_addr.ip_address,
+        .is_static = true,
+    };
+
+    // GIVEN a dhcp server (from setup function)
+    // With a known static address
+    s_util_create_static_address(1, mock_silent_client.chaddr, mock_silent_addr_3.ip_address, true);
+    expect_on_static_address_added(&mock_static_addr);
+    amxut_bus_handle_events();
+
+    // WHEN data is added without emitting events
+    // THEN nothing is reported
+    client = s_create_silent_client();
+    amxut_bus_handle_events();
+
+    // WHEN the client address is added
+    s_util_create_client_addr_opt(1, client->index, mock_silent_addr_3.ip_address, NULL, "Another value");
+
+    // EXPECT the correct callback is executed
+    expect_on_client_added(&mock_silent_client);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_1);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_2);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_1);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_3);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_2);
+    amxut_bus_handle_events();
+}
+
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_opt_add(UNUSED void** state) {
+    amxd_object_t* client = NULL;
+    static const gmap_dhcp_option_t mock_silent_option_2_mod = {
+        .index = 2,
+        .tag = 12u,
+        .value = "Value 12",
+    };
+
+    // GIVEN a dhcp server (from setup function)
+
+    // WHEN data is added without emitting events
+    // THEN nothing is reported
+    client = s_create_silent_client();
+    amxut_bus_handle_events();
+
+    // WHEN the client address is modified
+    s_util_modify_client_option(1, client->index, 2, 12u, "Value 12");
+
+    // EXPECT the correct callback is executed
+    expect_on_client_added(&mock_silent_client);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_1);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_2_mod);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_1);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_2);
+    amxut_bus_handle_events();
+}
+
+void test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_opt_mod(UNUSED void** state) {
+    amxd_object_t* client = NULL;
+    static const gmap_dhcp_option_t mock_silent_option_3 = {
+        .index = 3,
+        .tag = 12u,
+        .value = "Value 12",
+    };
+
+    // GIVEN a dhcp server (from setup function)
+
+    // WHEN data is added without emitting events
+    // THEN nothing is reported
+    client = s_create_silent_client();
+    amxut_bus_handle_events();
+
+    // WHEN the client address is modified
+    s_util_create_client_option(1, client->index, 12u, "Value 12");
+
+    // EXPECT the correct callback is executed
+    expect_on_client_added(&mock_silent_client);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_1);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_3);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_2);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_1);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_2);
+    amxut_bus_handle_events();
+}
+
+static void s_create_silent_static_addr(void) {
+    amxc_var_t params;
+    amxd_object_t* templ;
+
+    amxd_object_t* obj = NULL;
+
+    amxc_var_init(&params);
+    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
+
+    templ = amxd_dm_findf(amxut_bus_dm(), "DHCPv4Server.Pool.1.StaticAddress.");
+    assert_non_null(templ);
+
+    amxc_var_add_key(bool, &params, "Enable", false);
+    amxc_var_add_key(cstring_t, &params, "Chaddr", "42:82:34:81:59:0a");
+    amxc_var_add_key(cstring_t, &params, "Yiaddr", "192.168.1.100");
+    assert_success(amxd_object_add_instance(&obj, templ, NULL, 0, &params));
+    assert_non_null(obj);
+
+    amxc_var_clean(&params);
+}
+
+void test_gmap_eth_dev_dhcp_server__fetch_static_addr_after_unknown_mod(UNUSED void** state) {
+    amxd_object_t* client = NULL;
+
+    const gmap_dhcp_static_address_t mock_static_addr = {
+        .index = 1u,
+        .mac_address = mock_silent_client.chaddr,
+        .ip_address = "192.168.1.100",
+        .enable = true,
+    };
+    const gmap_dhcp_address_t mock_silent_addr_3a = {
+        .index = 3u,
+        .ip_address = mock_static_addr.ip_address,
+        .is_static = false,
+    };
+    const gmap_dhcp_address_t mock_silent_addr_3b = {
+        .index = 3u,
+        .ip_address = mock_static_addr.ip_address,
+        .is_static = true,
+    };
+
+    // GIVEN a dhcp server (from setup function)
+    // With a known static address
+    amxut_bus_handle_events();
+
+    // WHEN data is added without emitting events
+    // THEN nothing is reported
+    client = s_create_silent_client();
+    amxut_bus_handle_events();
+
+    // WHEN the client address is added
+    s_util_create_client_addr_opt(1, client->index, mock_silent_addr_3a.ip_address, NULL, "Another value");
+
+    // EXPECT the correct callback is executed
+    expect_on_client_added(&mock_silent_client);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_1);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_2);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_1);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_3a);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_2);
+    amxut_bus_handle_events();
+
+    // WHEN a static address is silently added
+    s_create_silent_static_addr();
+    // THEN nothing is reported
+    amxut_bus_handle_events();
+
+    // WHEN the static address is modified
+    s_util_modify_static_address(1, 1, NULL, NULL, true);
+
+    // EXPECT the address to be picked up
+    expect_on_static_address_added(&mock_static_addr);
+    expect_on_client_address_changed(&mock_silent_client, &mock_silent_addr_3b);
+    amxut_bus_handle_events();
+}
+
+void test_gmap_eth_dev_dhcp_server__fetch_client_addr_after_unknown_addr_mod(UNUSED void** state) {
+    amxd_object_t* client = NULL;
+
+    const gmap_dhcp_address_t mock_silent_addr_3 = {
+        .index = 3u,
+        .ip_address = "192.168.1.100",
+        .is_static = false,
+    };
+
+    // GIVEN a dhcp server (from setup function)
+    // With a known static address
+    amxut_bus_handle_events();
+
+    // WHEN data is added without emitting events
+    // THEN nothing is reported
+    client = s_create_silent_client();
+    amxut_bus_handle_events();
+
+    // WHEN the client address is modified
+    s_util_modifiy_client_addr_opt(1, client->index, 1, NULL, -1, -1, "Another value");
+
+    // EXPECT the correct callback is executed
+    expect_on_client_added(&mock_silent_client);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_1);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_2);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_1);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_2);
+    amxut_bus_handle_events();
+
+    // WHEN another address is silently added
+    s_create_silent_lease(client, "192.168.1.100");
+    // THEN nothing is reported
+    amxut_bus_handle_events();
+
+    // WHEN the new address is modified
+    s_util_modifiy_client_addr_opt(1, client->index, 3, NULL, -1, -1, "Another value");
+
+    // EXPECT the address to be picked up
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_3);
+    amxut_bus_handle_events();
+}
+
+void test_gmap_eth_dev_dhcp_server__fetch_client_opt_after_unknown_opt_mod(UNUSED void** state) {
+    amxd_object_t* client = NULL;
+
+    const gmap_dhcp_option_t mock_silent_opt_3 = {
+        .index = 3u,
+        .tag = 42,
+        .value = "A new Value",
+    };
+
+    // GIVEN a dhcp server (from setup function)
+    // With a known static address
+    amxut_bus_handle_events();
+
+    // WHEN data is added without emitting events
+    // THEN nothing is reported
+    client = s_create_silent_client();
+    amxut_bus_handle_events();
+
+    // WHEN the client address is modified
+    s_util_modifiy_client_addr_opt(1, client->index, 1, NULL, -1, -1, "Another value");
+
+    // EXPECT the correct callback is executed
+    expect_on_client_added(&mock_silent_client);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_1);
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_option_2);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_1);
+    expect_on_client_address_added(&mock_silent_client, &mock_silent_addr_2);
+    amxut_bus_handle_events();
+
+    // WHEN another address is silently added
+    s_create_silent_option(client, 42, "The old Value");
+    // THEN nothing is reported
+    amxut_bus_handle_events();
+
+    // WHEN the new address is modified
+    s_util_modify_client_option(1, client->index, 3, -1, "A new Value");
+
+    // EXPECT the option to be picked up
+    expect_on_client_option_added(&mock_silent_client, &mock_silent_opt_3);
+    amxut_bus_handle_events();
+}
