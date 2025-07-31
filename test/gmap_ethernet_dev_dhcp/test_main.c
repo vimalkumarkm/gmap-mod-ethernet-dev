@@ -151,6 +151,14 @@ int main(void) {
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__bad_args, test_gmap_eth_dev_dhcp_server_setup, test_gmap_eth_dev_dhcp_server_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__no_cbs, test_gmap_eth_dev_dhcp_server_setup, test_gmap_eth_dev_dhcp_server_teardown),
         cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__client_foreach_address, test_gmap_eth_dev_dhcp_server_setup, test_gmap_eth_dev_dhcp_server_teardown),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_mod, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_addr_mod, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_addr_add, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_opt_add, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__fetch_client_after_unknown_opt_mod, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__fetch_static_addr_after_unknown_mod, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__fetch_client_addr_after_unknown_addr_mod, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
+        cmocka_unit_test_setup_teardown(test_gmap_eth_dev_dhcp_server__fetch_client_opt_after_unknown_opt_mod, test_gmap_eth_dev_dhcp_server_setup_server, test_gmap_eth_dev_dhcp_server_teardown_server),
     };
 
     return cmocka_run_group_tests(tests, NULL, NULL);
