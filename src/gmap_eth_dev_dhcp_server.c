@@ -846,6 +846,37 @@ static void s_pool_init_static_addresses(s_server_pool_t* pool,
     }
 }
 
+static void s_pool_fetch_static_address(s_server_pool_t* pool,
+                                        uint32_t index) {
+    int status = -1;
+    amxc_string_t path;
+    amxc_var_t result;
+    s_dhcp_static_address_t* address = NULL;
+
+    amxc_var_init(&result);
+    amxc_string_init(&path, 0);
+
+    when_failed_trace(amxc_string_setf(&path, "%s" GMAP_DHCPV4_STATIC_ADDRESS_SUBPATH "%" PRIu32 ".",
+                                       pool->path, index),
+                      exit, ERROR, "Out of memory");
+    status = amxb_get(pool->server->ctx, amxc_string_get(&path, 0), 1, &result, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
+    when_failed_trace(status, exit,
+                      ERROR, "amxb_get('%s') failed (%d)",
+                      amxc_string_get(&path, 0), status);
+    s_pool_init_static_addresses(pool, amxc_var_get_first(&result));
+
+    address = s_pool_find_static_address(pool, index);
+    /* The address wasn't found after all */
+    when_null(address, exit);
+
+    s_invoke_cb(on_static_address_added, pool->server, &address->data);
+    s_pool_attach_static_address(pool, address, true);
+
+exit:
+    amxc_var_clean(&result);
+    amxc_string_clean(&path);
+}
+
 static void s_pool_on_static_cb(UNUSED const char* const sig_name,
                                 const amxc_var_t* const notification_data,
                                 void* const priv) {
@@ -867,8 +898,12 @@ static void s_pool_on_static_cb(UNUSED const char* const sig_name,
         when_failed_trace(s_split_subpath(&indices, subpath), exit, ERROR, "Invalid static address path");
         index = indices.static_address;
         addr = s_pool_find_static_address(pool, index);
-        when_null_trace(addr, exit, ERROR, "Instance changed of unknown static address '%s'", path);
-        s_pool_modify_static_address(pool, addr, GET_ARG(notification_data, "parameters"));
+        if(addr == NULL) {
+            SAH_TRACEZ_WARNING(ME, "Instance changed of unknown static address '%s'", path);
+            s_pool_fetch_static_address(pool, index);
+        } else {
+            s_pool_modify_static_address(pool, addr, GET_ARG(notification_data, "parameters"));
+        }
     } else if(0 == strcmp(subpath, GMAP_DHCPV4_STATIC_ADDRESS_SUBPATH)) {
         index = GET_UINT32(notification_data, "index");
         if(0 == strcmp(notification, "dm:instance-removed")) {
@@ -1114,6 +1149,66 @@ static void s_pool_init_clients(s_server_pool_t* pool,
     }
 }
 
+static void s_pool_fetch_client(s_server_pool_t* pool,
+                                uint32_t index,
+                                uint32_t address,
+                                uint32_t option) {
+    int status = -1;
+    amxc_string_t path;
+    amxc_var_t result;
+    s_dhcp_client_t* client = NULL;
+
+    amxc_var_init(&result);
+    amxc_string_init(&path, 0);
+
+    when_failed_trace(amxc_string_setf(&path, "%s" GMAP_DHCPV4_CLIENT_SUBPATH "%" PRIu32 ".",
+                                       pool->path, index),
+                      exit, ERROR, "Out of memory");
+    if(address != 0) {
+        when_failed_trace(amxc_string_appendf(&path, GMAP_DHCPV4_ADDRESS_SUBPATH "%" PRIu32 ".",
+                                              address),
+                          exit, ERROR, "Out of memory");
+    } else if(option != 0) {
+        when_failed_trace(amxc_string_appendf(&path, GMAP_DHCPV4_OPTION_SUBPATH "%" PRIu32 ".",
+                                              option),
+                          exit, ERROR, "Out of memory");
+    }
+    status = amxb_get(pool->server->ctx, amxc_string_get(&path, 0), 2, &result, GMAP_ETH_DEV_BUS_TIMEOUT_SEC);
+    when_failed_trace(status, exit,
+                      ERROR, "amxb_get('%s') failed (%d)",
+                      amxc_string_get(&path, 0), status);
+    s_pool_init_clients(pool, amxc_var_get_first(&result));
+
+    client = s_pool_find_client(pool, index);
+    /* The client wasn't found after all */
+    when_null(client, exit);
+
+    /* s_pool_init_clients does not invoke any callbacks, do that here. */
+    if(address != 0) {
+        s_dhcp_address_t* addr = s_client_find_address(client, address);
+        when_null(addr, exit);
+        s_invoke_cb(on_client_address_added, pool->server, &client->data, &addr->data, true);
+    } else if(option != 0) {
+        s_dhcp_option_t* opt = s_client_find_option(client, option);
+        when_null(opt, exit);
+        s_invoke_cb(on_client_option_added, pool->server, &client->data, &opt->data);
+    } else {
+        s_invoke_cb(on_client_added, pool->server, &client->data);
+        amxc_llist_for_each(it, &client->options) {
+            s_dhcp_option_t* opt = amxc_llist_it_get_data(it, s_dhcp_option_t, it);
+            s_invoke_cb(on_client_option_added, pool->server, &client->data, &opt->data);
+        }
+        amxc_llist_for_each(it, &client->addresses) {
+            s_dhcp_address_t* addr = amxc_llist_it_get_data(it, s_dhcp_address_t, it);
+            s_invoke_cb(on_client_address_added, pool->server, &client->data, &addr->data, true);
+        }
+    }
+
+exit:
+    amxc_var_clean(&result);
+    amxc_string_clean(&path);
+}
+
 static void s_pool_on_client_cb(UNUSED const char* const sig_name,
                                 const amxc_var_t* const notification_data,
                                 void* const priv) {
@@ -1141,15 +1236,25 @@ static void s_pool_on_client_cb(UNUSED const char* const sig_name,
                         (indices.is_address && indices.address == 0),
                         exit, ERROR, "Received changed event from incomplete client path '%s'", path);
         client = s_pool_find_client(pool, indices.client);
-        when_null_trace(client, exit, ERROR, "(Sub-)instance changed of unknown client '%s'", path);
-        if(indices.is_address) {
+        if(client == NULL) {
+            SAH_TRACEZ_WARNING(ME, "(Sub-)instance changed of unknown client '%s', fetching again", path);
+            s_pool_fetch_client(pool, indices.client, 0, 0);
+        } else if(indices.is_address) {
             address = s_client_find_address(client, indices.address);
-            when_null_trace(address, exit, ERROR, "Instance changed of unknown client address '%s'", path);
-            s_pool_modify_address(pool, client, address, GET_ARG(notification_data, "parameters"));
+            if(address == NULL) {
+                SAH_TRACEZ_WARNING(ME, "Instance changed of unknown client address '%s'", path);
+                s_pool_fetch_client(pool, indices.client, indices.address, 0);
+            } else {
+                s_pool_modify_address(pool, client, address, GET_ARG(notification_data, "parameters"));
+            }
         } else if(indices.is_option) {
             option = s_client_find_option(client, indices.option);
-            when_null_trace(option, exit, ERROR, "Instance changed of unknown client option '%s'", path);
-            s_pool_modify_option(pool, client, option, GET_ARG(notification_data, "parameters"));
+            if(option == NULL) {
+                SAH_TRACEZ_WARNING(ME, "Instance changed of unknown client option '%s'", path);
+                s_pool_fetch_client(pool, indices.client, 0, indices.option);
+            } else {
+                s_pool_modify_option(pool, client, option, GET_ARG(notification_data, "parameters"));
+            }
         } else {
             s_pool_modify_client(pool, client, GET_ARG(notification_data, "parameters"));
         }
@@ -1182,18 +1287,26 @@ static void s_pool_on_client_cb(UNUSED const char* const sig_name,
         } else {
             if(indices.is_address) {
                 client = s_pool_find_client(pool, indices.client);
-                when_null_trace(client, exit, ERROR, "Found client address '%s' for unknown client", path);
-                address = s_pool_init_address(pool, client, index, GET_ARG(notification_data, "parameters"));
-                when_null_trace(address, exit, ERROR, "Failed to create new client address instance '%s'", path);
+                if(client == NULL) {
+                    SAH_TRACEZ_WARNING(ME, "Found client address '%s' for unknown client, fetching again", path);
+                    s_pool_fetch_client(pool, indices.client, 0, 0);
+                } else {
+                    address = s_pool_init_address(pool, client, index, GET_ARG(notification_data, "parameters"));
+                    when_null_trace(address, exit, ERROR, "Failed to create new client address instance '%s'", path);
 
-                s_invoke_cb(on_client_address_added, pool->server, &client->data, &address->data, true);
+                    s_invoke_cb(on_client_address_added, pool->server, &client->data, &address->data, true);
+                }
             } else if(indices.is_option) {
                 client = s_pool_find_client(pool, indices.client);
-                when_null_trace(client, exit, ERROR, "Found client option '%s' for unknown client", path);
-                option = s_pool_init_option(client, index, GET_ARG(notification_data, "parameters"));
-                when_null_trace(option, exit, ERROR, "Failed to create new client option instance '%s'", path);
+                if(client == NULL) {
+                    SAH_TRACEZ_WARNING(ME, "Found client option '%s' for unknown client, fetching again", path);
+                    s_pool_fetch_client(pool, indices.client, 0, 0);
+                } else {
+                    option = s_pool_init_option(client, index, GET_ARG(notification_data, "parameters"));
+                    when_null_trace(option, exit, ERROR, "Failed to create new client option instance '%s'", path);
 
-                s_invoke_cb(on_client_option_added, pool->server, &client->data, &option->data);
+                    s_invoke_cb(on_client_option_added, pool->server, &client->data, &option->data);
+                }
             } else {
                 amxc_string_t client_path;
                 amxc_string_init(&client_path, 0);
