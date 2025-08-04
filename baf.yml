@@ -1,0 +1,82 @@
+name: gmap-mod-ethernet-dev
+short_description: "gMap component that adds discovered devices to the gmap datamodel and links them to the correct interface"
+long_description: ""
+
+type: application
+category: gmap
+
+urls:
+  opensource: "https://gitlab.com/prpl-foundation/components/gmap/applications/gmap-mod-ethernet-dev"
+
+licenses:
+- name: "BSD-2-Clause-Patent"
+  holder: "SoftAtHome"
+
+configs:
+  CONFIG_SAH_SERVICES_GMAP-MOD-ETHERNET-DEV:
+    super: True
+    default: y
+    type: bool
+    description: "Application for populating the datamodel with detected neighbours"
+
+makefiles:
+  compile:
+    - directory: "src"
+  clean:
+    - directory: "src"
+    - directory: "test"
+  test:
+    - directory: "test"
+      target: "run"
+    - directory: "test"
+      target: "coverage"
+
+artifacts:
+- source: "odl/gmap-mod-ethernet-dev.odl"
+  destination: "/etc/amx/gmap-client/modules/gmap-mod-ethernet-dev.odl"
+  permissions: "0644"
+- source: "/usr/bin/amxrt"
+  destination: "$(BINDIR)/$(COMPONENT)"
+  symbolic: "True"
+- source: "output/$(MACHINE)/$(COMPONENT).so"
+  destination: "/usr/lib/amx/gmap-client/modules/$(COMPONENT).so"
+  permissions: "0644"
+  version: False
+
+dependencies:
+  compile:
+  - name: "libamxc"
+    min: "*"
+  - name: "libamxd"
+    min: "*"
+  - name: "libamxb"
+    min: "*"
+  - name: "libamxo"
+    min: "*"
+  - name: "libamxj"
+    min: "*"
+  - name: "libgmap-client"
+    min: "*"
+  - name: "libgmap-ext"
+    min: "*"
+  - name: "libsahtrace"
+    min: "*"
+  - name: "libdhcpoptions"
+    min: "*"
+  - name: "libdiscoping"
+    min: "*"
+  - name: "libnetmodel"
+    min: "*"
+    
+  runtime:
+  - name: "libamxc"
+  - name: "libamxd"
+  - name: "libamxb"
+  - name: "libamxo"
+  - name: "libamxj"
+  - name: "libgmap-client"
+  - name: "libgmap-ext"
+  - name: "libsahtrace"
+  - name: "libdhcpoptions"
+  - name: "libdiscoping"
+  - name: "libnetmodel"
