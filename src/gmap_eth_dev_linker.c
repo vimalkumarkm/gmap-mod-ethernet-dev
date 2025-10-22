@@ -95,8 +95,7 @@ exit:
     return;
 }
 
-static amxc_var_t* s_dev_fields(const amxc_var_t* port, const char* link_type) {
-    bool do_layer1_iface = link_type == NULL || 0 != strcmp(link_type, "moca");
+static amxc_var_t* s_dev_fields(const amxc_var_t* port) {
     amxc_var_t* dev_fields = NULL;
     const char* port_name = "";
     const char* port_key = "";
@@ -111,9 +110,7 @@ static amxc_var_t* s_dev_fields(const amxc_var_t* port, const char* link_type) {
     }
     amxc_var_add_key(cstring_t, dev_fields, "InterfaceName", port_key);
     amxc_var_add_key(cstring_t, dev_fields, "Layer2Interface", port_name);
-    if(do_layer1_iface) {
-        amxc_var_add_key(cstring_t, dev_fields, "Layer1Interface", port_layer1interface);
-    }
+    amxc_var_add_key(cstring_t, dev_fields, "Layer1Interface", port_layer1interface);
 
     return dev_fields;
 }
@@ -191,7 +188,7 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
 
     gmap_device_setTag(dev_key, extra_tags, NULL, gmap_traverse_this);
 
-    dev_fields = s_dev_fields(port_fields, link_type);
+    dev_fields = s_dev_fields(port_fields);
     gmap_device_set(dev_key, dev_fields);
 
     s_try_link_in_gmap(port_fields, dev_key, link_type);
