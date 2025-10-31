@@ -173,6 +173,19 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
         port_fields_fresh = gmap_eth_dev_util_get_gmap_device_fields(port_netdev_idx);
         // It's possible the port exists in netdev but not yet in gmap.
         // In that case, we cannot link in gmap yet, so exit here.
+        // Before exiting, clear any stale associations on the device (tags, interface fields, links).
+        if(port_fields_fresh == NULL) {
+            // Drop Wi-Fi/Ethernet-related tag(s) from the device.
+            gmap_device_clearTag(dev_key, "wifi eth", NULL, gmap_traverse_this);
+
+            // Reset InterfaceName, Layer2Interface, and Layer1Interface to empty.
+            dev_fields = s_dev_fields(NULL, NULL);
+            gmap_device_set(dev_key, dev_fields);
+            amxc_var_delete(&dev_fields);
+
+            // Remove all "upper" links where this device is the LDevice to avoid dangling links.
+            gmap_devices_linkRemove(NULL, dev_key, LINK_DATASOURCE);
+        }
         when_null(port_fields_fresh, exit);
         port_fields = port_fields_fresh;
     }
