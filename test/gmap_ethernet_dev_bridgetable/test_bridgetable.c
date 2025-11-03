@@ -219,6 +219,13 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_eth(
     s_testhelper_create_or_update_device__nonexist_active(NULL, "ethernet", "eth");
 }
 
+static void s_expect_cleartag_for_inactive(const char* key) {
+    expect_string(__wrap_gmap_device_clearTag, key, key);
+    expect_string(__wrap_gmap_device_clearTag, tags, "wifi eth");
+    expect_value(__wrap_gmap_device_clearTag, expression, NULL);
+    expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
+}
+
 void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_portnonexist(UNUSED void** state) {
     // GIVEN a bridgetable and no port
     assert_non_null(test_bridgetable);
@@ -227,21 +234,24 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__nonexist_active_port
     s_testhelper_expect_createIfActive(false, true);
     // EXPECT no port found
     test_util_expect_search_port(NULL, NULL);
-    // EXPECT no link set
-    // EXPECT no values updated to be consistent with link
-    // EXPECT no "wifi" tag set
+    // EXPECT eth/wifi tag to be removed
+    s_expect_cleartag_for_inactive("id1");
+    // EXPECT fields to be reset to empty
+    expect_string(__wrap_gmap_device_set, key, "id1");
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "",
+        .key2 = "Layer2Interface", .value2string = "",
+        .key3 = "Layer1Interface", .value3string = ""
+    }));
+    // EXPECT all upper links to this device to be removed
+    expect_value(__wrap_gmap_devices_linkRemove, upper, NULL);
+    expect_string(__wrap_gmap_devices_linkRemove, lower, "id1");
+    expect_string(__wrap_gmap_devices_linkRemove, datasource, "mod-eth-dev");
     // EXPECT set active
     mock_gmap_expect_setActive("id1", true, true);
 
     // WHEN the device is created and activated
     gmap_eth_dev_bridgetable_create_or_update_device(test_bridgetable, MAC_DEVICE, true, 123);
-}
-
-static void s_expect_cleartag_for_inactive(const char* key) {
-    expect_string(__wrap_gmap_device_clearTag, key, key);
-    expect_string(__wrap_gmap_device_clearTag, tags, "wifi eth");
-    expect_value(__wrap_gmap_device_clearTag, expression, NULL);
-    expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
 }
 
 void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(UNUSED void** state) {
@@ -253,7 +263,7 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_inactive(UNU
     s_testhelper_expect_createIfActive(true, false);
     // EXPECT the device's is set as inactive
     mock_gmap_expect_setActive("id1", false, true);
-    // EXPECT eth tag to be removed
+    // EXPECT eth/wifi tag to be removed
     s_expect_cleartag_for_inactive("id1");
 
     // WHEN calling create_or_update

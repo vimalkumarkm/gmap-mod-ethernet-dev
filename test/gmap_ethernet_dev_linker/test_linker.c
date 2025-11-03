@@ -261,7 +261,23 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** 
     expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi || moca) && .NetDevIndex == 123");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
     will_return(__wrap_gmap_devices_find, empty_list_of_ports);
-    // EXPECT linking happens regarless of port not being found
+    // EXPECT eth/wifi tag to be removed
+    expect_string(__wrap_gmap_device_clearTag, key, device_key);
+    expect_string(__wrap_gmap_device_clearTag, tags, "wifi eth");
+    expect_value(__wrap_gmap_device_clearTag, expression, NULL);
+    expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
+    // EXPECT fields to be reset to empty
+    expect_string(__wrap_gmap_device_set, key, "mydev");
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "",
+        .key2 = "Layer2Interface", .value2string = "",
+        .key3 = "Layer1Interface", .value3string = ""
+    }));
+    // EXPECT all upper links to this device to be removed
+    expect_value(__wrap_gmap_devices_linkRemove, upper, NULL);
+    expect_string(__wrap_gmap_devices_linkRemove, lower, "mydev");
+    expect_string(__wrap_gmap_devices_linkRemove, datasource, "mod-eth-dev");
+    // EXPECT set active
     mock_gmap_expect_setActive("mydev", true, true);
 
     // WHEN linking the device with the non-existing port
@@ -317,9 +333,24 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
     expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi || moca) && .NetDevIndex == 2");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
     will_return(__wrap_gmap_devices_find, empty_list_of_ports);
-    // EXPECT linking happens regarless of port not being found
+    // EXPECT eth/wifi tag to be removed
+    expect_string(__wrap_gmap_device_clearTag, key, device_key);
+    expect_string(__wrap_gmap_device_clearTag, tags, "wifi eth");
+    expect_value(__wrap_gmap_device_clearTag, expression, NULL);
+    expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
+    // EXPECT fields to be reset to empty
+    expect_string(__wrap_gmap_device_set, key, "mydev");
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "",
+        .key2 = "Layer2Interface", .value2string = "",
+        .key3 = "Layer1Interface", .value3string = ""
+    }));
+    // EXPECT all upper links to this device to be removed
+    expect_value(__wrap_gmap_devices_linkRemove, upper, NULL);
+    expect_string(__wrap_gmap_devices_linkRemove, lower, "mydev");
+    expect_string(__wrap_gmap_devices_linkRemove, datasource, "mod-eth-dev");
+    // EXPECT set active
     mock_gmap_expect_setActive("mydev", true, true);
-
 
     // WHEN linking the device with the non-existing port
     gmap_eth_dev_linker_link(linker, gmap_port, port_netdev_idx, device_key);
@@ -383,7 +414,26 @@ void test_gmap_eth_dev_linker_make_inactive__pending(UNUSED void** state) {
     expect_string(__wrap_gmap_devices_find, expression, "self interface && (eth || wifi || moca) && .NetDevIndex == 123");
     expect_value(__wrap_gmap_devices_find, flags, GMAP_NO_ACTIONS);
     will_return(__wrap_gmap_devices_find, empty_list_of_ports);
+    // EXPECT eth/wifi tag to be removed
+    expect_string(__wrap_gmap_device_clearTag, key, device_key);
+    expect_string(__wrap_gmap_device_clearTag, tags, "wifi eth");
+    expect_value(__wrap_gmap_device_clearTag, expression, NULL);
+    expect_value(__wrap_gmap_device_clearTag, mode, gmap_traverse_this);
+    // EXPECT fields to be reset to empty
+    expect_string(__wrap_gmap_device_set, key, "mydev");
+    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
+        .key1 = "InterfaceName", .value1string = "",
+        .key2 = "Layer2Interface", .value2string = "",
+        .key3 = "Layer1Interface", .value3string = ""
+    }));
+    // EXPECT all upper links to this device to be removed
+    expect_value(__wrap_gmap_devices_linkRemove, upper, NULL);
+    expect_string(__wrap_gmap_devices_linkRemove, lower, "mydev");
+    expect_string(__wrap_gmap_devices_linkRemove, datasource, "mod-eth-dev");
+    // EXPECT set active
     mock_gmap_expect_setActive("mydev", true, true);
+
+    // WHEN linking the device with the non-existing port
     gmap_eth_dev_linker_link(linker, NULL, port_netdev_idx, device_key);
 
     // EXPECT eth/wifi tag to be removed
