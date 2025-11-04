@@ -185,8 +185,8 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
 
             // Remove all "upper" links where this device is the LDevice to avoid dangling links.
             gmap_devices_linkRemove(NULL, dev_key, LINK_DATASOURCE);
+            goto exit;
         }
-        when_null(port_fields_fresh, exit);
         port_fields = port_fields_fresh;
     }
 
