@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.25.0 - 2025-11-17(10:29:14 +0000)
+
+### Other
+
+- - [gmap-mod-moca] set and reset AssociateDevice
+
 ## Release v1.24.0 - 2025-06-19(07:57:45 +0000)
 
 ### Other
