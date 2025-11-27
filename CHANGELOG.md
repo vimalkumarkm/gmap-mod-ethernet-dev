@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.26.0 - 2025-11-27(13:59:59 +0000)
+
+### Other
+
+- - [gmap][gmap-mod-ethernet-dev] Gracefully handle unexpected events.
+
 ## Release v1.25.0 - 2025-11-17(10:29:14 +0000)
 
 ### Other
