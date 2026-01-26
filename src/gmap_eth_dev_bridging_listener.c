@@ -367,10 +367,13 @@ static void s_port_on_mac_event(UNUSED const char* const sig_name,
     const amxc_var_t* data = GET_ARG(notification_data, "data");
     const char* action = GET_CHAR(data, "Action");
     const char* address = GET_CHAR(data, "MACAddress");
+    const char* netdev_name = GET_CHAR(data, "NetDevName");
     bool added;
 
     when_str_empty_trace(action, exit, ERROR, "MACEvent! without action");
     when_str_empty_trace(address, exit, ERROR, "MACEvent! without address");
+    when_str_empty_trace(netdev_name, exit, ERROR, "MACEvent! without NetDevName");
+    when_false_trace(strcmp(netdev_name, port->netdev_name) == 0, exit, ERROR, "MACEvent! with wrong NetDevName ('%s' != '%s')", netdev_name, port->netdev_name);
 
     if(strcmp(action, "MAC_Added") == 0) {
         amxc_set_add_flag(&port->mac_addresses, address);

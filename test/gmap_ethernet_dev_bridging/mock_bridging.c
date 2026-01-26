@@ -200,6 +200,7 @@ static s_mac_list_t* s_mock_for_port(const amxd_object_t* port) {
 }
 
 static void s_mock_emit_macevent(amxd_object_t* port,
+                                 const char* netdevname,
                                  const char* mac,
                                  const char* action) {
     amxc_var_t event_data;
@@ -213,6 +214,9 @@ static void s_mock_emit_macevent(amxd_object_t* port,
     event_params = amxc_var_add_key(amxc_htable_t, &event_data, "data", NULL);
     assert_non_null(event_params);
 
+    if(netdevname != NULL) {
+        amxc_var_add_key(cstring_t, event_params, "NetDevName", netdevname);
+    }
     if(mac != NULL) {
         amxc_var_add_key(cstring_t, event_params, "MACAddress", mac);
     }
@@ -289,7 +293,7 @@ void bridging_mock_add_mac(const char* bridge,
 
     amxc_set_add_flag(&list->macs, mac);
 
-    s_mock_emit_macevent(obj, mac, "MAC_Added");
+    s_mock_emit_macevent(obj, port, mac, "MAC_Added");
 }
 
 void bridging_mock_remove_mac(const char* bridge,
@@ -311,7 +315,7 @@ void bridging_mock_remove_mac(const char* bridge,
 
     amxc_set_remove_flag(&list->macs, mac);
 
-    s_mock_emit_macevent(obj, mac, "MAC_Removed");
+    s_mock_emit_macevent(obj, port, mac, "MAC_Removed");
 }
 
 void bridging_mock_clear_mac(const char* bridge,
@@ -332,7 +336,7 @@ void bridging_mock_clear_mac(const char* bridge,
 
     if(notify) {
         amxc_set_iterate(flag, &list->macs) {
-            s_mock_emit_macevent(obj, flag->flag, "MAC_Removed");
+            s_mock_emit_macevent(obj, port, flag->flag, "MAC_Removed");
         }
     }
     amxc_set_reset(&list->macs);
@@ -341,6 +345,7 @@ void bridging_mock_clear_mac(const char* bridge,
 
 void bridging_mock_send_mac(const char* bridge,
                             const char* port,
+                            const char* netdevname,
                             const char* mac,
                             const char* action) {
     amxd_object_t* obj;
@@ -352,5 +357,5 @@ void bridging_mock_send_mac(const char* bridge,
     obj = s_mock_find_port(bridge, port);
     assert_non_null(obj);
 
-    s_mock_emit_macevent(obj, mac, action);
+    s_mock_emit_macevent(obj, netdevname, mac, action);
 }

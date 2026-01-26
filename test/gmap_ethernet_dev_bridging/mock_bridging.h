@@ -96,6 +96,7 @@ void bridging_mock_clear_mac(const char* bridge,
 /* used for error testing */
 void bridging_mock_send_mac(const char* bridge,
                             const char* port,
+                            const char* netdevname,
                             const char* mac,
                             const char* action);
 
