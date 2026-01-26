@@ -605,11 +605,14 @@ void test_gmap_eth_dev_bridging_listener__mac_bad_event(UNUSED void** state) {
     // WHEN sending some bad events,
     bridging_mock_add_mac("br-lan", "eth0_1", "");
     bridging_mock_remove_mac("br-lan", "eth0_1", "");
-    bridging_mock_send_mac("br-lan", "eth0_1", "11:22:33:44:55:02", "blablabla");
-    bridging_mock_send_mac("br-lan", "eth0_1", "11:22:33:44:55:02", "");
-    bridging_mock_send_mac("br-lan", "eth0_1", "", "");
-    bridging_mock_send_mac("br-lan", "eth0_1", NULL, "MAC_Added");
-    bridging_mock_send_mac("br-lan", "eth0_1", "11:22:33:44:55:02", NULL);
+    bridging_mock_send_mac("br-lan", "eth0_1", "eth0_1", "11:22:33:44:55:02", "blablabla");
+    bridging_mock_send_mac("br-lan", "eth0_1", "eth0_1", "11:22:33:44:55:02", "");
+    bridging_mock_send_mac("br-lan", "eth0_1", "eth0_1", "", "");
+    bridging_mock_send_mac("br-lan", "eth0_1", "eth0_1", NULL, "MAC_Added");
+    bridging_mock_send_mac("br-lan", "eth0_1", "eth0_1", "11:22:33:44:55:02", NULL);
+    bridging_mock_send_mac("br-lan", "eth0_1", NULL, "11:22:33:44:55:02", "MAC_Added");
+    bridging_mock_send_mac("br-lan", "eth0_1", "", "11:22:33:44:55:02", "MAC_Added");
+    bridging_mock_send_mac("br-lan", "eth0_1", "wrong", "11:22:33:44:55:02", "MAC_Added");
     amxut_bus_handle_events();
 
     // THEN the bad events are ignored
