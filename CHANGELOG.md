@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.26.1 - 2026-01-27(16:45:32 +0000)
+
+### Other
+
+- - [gMap] Extender seen inactive by gmap-mod-ethernet-dev
+
 ## Release v1.26.0 - 2025-11-27(13:59:59 +0000)
 
 ### Other

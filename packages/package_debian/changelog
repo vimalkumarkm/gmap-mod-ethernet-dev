@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.26.1) unstable; urgency=medium
+
+  * - [gMap] Extender seen inactive by gmap-mod-ethernet-dev
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 27 Jan 2026 16:45:32 +0000
+
 gmap-mod-ethernet-dev (1.26.0) unstable; urgency=medium
 
   * - [gmap][gmap-mod-ethernet-dev] Gracefully handle unexpected events.
