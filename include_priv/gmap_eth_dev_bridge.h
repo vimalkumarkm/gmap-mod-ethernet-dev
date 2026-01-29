@@ -99,6 +99,7 @@ uint32_t PRIVATE gmap_eth_dev_bridge_get_netdev_index(const gmap_eth_dev_bridge_
 const char* PRIVATE gmap_eth_dev_bridge_get_mac_address(const gmap_eth_dev_bridge_t* bridge);
 const char* PRIVATE gmap_eth_dev_bridge_get_ip_address(const gmap_eth_dev_bridge_t* bridge);
 uint32_t PRIVATE gmap_eth_dev_bridge_get_protocol_family(const gmap_eth_dev_bridge_t* bridge);
+amxo_parser_t* PRIVATE gmap_eth_dev_bridge_get_parser(const gmap_eth_dev_bridge_t* bridge);
 
 #ifdef __cplusplus
 }

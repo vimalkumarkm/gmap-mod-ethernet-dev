@@ -1,3 +1,9 @@
+
+%config {
+    %global gmap-eth-dev_active-link-priority = 45;
+}
+
+
 %define {
     object Devices {
         %persistent %read-only object Device[] {

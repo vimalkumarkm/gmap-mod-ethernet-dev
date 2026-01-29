@@ -81,10 +81,19 @@
 #define NETDEV_NAME "mybridge"
 #define NETDEV_MAC "60:50:40:30:20:10"
 
+static void s_set_linker_options(void) {
+    amxc_var_t value;
+    amxc_var_init(&value);
+    amxc_var_set(int32_t, &value, 45);
+    amxo_parser_set_config(amxut_bus_parser(), "gmap-eth-dev_active-link-priority", &value);
+    amxc_var_clean(&value);
+}
+
 static gmap_eth_dev_linker_t* s_create_linker(gmap_query_t* query, gmap_eth_dev_bridge_t* bridge) {
     gmap_eth_dev_linker_t* linker = NULL;
     expect_string(__wrap_gmap_query_open_ext_2, expression, "self interface && (eth || wifi || moca) && .NetDevIndex != 0 && .PhysAddress ^= \"" NETDEV_MAC "\"");
     will_return(__wrap_gmap_query_open_ext_2, query);
+    s_set_linker_options();
     gmap_eth_dev_linker_new(&linker, bridge, gmap_eth_dev_bridgetable_macs_for_port);
     return linker;
 }
@@ -95,7 +104,11 @@ void test_gmap_eth_dev_linker_link_eth_port_exists(UNUSED void** state) {
     amxc_var_t* port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.700.");
     amxc_var_add_key(uint32_t, port, "NetDevIndex", 1);
     gmap_query_t query = {0};
+    gmap_eth_dev_bridge_collection_t bridges = {
+        .parser = amxut_bus_parser(),
+    };
     gmap_eth_dev_bridge_t bridge = {
+        .collection = &bridges,
         .netdev = (char*) NETDEV_NAME,
         .netdev_index = 5,
         .mac = (char*) NETDEV_MAC,
@@ -131,7 +144,11 @@ void test_gmap_eth_dev_linker_link_wifi_port_exists(UNUSED void** state) {
     const char* device_key = "mydev";
     amxc_var_t* port = test_util_create_port("myport", "11:22:33:44:55:66", "Device.WiFi.SSID.1.");
     gmap_query_t query = {0};
+    gmap_eth_dev_bridge_collection_t bridges = {
+        .parser = amxut_bus_parser(),
+    };
     gmap_eth_dev_bridge_t bridge = {
+        .collection = &bridges,
         .netdev = (char*) NETDEV_NAME,
         .netdev_index = 1,
         .mac = (char*) NETDEV_MAC,
@@ -167,7 +184,11 @@ void test_gmap_eth_dev_linker_link_moca_port_exists(UNUSED void** state) {
     const char* device_key = "mydev";
     amxc_var_t* port = test_util_create_port("myport", NULL, "Device.MoCA.Interface.1.");
     gmap_query_t query = {0};
+    gmap_eth_dev_bridge_collection_t bridges = {
+        .parser = amxut_bus_parser(),
+    };
     gmap_eth_dev_bridge_t bridge = {
+        .collection = &bridges,
         .netdev = (char*) NETDEV_NAME,
         .netdev_index = 1,
         .mac = (char*) NETDEV_MAC,
@@ -204,7 +225,11 @@ void test_gmap_eth_dev_linker_link__port_exists_and_not_cached(UNUSED void** sta
     amxc_var_t* port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.800.");
     amxc_var_add_key(uint32_t, port, "NetDevIndex", 123);
     gmap_query_t query = {0};
+    gmap_eth_dev_bridge_collection_t bridges = {
+        .parser = amxut_bus_parser(),
+    };
     gmap_eth_dev_bridge_t bridge = {
+        .collection = &bridges,
         .netdev = (char*) NETDEV_NAME,
         .netdev_index = 1,
         .mac = (char*) NETDEV_MAC,
@@ -247,7 +272,11 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** 
     amxc_var_t* gmap_port = NULL;
     uint32_t port_netdev_idx = 123;
     gmap_query_t query = {0};
+    gmap_eth_dev_bridge_collection_t bridges = {
+        .parser = amxut_bus_parser(),
+    };
     gmap_eth_dev_bridge_t bridge = {
+        .collection = &bridges,
         .netdev = (char*) NETDEV_NAME,
         .netdev_index = 1,
         .mac = (char*) NETDEV_MAC,
@@ -303,7 +332,11 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
     amxc_var_t* gmap_port = NULL;
     uint32_t port_netdev_idx = 2;
     gmap_query_t query = {0};
+    gmap_eth_dev_bridge_collection_t bridges = {
+        .parser = amxut_bus_parser(),
+    };
     gmap_eth_dev_bridge_t bridge = {
+        .collection = &bridges,
         .netdev = (char*) NETDEV_NAME,
         .netdev_index = 1,
         .mac = (char*) NETDEV_MAC,
@@ -370,7 +403,11 @@ void test_gmap_eth_dev_linker_make_inactive__pending(UNUSED void** state) {
     amxc_var_t* gmap_port = NULL;
     uint32_t port_netdev_idx = 123;
     gmap_query_t query = {0};
+    gmap_eth_dev_bridge_collection_t bridges = {
+        .parser = amxut_bus_parser(),
+    };
     gmap_eth_dev_bridge_t bridge = {
+        .collection = &bridges,
         .netdev = (char*) NETDEV_NAME,
         .netdev_index = 1,
         .mac = (char*) NETDEV_MAC,
@@ -413,7 +450,11 @@ void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     amxc_var_t* gmap_port = test_util_create_port("myport", NULL, "Device.Ethernet.Interface.1200.");
     uint32_t port_netdev_idx = 123;
     gmap_query_t query = {0};
+    gmap_eth_dev_bridge_collection_t bridges = {
+        .parser = amxut_bus_parser(),
+    };
     gmap_eth_dev_bridge_t bridge = {
+        .collection = &bridges,
         .netdev = (char*) NETDEV_NAME,
         .netdev_index = 1,
         .mac = (char*) NETDEV_MAC,

@@ -79,16 +79,19 @@
 struct gmap_eth_dev_linker {
     gmap_query_t* query;
     gmap_eth_dev_linker_get_macs_cb mac_getter;
+    amxo_parser_t* parser;
 };
 
-static void s_try_link_in_gmap(const amxc_var_t* port, const char* device_key, const char* link_type) {
+static void s_try_link_in_gmap(gmap_eth_dev_linker_t* linker, const amxc_var_t* port, const char* device_key, const char* link_type) {
     const char* const port_key = GET_CHAR(port, "Key");
     bool ok = false;
+    const amxc_var_t* priority_var = amxo_parser_get_config(linker->parser, "gmap-eth-dev_active-link-priority");
+
     when_null_trace(port, exit, ERROR, "NULL");
     when_str_empty_trace(device_key, exit, ERROR, "EMPTY");
     when_str_empty_trace(port_key, exit, ERROR, "EMPTY");
 
-    ok = gmap_devices_linkReplace(port_key, device_key, link_type, LINK_DATASOURCE, 0);
+    ok = gmap_devices_linkReplace(port_key, device_key, link_type, LINK_DATASOURCE, GET_INT32(priority_var, NULL));
     when_false_trace(ok, exit, ERROR, "Failed to link %s<->%s", port_key, device_key);
 
 exit:
@@ -191,7 +194,7 @@ void gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker, const amxc_var_t* p
     dev_fields = s_dev_fields(port_fields);
     gmap_device_set(dev_key, dev_fields);
 
-    s_try_link_in_gmap(port_fields, dev_key, link_type);
+    s_try_link_in_gmap(linker, port_fields, dev_key, link_type);
 
     /* Free now and not in exit, otherwise a double free is possible */
     amxc_var_delete(&port_fields_fresh);
@@ -254,6 +257,7 @@ void gmap_eth_dev_linker_new(gmap_eth_dev_linker_t** linker,
     when_null_trace(*linker, exit, ERROR, "Out of mem");
 
     (*linker)->mac_getter = mac_getter;
+    (*linker)->parser = gmap_eth_dev_bridge_get_parser(bridge);
 
     mac = gmap_eth_dev_bridge_get_mac_address(bridge);
     when_str_empty_trace(mac, exit, ERROR, "NULL/Empty MAC. Linking will be unreliable.");

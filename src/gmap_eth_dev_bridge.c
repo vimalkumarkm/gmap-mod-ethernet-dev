@@ -483,3 +483,13 @@ uint32_t gmap_eth_dev_bridge_get_protocol_family(const gmap_eth_dev_bridge_t* br
 exit:
     return result;
 }
+
+amxo_parser_t* PRIVATE gmap_eth_dev_bridge_get_parser(const gmap_eth_dev_bridge_t* bridge) {
+    amxo_parser_t* parser = NULL;
+    when_null_trace(bridge, exit, ERROR, "NULL argument");
+    when_null_trace(bridge->collection, exit, ERROR, "NULL argument");
+    parser = bridge->collection->parser;
+
+exit:
+    return parser;
+}
