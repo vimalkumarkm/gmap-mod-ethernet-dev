@@ -14,6 +14,9 @@
     // persistent storage location
     rw_data_path = "${prefix}/etc/config";
 
+    // Link priorities
+    %global gmap-eth-dev_active-link-priority = 50;
+
     // main files
     definition_file = "${name}-definitions.odl";
     save_file = "${rw_data_path}/${name}/${name}.odl";

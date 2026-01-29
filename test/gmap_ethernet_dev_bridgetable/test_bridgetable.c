@@ -106,6 +106,7 @@ static void s_testhelper_create_bridgetable(uint32_t proto_family) {
     discoping = test_util_new_discoping_ext(&mock_ext_discoping, true);
     assert_null(test_bridgeport);
     gmap_eth_dev_bridgeport_new(&test_bridgeport, gmap_eth_dev_get_ctx_netdev());
+    bridges.parser = amxut_bus_parser();
     bridge.discoping = discoping;
     bridge.collection = &bridges;
     bridge.proto_family = proto_family;
@@ -131,6 +132,7 @@ static void s_testhelper_delete_bridgetable() {
 
     bridge.collection = NULL;
     bridge.discoping = NULL;
+    bridges.parser = NULL;
     discoping = NULL;
     test_bridgetable = NULL;
     mock_ext_discoping = (mock_discoping_t) {};
