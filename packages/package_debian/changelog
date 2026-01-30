@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.27.0) unstable; urgency=medium
+
+  * - [gmap] [Priority Link] Update mod_ethernet_dev to use the correct Link Priorities.
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 30 Jan 2026 08:23:28 +0000
+
 gmap-mod-ethernet-dev (1.26.1) unstable; urgency=medium
 
   * - [gMap] Extender seen inactive by gmap-mod-ethernet-dev

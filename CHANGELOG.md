@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.27.0 - 2026-01-30(08:23:26 +0000)
+
+### Other
+
+- - [gmap] [Priority Link] Update mod_ethernet_dev to use the correct Link Priorities.
+
 ## Release v1.26.1 - 2026-01-27(16:45:32 +0000)
 
 ### Other
