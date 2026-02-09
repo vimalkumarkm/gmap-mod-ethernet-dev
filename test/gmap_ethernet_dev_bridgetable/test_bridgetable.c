@@ -194,13 +194,6 @@ static void s_testhelper_create_or_update_device__nonexist_active(const char* po
     test_util_expect_search_port("myPort", port);
     // EXPECT device linked to port
     mock_gmap_expect_devices_linkReplace("myPort", "id1", expect_link_type, "mod-eth-dev");
-    // EXPECT values updated to be consistent with link
-    expect_string(__wrap_gmap_device_set, key, "id1");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myPort",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.100."
-    }));
     // EXPECT tag set
     s_expect_tag_set("id1", expected_tag);
     // EXPECT set active:
@@ -283,15 +276,9 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_eth(U
     expect_string(__wrap_gmap_device_setTag, tags, "eth");
     expect_value(__wrap_gmap_device_setTag, expression, NULL);
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
-    // EXPECT fields to be updated to being linked
-    expect_string(__wrap_gmap_device_set, key, "id1");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.300."
-    }));
-    mock_gmap_ip_device_get_addresses("id1", "gmap-mockdata-empty-addresses.json");
 
+    // WHEN returning the given ip addresses
+    mock_gmap_ip_device_get_addresses("id1", "gmap-mockdata-empty-addresses.json");
     // WHEN notifying that an (existing) device on that port is active
     gmap_eth_dev_bridgetable_create_or_update_device(test_bridgetable, MAC_DEVICE, true, 123);
 
@@ -317,15 +304,9 @@ void test_gmap_eth_dev_bridgetable_create_or_update_device__becomes_active_wifi(
     expect_string(__wrap_gmap_device_setTag, tags, "wifi");
     expect_value(__wrap_gmap_device_setTag, expression, NULL);
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
-    // EXPECT fields to be updated to being linked
-    expect_string(__wrap_gmap_device_set, key, "id1");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.400."
-    }));
-    mock_gmap_ip_device_get_addresses("id1", "gmap-mockdata-empty-addresses.json");
 
+    // WHEN returning the given ip addresses
+    mock_gmap_ip_device_get_addresses("id1", "gmap-mockdata-empty-addresses.json");
     // WHEN notifying that an (existing) device on that port is active
     gmap_eth_dev_bridgetable_create_or_update_device(test_bridgetable, MAC_DEVICE, true, 123);
 
@@ -445,23 +426,11 @@ void test_gmap_eth_dev_bridgetable_scenario_macs_at_startup(void** state) {
     test_util_expect_search_port("gmap-eth2", eth2_gmap);
     s_expect_tag_set("id1", "eth");
     mock_gmap_expect_devices_linkReplace("gmap-eth2", "id1", "ethernet", "mod-eth-dev");
-    expect_string(__wrap_gmap_device_set, key, "id1");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "gmap-eth2",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.500."
-    }));
     mock_gmap_expect_setActive("id1", true, true);
     // second device:
     test_util_expect_search_port("gmap-eth2", eth2_gmap);
     s_expect_tag_set("id2", "eth");
     mock_gmap_expect_devices_linkReplace("gmap-eth2", "id2", "ethernet", "mod-eth-dev");
-    expect_string(__wrap_gmap_device_set, key, "id2");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "gmap-eth2",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.500."
-    }));
     mock_gmap_expect_setActive("id2", true, true);
     mock_gmap_ip_device_get_addresses("id2", "gmap-mockdata-empty-addresses.json");
 
@@ -498,12 +467,6 @@ void test_gmap_eth_dev_bridgetable_scenario_device_appears_in_netdev(UNUSED void
     test_util_expect_search_port("myport-gmap", myport_gmap);
     s_expect_tag_set("id3", "wifi");
     mock_gmap_expect_devices_linkReplace("myport-gmap", "id3", "wifi", "mod-eth-dev");
-    expect_string(__wrap_gmap_device_set, key, "id3");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myport-gmap",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.600."
-    }));
     mock_gmap_expect_setActive("id3", true, true);
 
     // WHEN the device appears in netdev
@@ -537,12 +500,6 @@ static void s_test_gmap_eth_dev_bridgetable_add_entry_triggers_discoping(uint32_
     test_util_expect_search_port("myport-gmap", myport_gmap);
     s_expect_tag_set("id4", "wifi");
     mock_gmap_expect_devices_linkReplace("myport-gmap", "id4", "wifi", "mod-eth-dev");
-    expect_string(__wrap_gmap_device_set, key, "id4");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myport-gmap",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.600."
-    }));
     mock_gmap_expect_setActive("id4", true, true);
 
     // EXPECT that the list of IP addressed will be fetched

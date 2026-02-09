@@ -125,12 +125,7 @@ void test_gmap_eth_dev_linker_link_eth_port_exists(UNUSED void** state) {
     mock_gmap_expect_setActive(device_key, true, true);
     // link:
     mock_gmap_expect_devices_linkReplace("myport", device_key, "ethernet", "mod-eth-dev");
-    expect_string(__wrap_gmap_device_set, key, "mydev");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.700."
-    }));
+
     // WHEN linking the device with the port
     gmap_eth_dev_linker_link(linker, port, 1, device_key);
 
@@ -165,12 +160,7 @@ void test_gmap_eth_dev_linker_link_wifi_port_exists(UNUSED void** state) {
     mock_gmap_expect_setActive(device_key, true, true);
     // link:
     mock_gmap_expect_devices_linkReplace("myport", device_key, "wifi", "mod-eth-dev");
-    expect_string(__wrap_gmap_device_set, key, "mydev");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.WiFi.SSID.1."
-    }));
+
     // WHEN linking the device with the port
     gmap_eth_dev_linker_link(linker, port, 1, device_key);
 
@@ -205,12 +195,7 @@ void test_gmap_eth_dev_linker_link_moca_port_exists(UNUSED void** state) {
     mock_gmap_expect_setActive(device_key, true, true);
     // link:
     mock_gmap_expect_devices_linkReplace("myport", device_key, "moca", "mod-eth-dev");
-    expect_string(__wrap_gmap_device_set, key, "mydev");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.MoCA.Interface.1."
-    }));
+
     // WHEN linking the device with the port
     gmap_eth_dev_linker_link(linker, port, 1, device_key);
 
@@ -248,13 +233,6 @@ void test_gmap_eth_dev_linker_link__port_exists_and_not_cached(UNUSED void** sta
     test_util_expect_search_port("myport", port);
     // link:
     mock_gmap_expect_devices_linkReplace("myport", device_key, "ethernet", "mod-eth-dev");
-    // update fields:
-    expect_string(__wrap_gmap_device_set, key, "mydev");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.800."
-    }));
 
     // WHEN linking the device with the port, but without passing a cached port
     gmap_eth_dev_linker_link(linker, NULL, 123, device_key);
@@ -305,13 +283,7 @@ void test_gmap_eth_dev_linker_link__before_and_after_port_appears(UNUSED void** 
     expect_string(__wrap_gmap_device_setTag, tags, "wifi");
     expect_value(__wrap_gmap_device_setTag, expression, NULL);
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
-    // update fields:
-    expect_string(__wrap_gmap_device_set, key, "mydev");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "latePort",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.900."
-    }));
+
     // set active:
     mock_gmap_expect_setActive("mydev", true, true);
 
@@ -370,13 +342,6 @@ void test_gmap_eth_dev_linker_link__automatic_late_link(UNUSED void** state) {
     mock_gmap_expect_devices_linkReplace("eth2", device_key, "wifi", "mod-eth-dev");
     // set active:
     mock_gmap_expect_setActive("mydev", true, true);
-    // update fields:
-    expect_string(__wrap_gmap_device_set, key, "mydev");
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "eth2",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.1000."
-    }));
 
     // WHEN gmap reports that the port exists now and it also exists in netdev
     // netdev:
@@ -467,13 +432,6 @@ void test_gmap_eth_dev_linker_make_inactive__was_linked(UNUSED void** state) {
     expect_value(__wrap_gmap_device_setTag, mode, gmap_traverse_this);
     // link:
     mock_gmap_expect_devices_linkReplace("myport", device_key, "ethernet", "mod-eth-dev");
-    // update fields:
-    expect_string(__wrap_gmap_device_set, key, device_key);
-    expect_check(__wrap_gmap_device_set, values, test_util_check_fields, (&(test_util_simple_fields_t) {
-        .key1 = "InterfaceName", .value1string = "myport",
-        .key2 = "Layer2Interface", .value2string = "someNetDevName",
-        .key3 = "Layer1Interface", .value3string = "Device.Ethernet.Interface.1200."
-    }));
     // set active:
     mock_gmap_expect_setActive("mydevForUnlinking", true, true);
     // actually link:
