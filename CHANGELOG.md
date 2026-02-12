@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release sah-next-4.1_v1.28.0 - 2026-02-12(09:30:31 +0000)
+
+### Other
+
+- - [gmap] Take Layer1Interface and related parameters from real interface
+
 ## Release v1.20.7 - 2024-11-13(18:55:08 +0000)
 
 ### Other

@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.28.0) unstable; urgency=medium
+
+  * - [gmap] Take Layer1Interface and related parameters from real interface
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 12 Feb 2026 09:30:31 +0000
+
 gmap-mod-ethernet-dev (1.27.2) unstable; urgency=medium
 
 gmap-mod-ethernet-dev (1.20.7) unstable; urgency=medium
