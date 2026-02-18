@@ -192,6 +192,7 @@ typedef struct s_bridging {
     amxb_bus_ctx_t* ctx_bridging;
 
     amxc_llist_t bridges;                   /**< Owning list of bridges, maps to s_bridge_t.it */
+    amxc_set_t all_macs;                    /**< Counted set for all currently active MAC addresses */
     amxc_llist_t port_subscriptions;        /**< Owning list of subscriptions, maps to s_port_subscription_t.it */
     amxc_llist_t mac_subscriptions;         /**< Owning list of subscriptions, maps to s_mac_subscription_t.it */
 
@@ -346,13 +347,22 @@ exit:
     return port;
 }
 
+static void s_port_clean_mac_addresses(s_port_t* port) {
+    if(s_bridging != NULL) {
+        amxc_set_iterate(flag, &port->mac_addresses) {
+            amxc_set_remove_flag(&s_bridging->all_macs, flag->flag);
+        }
+    }
+    amxc_set_clean(&port->mac_addresses);
+}
+
 static void s_port_delete(amxc_llist_it_t* it) {
     s_port_t* port = amxc_llist_it_get_data(it, s_port_t, it);
 
     amxb_subscription_delete(&port->on_macevent_cb);
     /* Not owned, so only remove items from list. */
     amxc_llist_clean(&port->subscribers, NULL);
-    amxc_set_clean(&port->mac_addresses);
+    s_port_clean_mac_addresses(port);
     free(port->bridging_path);
     free(port->netdev_name);
 
@@ -369,11 +379,18 @@ static void s_port_on_mac_event(UNUSED const char* const sig_name,
     const char* address = GET_CHAR(data, "MACAddress");
     const char* netdev_name = GET_CHAR(data, "NetDevName");
     bool added;
+    bool activated;
+    bool netdev_valid = false;
 
     when_str_empty_trace(action, exit, ERROR, "MACEvent! without action");
     when_str_empty_trace(address, exit, ERROR, "MACEvent! without address");
-    when_str_empty_trace(netdev_name, exit, ERROR, "MACEvent! without NetDevName");
-    when_false_trace(strcmp(netdev_name, port->netdev_name) == 0, exit, ERROR, "MACEvent! with wrong NetDevName ('%s' != '%s')", netdev_name, port->netdev_name);
+    if((netdev_name == NULL) || (*netdev_name == '\0')) {
+        SAH_TRACEZ_ERROR(ME, "MACEvent! without NetDevName");
+    } else if(strcmp(netdev_name, port->netdev_name) != 0) {
+        SAH_TRACEZ_ERROR(ME, "MACEvent! with wrong NetDevName ('%s' != '%s')", netdev_name, port->netdev_name);
+    } else {
+        netdev_valid = true;
+    }
 
     if(strcmp(action, "MAC_Added") == 0) {
         amxc_set_add_flag(&port->mac_addresses, address);
@@ -386,11 +403,21 @@ static void s_port_on_mac_event(UNUSED const char* const sig_name,
         goto exit;
     }
 
-    if(old_mac_count != amxc_set_get_count(&port->mac_addresses, NULL)) {
-        amxc_llist_for_each(it, &port->subscribers) {
-            s_mac_subscription_t* subscriber = amxc_llist_it_get_data(it, s_mac_subscription_t, it_port);
-            subscriber->cb(address, added, subscriber->priv);
-        }
+    /* Added MAC address already known, or removed MAC already unknown */
+    when_true(old_mac_count == amxc_set_get_count(&port->mac_addresses, NULL), exit);
+
+    if(added) {
+        activated = true;
+        added = netdev_valid;
+        amxc_set_add_flag(&s_bridging->all_macs, address);
+    } else {
+        activated = amxc_set_get_count(&s_bridging->all_macs, address) > 1;
+        amxc_set_remove_flag(&s_bridging->all_macs, address);
+    }
+
+    amxc_llist_for_each(it, &port->subscribers) {
+        s_mac_subscription_t* subscriber = amxc_llist_it_get_data(it, s_mac_subscription_t, it_port);
+        subscriber->cb(address, activated, added, subscriber->priv);
     }
 
 exit:
@@ -416,7 +443,11 @@ static void s_port_fetch_mac(s_port_t* port) {
     amxc_var_for_each(item, addresses) {
         const char* mac_addr = amxc_var_constcast(cstring_t, item);
         if((mac_addr != NULL) && (*mac_addr != '\0')) {
+            const size_t flag_count = amxc_set_get_count(&port->mac_addresses, mac_addr);
             amxc_set_add_flag(&port->mac_addresses, mac_addr);
+            if(amxc_set_get_count(&port->mac_addresses, mac_addr) != flag_count) {
+                amxc_set_add_flag(&s_bridging->all_macs, mac_addr);
+            }
         }
     }
 
@@ -435,7 +466,32 @@ static void s_subscriber_detach_from_port(s_mac_subscription_t* subscriber) {
 
     if(amxc_llist_is_empty(&port->subscribers)) {
         amxb_subscription_delete(&port->on_macevent_cb);
-        amxc_set_clean(&port->mac_addresses);
+        s_port_clean_mac_addresses(port);
+    }
+
+exit:
+    return;
+}
+
+static void s_port_notify_subscriber_all_existing(s_port_t* port, s_mac_subscription_t* sub, bool added) {
+    when_null(port, exit);
+    size_t min_count = added ? 1 : 2;
+
+    amxc_set_iterate(flag, &port->mac_addresses) {
+        bool activated = amxc_set_get_count(&s_bridging->all_macs, flag->flag) >= min_count;
+        sub->cb(flag->flag, activated, added, sub->priv);
+    }
+
+exit:
+    return;
+}
+
+static void s_port_notify_all_existing(s_port_t* port, bool added) {
+    when_null(port, exit);
+    when_true(amxc_set_get_count(&port->mac_addresses, NULL) == 0, exit);
+
+    amxc_llist_for_each(it_sub, &port->subscribers) {
+        s_port_notify_subscriber_all_existing(port, amxc_llist_it_get_data(it_sub, s_mac_subscription_t, it_port), added);
     }
 
 exit:
@@ -465,29 +521,11 @@ static void s_port_add_subscriber(s_port_t* port,
         s_port_fetch_mac(port);
     }
 
-    amxc_set_iterate(address, &port->mac_addresses) {
-        subscriber->cb(address->flag, true, subscriber->priv);
-    }
+    s_port_notify_subscriber_all_existing(port, subscriber, true);
 
 exit:
     return;
 }
-
-static void s_port_notify_all_existing(s_port_t* port, bool added) {
-    when_null(port, exit);
-    when_true(amxc_set_get_count(&port->mac_addresses, NULL) == 0, exit);
-
-    amxc_llist_for_each(it_sub, &port->subscribers) {
-        s_mac_subscription_t* sub = amxc_llist_it_get_data(it_sub, s_mac_subscription_t, it_port);
-        amxc_set_iterate(flag, &port->mac_addresses) {
-            sub->cb(flag->flag, added, sub->priv);
-        }
-    }
-
-exit:
-    return;
-}
-
 
 
 static s_bridge_t* s_bridge_new(void) {
@@ -1157,6 +1195,7 @@ static s_bridging_t* s_bridging_new(void) {
     when_null_trace(bridging, exit, ERROR, "Out of memory");
 
     amxc_llist_init(&bridging->bridges);
+    amxc_set_init(&bridging->all_macs, true);
     amxc_llist_init(&bridging->port_subscriptions);
     amxc_llist_init(&bridging->mac_subscriptions);
     bridging->ctx_bridging = gmap_eth_dev_bridging_ctx();
@@ -1205,6 +1244,7 @@ static void s_bridging_delete(s_bridging_t* bridging) {
     amxb_subscription_delete(&bridging->on_instance_cb);
     amxc_llist_clean(&bridging->mac_subscriptions, s_mac_subscription_delete);
     amxc_llist_clean(&bridging->port_subscriptions, s_port_subscription_delete);
+    amxc_set_clean(&bridging->all_macs);
     amxc_llist_clean(&bridging->bridges, s_bridge_delete);
 
     free(bridging);
@@ -1355,7 +1395,7 @@ amxc_htable_t* gmap_eth_dev_bridging_macs_for_port(uint32_t port_netdev_index) {
 
 exit:
     if((port != NULL) && do_fetch) {
-        amxc_set_clean(&port->mac_addresses);
+        s_port_clean_mac_addresses(port);
     }
     return table;
 }

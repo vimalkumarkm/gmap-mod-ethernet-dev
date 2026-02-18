@@ -182,7 +182,6 @@ exit:
 }
 
 void gmap_eth_dev_linker_make_inactive(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key) {
-    amxc_var_t* dev_fields = NULL;
     when_null_trace(linker, exit, ERROR, "NULL");
     when_str_empty_trace(dev_key, exit, ERROR, "EMPTY");
     when_false_trace(port_netdev_idx != 0, exit, ERROR, "Invalid argument");
@@ -192,7 +191,17 @@ void gmap_eth_dev_linker_make_inactive(gmap_eth_dev_linker_t* linker, uint32_t p
     gmap_device_setActive(dev_key, false, ACTIVE_SOURCE_FROM_NETDEV, ACTIVE_PRIORITY);
 
 exit:
-    amxc_var_delete(&dev_fields);
+    return;
+}
+
+
+void PRIVATE gmap_eth_dev_linker_make_active(gmap_eth_dev_linker_t* linker, const char* dev_key) {
+    when_null_trace(linker, exit, ERROR, "NULL");
+    when_str_empty_trace(dev_key, exit, ERROR, "EMPTY");
+
+    gmap_device_setActive(dev_key, true, ACTIVE_SOURCE_FROM_NETDEV, ACTIVE_PRIORITY);
+
+exit:
     return;
 }
 

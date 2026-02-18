@@ -117,6 +117,10 @@ void PRIVATE gmap_eth_dev_linker_link(gmap_eth_dev_linker_t* linker,
  * @param port_netdev_idx: not 0.
  */
 void PRIVATE gmap_eth_dev_linker_make_inactive(gmap_eth_dev_linker_t* linker, uint32_t port_netdev_idx, const char* dev_key);
+/**
+ * Consider a device link active.
+ */
+void PRIVATE gmap_eth_dev_linker_make_active(gmap_eth_dev_linker_t* linker, const char* dev_key);
 
 
 #ifdef __cplusplus

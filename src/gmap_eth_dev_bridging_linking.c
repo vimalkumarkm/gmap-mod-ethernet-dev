@@ -99,6 +99,7 @@ static void s_linker_port_clean(const char* key,
                                 amxc_htable_it_t* it);
 
 static void s_linker_port_on_mac(const char* mac_address,
+                                 bool activated,
                                  bool added,
                                  void* const priv);
 
@@ -136,6 +137,7 @@ static void s_linker_port_clean(UNUSED const char* key,
 }
 
 static void s_linker_port_on_mac(const char* mac_address,
+                                 bool activated,
                                  bool added,
                                  void* const priv) {
     s_linker_port_t* port = priv;
@@ -151,13 +153,15 @@ static void s_linker_port_on_mac(const char* mac_address,
                                      "lan edev mac physical",
                                      true,
                                      NULL,
-                                     NULL, added);
+                                     NULL, activated);
     when_false_trace(ok, exit, ERROR, "Error createIfActive %s", mac_address);
     when_null(dev_key, exit); // can legitimately happen if device is inactive.
 
     if(added) {
         gmap_eth_dev_linker_link(port->parent->linker, NULL, port->netdev_idx, dev_key);
-    } else if(already_existed) {
+    } else if(activated) {
+        gmap_eth_dev_linker_make_active(port->parent->linker, dev_key);
+    } else if(already_existed && !activated) {
         gmap_eth_dev_linker_make_inactive(port->parent->linker, port->netdev_idx, dev_key);
     }
 

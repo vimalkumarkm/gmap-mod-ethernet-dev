@@ -209,7 +209,21 @@ void PRIVATE gmap_eth_dev_bridging_subscribe_port(gmap_eth_dev_bridging_port_sub
 
 void PRIVATE gmap_eth_dev_bridging_unsubscribe_port(gmap_eth_dev_bridging_port_subscription_t** subscription);
 
+/**
+ * @brief Callback for when a MAC address was added or removed for a particular bridge port.
+ *
+ * @param mac_address The detected MAC address
+ * @param activated If true, the MAC address has been discovered on this port,
+ *                           but is not necessarily linked to it.
+ *                  Otherwise, the MAC address has definitively disappeared from
+ *                             all known bridges.
+ * @param added If true, the MAC address has been added to the specific port for
+ *                       which the callback is registered.
+ *              Otherwise, the MAC address could not be linked with that port.
+ * @param priv Private callback data.
+ */
 typedef void (* gmap_eth_dev_bridging_addr_cb)(const char* mac_address,
+                                               bool activated,
                                                bool added,
                                                void* const priv);
 
