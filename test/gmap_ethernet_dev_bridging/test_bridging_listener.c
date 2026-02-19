@@ -103,6 +103,7 @@ typedef struct {
     char* port;
     uint32_t port_index;
     char* mac;
+    bool active;
     bool added;
 
     amxc_llist_it_t it;
@@ -114,6 +115,7 @@ typedef struct {
     const char* port;
     uint32_t port_index;
     const char* mac;
+    bool active;
     bool added;
 } s_expected_item_t;
 
@@ -133,6 +135,7 @@ static bool s_seen_is_expected(const s_seen_item_t* seen,
            s_str_equals(seen->mac, expected->mac) &&
            (seen->bridge_index == expected->bridge_index) &&
            (seen->port_index == expected->port_index) &&
+           (seen->active == expected->active) &&
            (seen->added == expected->added);
 }
 
@@ -158,7 +161,9 @@ static void s_expected_item_to_string(amxc_string_t* out,
     } else {
         amxc_string_appendf(out, ".mac = \"%s\", ", item->mac);
     }
-    amxc_string_appendf(out, ".added = %s}", item->added ? "true" : "false");
+    amxc_string_appendf(out, ".active = %s, .added = %s}",
+                        item->active ? "true" : "false",
+                        item->added ? "true" : "false");
 }
 
 /** Converts the seen item to a string of valid C code showing its contents. */
@@ -171,6 +176,7 @@ static void s_seen_item_to_string(amxc_string_t* out,
         .port = seen->port,
         .port_index = seen->port_index,
         .mac = seen->mac,
+        .active = seen->active,
         .added = seen->added,
     };
     s_expected_item_to_string(out, &expected);
@@ -179,7 +185,7 @@ static void s_seen_item_to_string(amxc_string_t* out,
 /** Print the entire recorded list of seen items as a piece of C code to create
  * the corresponding list of expected items. */
 static void s_seen_list_print(amxc_llist_t* seen_list) {
-    print_message("expected = ((s_expected_item_t[]) {\n");
+    print_message("observed = ((s_expected_item_t[]) {\n");
     amxc_llist_for_each(it, seen_list) {
         s_seen_item_t* seen = amxc_llist_it_get_data(it, s_seen_item_t, it);
         amxc_string_t txt;
@@ -281,6 +287,7 @@ static void s_seen_list_push(amxc_llist_t* seen_list,
                              const char* port,
                              uint32_t port_index,
                              const char* mac,
+                             bool active,
                              bool added) {
     assert_non_null(seen_list);
     s_seen_item_t* seen_item;
@@ -303,6 +310,7 @@ static void s_seen_list_push(amxc_llist_t* seen_list,
         seen_item->mac = strdup(mac);
         assert_non_null(seen_item->mac);
     }
+    seen_item->active = active;
     seen_item->added = added;
 
     amxc_llist_append(seen_list, &seen_item->it);
@@ -320,7 +328,7 @@ static void s_test_port_cb(const gmap_eth_dev_bridging_port_data_t* data,
                      data->bridge, data->bridge_index,
                      data->port, data->port_index,
                      NULL,
-                     added);
+                     added, added);
 }
 
 typedef struct {
@@ -330,6 +338,7 @@ typedef struct {
 } s_test_addr_cb_priv_t;
 
 static void s_test_addr_cb(const char* mac_address,
+                           bool active,
                            bool added,
                            void* const priv) {
     s_test_addr_cb_priv_t* data = priv;
@@ -341,7 +350,7 @@ static void s_test_addr_cb(const char* mac_address,
                      data->bridge, 0u,
                      data->port, 0u,
                      mac_address,
-                     added);
+                     active, added);
 }
 
 /** @} */ // end group callbacks
@@ -362,6 +371,7 @@ exit:
 int test_teardown_bridging_listener(UNUSED void** state) {
     bridging_teardown_discovered();
     bridging_teardown_mock();
+    gmap_eth_dev_bridging_clean();
 
     return amxut_bus_teardown(state);
 }
@@ -428,9 +438,9 @@ void test_gmap_eth_dev_bridging_listener__initial_fetch(UNUSED void** state) {
     // WHEN setting up some listeners, their callbacks are executed immediately
     gmap_eth_dev_bridging_subscribe_port(&port_cb, "br-lan", s_test_port_cb, &events);
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
         // No bridges we're not listening for
         // No ports without name
         { 0 }
@@ -440,8 +450,8 @@ void test_gmap_eth_dev_bridging_listener__initial_fetch(UNUSED void** state) {
 
     gmap_eth_dev_bridging_subscribe_mac(&eth0_1_cb, "br-lan", "eth0_1", s_test_addr_cb, &port_brlan_eth0_1);
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
         // no mac addresses for unwatched (bridge, port) combinations
         { 0 }
     });
@@ -504,8 +514,8 @@ void test_gmap_eth_dev_bridging_listener__mac_add(UNUSED void** state) {
 
     // THEN only the adresses we listened to are added once
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
         // no mac addresses for unwatched (bridge, port) combinations
         { 0 }
     });
@@ -561,9 +571,9 @@ void test_gmap_eth_dev_bridging_listener__mac_remove(UNUSED void** state) {
 
     // THEN only the adresses we listened to are added and removed, with unknown macs ignored
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = false, .added = false},
         // no mac addresses for unwatched (bridge, port) combinations
         { 0 }
     });
@@ -610,9 +620,6 @@ void test_gmap_eth_dev_bridging_listener__mac_bad_event(UNUSED void** state) {
     bridging_mock_send_mac("br-lan", "eth0_1", "eth0_1", "", "");
     bridging_mock_send_mac("br-lan", "eth0_1", "eth0_1", NULL, "MAC_Added");
     bridging_mock_send_mac("br-lan", "eth0_1", "eth0_1", "11:22:33:44:55:02", NULL);
-    bridging_mock_send_mac("br-lan", "eth0_1", NULL, "11:22:33:44:55:02", "MAC_Added");
-    bridging_mock_send_mac("br-lan", "eth0_1", "", "11:22:33:44:55:02", "MAC_Added");
-    bridging_mock_send_mac("br-lan", "eth0_1", "wrong", "11:22:33:44:55:02", "MAC_Added");
     amxut_bus_handle_events();
 
     // THEN the bad events are ignored
@@ -622,7 +629,23 @@ void test_gmap_eth_dev_bridging_listener__mac_bad_event(UNUSED void** state) {
     bridging_mock_add_mac("br-lan", "eth0_1", "11:22:33:44:55:01");
     amxut_bus_handle_events();
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        { 0 }
+    });
+    assert_seen_list(&events, expected);
+    s_seen_list_clear(&events);
+
+    // WHEN sending events with incorrect netdev names
+    bridging_mock_send_mac("br-lan", "eth0_1", NULL, "11:22:33:44:55:02", "MAC_Added");
+    bridging_mock_send_mac("br-lan", "eth0_1", "", "11:22:33:44:55:03", "MAC_Added");
+    bridging_mock_send_mac("br-lan", "eth0_1", "wrong", "11:22:33:44:55:04", "MAC_Added");
+    amxut_bus_handle_events();
+
+    // THEN the callback is executed, but the MAC addresses are never considered "added"
+    expected = ((s_expected_item_t[]) {
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:03", .active = true, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = true, .added = false},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -727,10 +750,10 @@ void test_gmap_eth_dev_bridging_listener__mac_second_subscription(UNUSED void** 
 
     // THEN the callback was called for each event
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:03", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:03", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = false, .added = false},
         { 0 }
     });
     assert_seen_list(&events[0], expected);
@@ -745,8 +768,8 @@ void test_gmap_eth_dev_bridging_listener__mac_second_subscription(UNUSED void** 
 
     // It is made up-to-date to the current situation
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:03", .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:03", .active = true, .added = true},
         { 0 }
     });
     assert_true(amxc_llist_is_empty(&events[0]));
@@ -803,10 +826,10 @@ void test_gmap_eth_dev_bridging_listener__mac_unsubscribe(UNUSED void** state) {
 
     // THEN the callback was called for each event
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:03", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:03", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = false, .added = false},
         { 0 }
     });
     assert_seen_list(&events[0], expected);
@@ -821,8 +844,8 @@ void test_gmap_eth_dev_bridging_listener__mac_unsubscribe(UNUSED void** state) {
 
     // It is made up-to-date to the current situation
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:03", .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:03", .active = true, .added = true},
         { 0 }
     });
     assert_true(amxc_llist_is_empty(&events[0]));
@@ -842,10 +865,10 @@ void test_gmap_eth_dev_bridging_listener__mac_unsubscribe(UNUSED void** state) {
 
     // THEN only the remaining listener is notified
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = false, .added = false},
         { 0 }
     });
     assert_true(amxc_llist_is_empty(&events[0]));
@@ -1128,9 +1151,9 @@ void test_gmap_eth_dev_bridging_listener__rename_port(UNUSED void** state) {
     // WHEN setting up a port listener, its callbacks are executed immediately
     gmap_eth_dev_bridging_subscribe_port(&port_cb, "br-lan", s_test_port_cb, &events);
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1142,9 +1165,9 @@ void test_gmap_eth_dev_bridging_listener__rename_port(UNUSED void** state) {
 
     // THEN an event is emitted for each changed port
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan0.1", .port_index = 35, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.1", .port_index = 42, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan4.1", .port_index = 45, .mac = NULL, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan0.1", .port_index = 35, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.1", .port_index = 42, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan4.1", .port_index = 45, .mac = NULL, .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1156,9 +1179,9 @@ void test_gmap_eth_dev_bridging_listener__rename_port(UNUSED void** state) {
 
     // THEN an event is emitted for each changed port
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan0.1", .port_index = 35, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.1", .port_index = 42, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan4.1", .port_index = 45, .mac = NULL, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan0.1", .port_index = 35, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.1", .port_index = 42, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan4.1", .port_index = 45, .mac = NULL, .active = false, .added = false},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1172,8 +1195,8 @@ void test_gmap_eth_dev_bridging_listener__rename_port(UNUSED void** state) {
     //      as one port disappearing and another unrelatedport appearing in its
     //      place, therefore requiring two events.
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "mcdev0", .port_index = 16, .mac = NULL, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "mcdev0", .port_index = 16, .mac = NULL, .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1229,13 +1252,13 @@ void test_gmap_eth_dev_bridging_listener__rename_port_with_macs(UNUSED void** st
     gmap_eth_dev_bridging_subscribe_mac(&mac_cb[2], port_brlan[2].bridge, port_brlan[2].port, s_test_addr_cb, &port_brlan[2]);
 
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1252,12 +1275,12 @@ void test_gmap_eth_dev_bridging_listener__rename_port_with_macs(UNUSED void** st
 
     // THEN an event is emitted for each changed port
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "mcdev0", .port_index = 16, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "mcdev0", .port_index = 0, .mac = "11:22:33:44:55:11", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "mcdev0", .port_index = 0, .mac = "11:22:33:44:55:12", .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "mcdev0", .port_index = 16, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "mcdev0", .port_index = 0, .mac = "11:22:33:44:55:11", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "mcdev0", .port_index = 0, .mac = "11:22:33:44:55:12", .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1315,13 +1338,13 @@ void test_gmap_eth_dev_bridging_listener__rename_management_port(UNUSED void** s
     gmap_eth_dev_bridging_subscribe_mac(&mac_cb[2], port_brlan[2].bridge, port_brlan[2].port, s_test_addr_cb, &port_brlan[2]);
 
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1338,18 +1361,18 @@ void test_gmap_eth_dev_bridging_listener__rename_management_port(UNUSED void** s
 
     // THEN an event is emitted for each changed port
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = false},
-        {.bridge = "br-lanparty", .bridge_index = 99, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lanparty", .bridge_index = 99, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lanparty", .bridge_index = 99, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
-        {.bridge = "br-lanparty", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:11", .added = true},
-        {.bridge = "br-lanparty", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:12", .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lanparty", .bridge_index = 99, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lanparty", .bridge_index = 99, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lanparty", .bridge_index = 99, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lanparty", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:11", .active = true, .added = true},
+        {.bridge = "br-lanparty", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:12", .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1398,13 +1421,13 @@ void test_gmap_eth_dev_bridging_listener__clear_management_port(UNUSED void** st
     gmap_eth_dev_bridging_subscribe_mac(&mac_cb[1], port_brlan[1].bridge, port_brlan[1].port, s_test_addr_cb, &port_brlan[1]);
 
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1421,13 +1444,13 @@ void test_gmap_eth_dev_bridging_listener__clear_management_port(UNUSED void** st
 
     // THEN an event is emitted for each changed port
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = false, .added = false},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1488,13 +1511,13 @@ void test_gmap_eth_dev_bridging_listener__remove_port(UNUSED void** state) {
     gmap_eth_dev_bridging_subscribe_mac(&mac_cb[1], port_brlan[1].bridge, port_brlan[1].port, s_test_addr_cb, &port_brlan[1]);
 
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1506,9 +1529,9 @@ void test_gmap_eth_dev_bridging_listener__remove_port(UNUSED void** state) {
 
     // THEN an event is emitted for each removed port
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = false, .added = false},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1557,13 +1580,13 @@ void test_gmap_eth_dev_bridging_listener__remove_management_port(UNUSED void** s
     gmap_eth_dev_bridging_subscribe_mac(&mac_cb[1], port_brlan[1].bridge, port_brlan[1].port, s_test_addr_cb, &port_brlan[1]);
 
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1575,13 +1598,13 @@ void test_gmap_eth_dev_bridging_listener__remove_management_port(UNUSED void** s
 
     // THEN an event is emitted for each changed port
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = false, .added = false},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1641,13 +1664,13 @@ void test_gmap_eth_dev_bridging_listener__remove_bridge(UNUSED void** state) {
     gmap_eth_dev_bridging_subscribe_mac(&mac_cb[1], port_brlan[1].bridge, port_brlan[1].port, s_test_addr_cb, &port_brlan[1]);
 
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1659,13 +1682,13 @@ void test_gmap_eth_dev_bridging_listener__remove_bridge(UNUSED void** state) {
 
     // THEN an event is emitted for each changed port
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = false},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = false},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = false, .added = false},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = false, .added = false},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1722,12 +1745,12 @@ void test_gmap_eth_dev_bridging_listener__add_ports(UNUSED void** state) {
 
     // THEN an event is emitted for each available port and MAC address
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan0.1", .port_index = 35, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.1", .port_index = 42, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan4.1", .port_index = 45, .mac = NULL, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:04", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:05", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan0.1", .port_index = 35, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.1", .port_index = 42, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan4.1", .port_index = 45, .mac = NULL, .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1741,10 +1764,10 @@ void test_gmap_eth_dev_bridging_listener__add_ports(UNUSED void** state) {
 
     // THEN an event is emitted for each available port and MAC address
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .added = true},
-        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:02", .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1772,9 +1795,9 @@ void test_gmap_eth_dev_bridging_listener__unsubscribe_port(UNUSED void** state) 
     // WHEN setting up a port listener, its callbacks are executed immediately
     gmap_eth_dev_bridging_subscribe_port(&port_cb, "br-lan", s_test_port_cb, &events);
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.2", .port_index = 43, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_1", .port_index = 12, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "eth0_0", .port_index = 11, .mac = NULL, .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
@@ -1786,9 +1809,9 @@ void test_gmap_eth_dev_bridging_listener__unsubscribe_port(UNUSED void** state) 
 
     // THEN an event is emitted for each changed port
     expected = ((s_expected_item_t[]) {
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan0.1", .port_index = 35, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.1", .port_index = 42, .mac = NULL, .added = true},
-        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan4.1", .port_index = 45, .mac = NULL, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan0.1", .port_index = 35, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan2.1", .port_index = 42, .mac = NULL, .active = true, .added = true},
+        {.bridge = "br-lan", .bridge_index = 19, .port = "wlan4.1", .port_index = 45, .mac = NULL, .active = true, .added = true},
         { 0 }
     });
     assert_seen_list(&events, expected);
