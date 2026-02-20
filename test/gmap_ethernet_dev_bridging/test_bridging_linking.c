@@ -164,6 +164,19 @@ static void s_expect_linker_make_inactive(uint32_t port_netdev_idx,
     expect_string(__wrap_gmap_eth_dev_linker_make_inactive, dev_key, dev_key);
 }
 
+void __wrap_gmap_eth_dev_linker_make_active(gmap_eth_dev_linker_t* linker,
+                                            const char* dev_key);
+
+void __wrap_gmap_eth_dev_linker_make_active(gmap_eth_dev_linker_t* linker,
+                                            const char* dev_key) {
+    assert_non_null(linker);
+    check_expected(dev_key);
+}
+
+static void s_expect_linker_make_active(const char* dev_key) {
+    expect_string(__wrap_gmap_eth_dev_linker_make_active, dev_key, dev_key);
+}
+
 
 int test_setup_bridging_linking(UNUSED void** state) {
     int result = amxut_bus_setup(state);
@@ -352,6 +365,86 @@ void test_gmap_eth_dev_bridging_linker__new_mac_device_exists(UNUSED void** stat
     }), true);
     s_expect_linker_link(ND_IDX_ETH0_1, "id1");
     s_expect_discoping_verify_all_ips(&bridge, "11:22:33:44:55:01", "id1");
+    amxut_bus_handle_events();
+
+    // cleanup
+    expect_value(__wrap_gmap_query_close, query, &query);
+    gmap_eth_dev_bridging_linker_delete(&linker);
+    assert_null(linker);
+}
+
+void test_gmap_eth_dev_bridging_linker__new_mac_active_device(UNUSED void** state) {
+    // GIVEN a bridge with valid (mocked) discoping structure,
+    gmap_eth_dev_discoping_t discoping = { 0 };
+    gmap_eth_dev_bridge_t bridge = {
+        .netdev = ND_BR_LAN,
+        .netdev_index = ND_IDX_BR_LAN,
+        .address = "192.168.1.1",
+        .mac = NETDEV_MAC,
+        .proto_family = AF_INET,
+        .discoping = &discoping,
+    };
+    gmap_query_t query = { 0 };
+    gmap_eth_dev_bridging_linker_t* linker = NULL;
+
+    // EXPECT all structures to be set up
+    expect_string(__wrap_gmap_query_open_ext_2, expression, GMAP_QUERY_EXPRESSION);
+    will_return(__wrap_gmap_query_open_ext_2, &query);
+    gmap_eth_dev_bridging_linker_new(&linker, &bridge);
+    assert_non_null(linker);
+    amxut_bus_handle_events();
+
+    // WHEN a device becomes available on a different port
+    bridging_mock_send_mac(ND_BR_LAN, ND_ETH0_1, ND_ETH0_1 "_vlan10", "11:22:33:44:55:01", "MAC_Added");
+
+    // EXPECT the device to be created in gmap but not linked
+    mock_gmap_expect_createIfActive("11:22:33:44:55:01", (&(mock_gmap_devices_create_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = false,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical",
+    }), true);
+    s_expect_linker_make_active("id1");
+    amxut_bus_handle_events();
+
+    // cleanup
+    expect_value(__wrap_gmap_query_close, query, &query);
+    gmap_eth_dev_bridging_linker_delete(&linker);
+    assert_null(linker);
+}
+
+void test_gmap_eth_dev_bridging_linker__new_mac_active_device_exists(UNUSED void** state) {
+    // GIVEN a bridge with valid (mocked) discoping structure,
+    gmap_eth_dev_discoping_t discoping = { 0 };
+    gmap_eth_dev_bridge_t bridge = {
+        .netdev = ND_BR_LAN,
+        .netdev_index = ND_IDX_BR_LAN,
+        .address = "192.168.1.1",
+        .mac = NETDEV_MAC,
+        .proto_family = AF_INET,
+        .discoping = &discoping,
+    };
+    gmap_query_t query = { 0 };
+    gmap_eth_dev_bridging_linker_t* linker = NULL;
+
+    // EXPECT all structures to be set up
+    expect_string(__wrap_gmap_query_open_ext_2, expression, GMAP_QUERY_EXPRESSION);
+    will_return(__wrap_gmap_query_open_ext_2, &query);
+    gmap_eth_dev_bridging_linker_new(&linker, &bridge);
+    assert_non_null(linker);
+    amxut_bus_handle_events();
+
+    // WHEN a device becomes available on a different port
+    bridging_mock_send_mac(ND_BR_LAN, ND_ETH0_1, ND_ETH0_1 "_vlan10", "11:22:33:44:55:01", "MAC_Added");
+
+    // EXPECT the device to be activated only
+    mock_gmap_expect_createIfActive("11:22:33:44:55:01", (&(mock_gmap_devices_create_mockdata_t) {
+        .will_return_key = "id1",
+        .will_return_already_exists = true,
+        .will_return_success = true,
+        .expected_tags = "lan edev mac physical",
+    }), true);
+    s_expect_linker_make_active("id1");
     amxut_bus_handle_events();
 
     // cleanup

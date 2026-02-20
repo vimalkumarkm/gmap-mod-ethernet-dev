@@ -656,6 +656,51 @@ void test_gmap_eth_dev_bridging_listener__mac_bad_event(UNUSED void** state) {
     s_seen_list_clear(&events);
 }
 
+void test_gmap_eth_dev_bridging_listener__mac_multiple_events(UNUSED void** state) {
+    amxc_llist_t events;
+    s_expected_item_t* expected = NULL;
+    s_test_addr_cb_priv_t port_brlan_eth0_1 = {
+        .bridge = "br-lan",
+        .port = "eth0_1",
+        .seen_list = &events,
+    };
+
+    gmap_eth_dev_bridging_mac_subscription_t* eth0_1_cb = NULL;
+
+    amxc_llist_init(&events);
+
+    // GIVEN some existing bridges and port
+    amxut_dm_load_odl("./bridging-data-brlan.odl");
+    amxut_dm_load_odl("./bridging-data-brlan-anon-wifi.odl");
+    amxut_dm_load_odl("./bridging-data-other-bridges.odl");
+    amxut_bus_handle_events();
+
+    // AND a discovered bridging in the test setup
+    assert_success(gmap_eth_dev_bridging_init());
+
+    // WHEN setting up some listeners, there are no mac addresses yet
+    gmap_eth_dev_bridging_subscribe_mac(&eth0_1_cb, "br-lan", "eth0_1", s_test_addr_cb, &port_brlan_eth0_1);
+    amxut_bus_handle_events();
+    assert_true(amxc_llist_is_empty(&events));
+
+    // WHEN sending the same event multiple times,
+    bridging_mock_add_mac("br-lan", "eth0_1", "11:22:33:44:55:01");
+    bridging_mock_add_mac("br-lan", "eth0_1", "11:22:33:44:55:01");
+    amxut_bus_handle_events();
+
+    // THEN the callback is executed, but only once
+    expected = ((s_expected_item_t[]) {
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        { 0 }
+    });
+    assert_seen_list(&events, expected);
+    s_seen_list_clear(&events);
+
+    // cleanup
+    gmap_eth_dev_bridging_clean();
+    s_seen_list_clear(&events);
+}
+
 void test_gmap_eth_dev_bridging_listener__mac_bad_subscribe(UNUSED void** state) {
     amxc_llist_t events;
     s_test_addr_cb_priv_t port_brlan_eth0_1 = {
@@ -774,6 +819,107 @@ void test_gmap_eth_dev_bridging_listener__mac_second_subscription(UNUSED void** 
     });
     assert_true(amxc_llist_is_empty(&events[0]));
     assert_seen_list(&events[1], expected);
+
+    // cleanup
+    gmap_eth_dev_bridging_clean();
+    s_seen_list_clear(&events[0]);
+    s_seen_list_clear(&events[1]);
+}
+
+void test_gmap_eth_dev_bridging_listener__mac_multiple_ports(UNUSED void** state) {
+    amxc_llist_t events[2];
+    s_expected_item_t* expected = NULL;
+    s_test_addr_cb_priv_t port_brlan_eth0_x[2] = {
+        [0] = {
+            .bridge = "br-lan",
+            .port = "eth0_0",
+            .seen_list = &events[0],
+        },
+        [1] = {
+            .bridge = "br-lan",
+            .port = "eth0_1",
+            .seen_list = &events[1],
+        },
+    };
+
+    gmap_eth_dev_bridging_mac_subscription_t* eth0_x_cb[2] = {NULL, NULL};
+
+    amxc_llist_init(&events[0]);
+    amxc_llist_init(&events[1]);
+
+    // GIVEN some existing bridges and port
+    amxut_dm_load_odl("./bridging-data-brlan.odl");
+    amxut_dm_load_odl("./bridging-data-brlan-anon-wifi.odl");
+    amxut_dm_load_odl("./bridging-data-other-bridges.odl");
+    amxut_bus_handle_events();
+
+    // AND a discovered bridging in the test setup
+    assert_success(gmap_eth_dev_bridging_init());
+
+    // WHEN setting up the listeners, there are no mac addresses yet
+    gmap_eth_dev_bridging_subscribe_mac(&eth0_x_cb[0], "br-lan", "eth0_0", s_test_addr_cb, &port_brlan_eth0_x[0]);
+    gmap_eth_dev_bridging_subscribe_mac(&eth0_x_cb[1], "br-lan", "eth0_1", s_test_addr_cb, &port_brlan_eth0_x[1]);
+    assert_non_null(eth0_x_cb[0]);
+    assert_non_null(eth0_x_cb[1]);
+    amxut_bus_handle_events();
+    assert_true(amxc_llist_is_empty(&events[0]));
+    assert_true(amxc_llist_is_empty(&events[1]));
+
+    // WHEN adding an address to one port
+    bridging_mock_add_mac("br-lan", "eth0_0", "11:22:33:44:55:01");
+    amxut_bus_handle_events();
+
+    // THEN the callback was called only for the given port
+    expected = ((s_expected_item_t[]) {
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        { 0 }
+    });
+    assert_seen_list(&events[0], expected);
+    assert_true(amxc_llist_is_empty(&events[1]));
+    s_seen_list_clear(&events[0]);
+    s_seen_list_clear(&events[1]);
+
+    // WHEN adding an address to the second port
+    bridging_mock_add_mac("br-lan", "eth0_1", "11:22:33:44:55:01");
+    amxut_bus_handle_events();
+
+    // THEN the callback was called only for the given port
+    assert_true(amxc_llist_is_empty(&events[0]));
+    expected = ((s_expected_item_t[]) {
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = true},
+        { 0 }
+    });
+    assert_seen_list(&events[1], expected);
+    s_seen_list_clear(&events[0]);
+    s_seen_list_clear(&events[1]);
+
+    // WHEN removing the address from the first port
+    bridging_mock_remove_mac("br-lan", "eth0_0", "11:22:33:44:55:01");
+    amxut_bus_handle_events();
+
+    // THEN the callback was called, but the mac is still active
+    expected = ((s_expected_item_t[]) {
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_0", .port_index = 0, .mac = "11:22:33:44:55:01", .active = true, .added = false},
+        { 0 }
+    });
+    assert_seen_list(&events[0], expected);
+    assert_true(amxc_llist_is_empty(&events[1]));
+    s_seen_list_clear(&events[0]);
+    s_seen_list_clear(&events[1]);
+
+    // WHEN removing the address from the second port
+    bridging_mock_remove_mac("br-lan", "eth0_1", "11:22:33:44:55:01");
+    amxut_bus_handle_events();
+
+    // THEN the callback was called and the mac is now inactive
+    assert_true(amxc_llist_is_empty(&events[0]));
+    expected = ((s_expected_item_t[]) {
+        {.bridge = "br-lan", .bridge_index = 0, .port = "eth0_1", .port_index = 0, .mac = "11:22:33:44:55:01", .active = false, .added = false},
+        { 0 }
+    });
+    assert_seen_list(&events[1], expected);
+    s_seen_list_clear(&events[0]);
+    s_seen_list_clear(&events[1]);
 
     // cleanup
     gmap_eth_dev_bridging_clean();
