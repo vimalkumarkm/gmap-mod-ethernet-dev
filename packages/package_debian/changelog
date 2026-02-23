@@ -1,3 +1,9 @@
+gmap-mod-ethernet-dev (1.28.1) unstable; urgency=medium
+
+  * - A WLAN client connected to the Extender’s 5G Guest Wi-Fi is shown as offline, even though it is actually connected and can reach the WAN.
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 23 Feb 2026 08:18:37 +0000
+
 gmap-mod-ethernet-dev (1.28.0) unstable; urgency=medium
 
   * - [gmap] Take Layer1Interface and related parameters from real interface

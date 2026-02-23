@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release sah-next-4.1_v1.28.1 - 2026-02-23(08:18:37 +0000)
+
+### Other
+
+- - A WLAN client connected to the Extender’s 5G Guest Wi-Fi is shown as offline, even though it is actually connected and can reach the WAN.
+
 ## Release sah-next-4.1_v1.28.0 - 2026-02-12(09:30:31 +0000)
 
 ### Other
