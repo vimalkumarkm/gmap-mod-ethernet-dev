@@ -29,14 +29,14 @@ clean:
 install: all
 	$(INSTALL) -D -p -m 0644 odl/gmap-mod-ethernet-dev.odl $(DEST)/etc/amx/gmap-client/modules/gmap-mod-ethernet-dev.odl
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
-	ln -sfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
+	ln -nsfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/gmap-client/modules/$(COMPONENT).so
 
 package: all
 	$(INSTALL) -D -p -m 0644 odl/gmap-mod-ethernet-dev.odl $(PKGDIR)/etc/amx/gmap-client/modules/gmap-mod-ethernet-dev.odl
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
-	ln -sfr $(PKGDIR)/usr/bin/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
+	ln -nsfr $(PKGDIR)/usr/bin/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/gmap-client/modules/$(COMPONENT).so
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
